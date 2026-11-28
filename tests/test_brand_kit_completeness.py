@@ -56,6 +56,7 @@ def test_logos_manifest_sha256_and_svg_safe_zones() -> None:
 
     manifest = json.loads((KIT_DIR / "assets/logos.manifest.json").read_text(encoding="utf-8"))
     assert manifest["vault_sync_gate"] == "HUMAN_REQUIRED (Checkpoint G1)"
+    assert manifest["vault_stage_target"] == "brand-asset-vault:danmercede-com"
     assert manifest["voice_profile_sha256"] == _sha256(KIT_DIR / "voice-profile.yaml")
     assert manifest["dtcg_pack_sha256"] == _sha256(KIT_DIR / "tokens/brand.tokens.json")
 

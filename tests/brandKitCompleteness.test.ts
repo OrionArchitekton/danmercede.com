@@ -59,6 +59,8 @@ test('danmercede-com brand-kit YAML, W3C DTCG tokens, and SHA-256 asset manifest
 
   const manifest = JSON.parse(fs.readFileSync(path.join(kitDir, 'assets/logos.manifest.json'), 'utf8'));
   assert.equal(manifest.vault_sync_gate, 'HUMAN_REQUIRED (Checkpoint G1)');
+  // Logical name only: the physical node and storage path stay out of this public repo.
+  assert.equal(manifest.vault_stage_target, 'brand-asset-vault:danmercede-com');
   assert.equal(manifest.voice_profile_sha256, sha256File(path.join(kitDir, 'voice-profile.yaml')));
   assert.equal(manifest.dtcg_pack_sha256, sha256File(path.join(kitDir, 'tokens/brand.tokens.json')));
   assert.ok(Array.isArray(manifest.assets) && manifest.assets.length >= 7);

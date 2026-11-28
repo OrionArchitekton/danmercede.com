@@ -24,7 +24,11 @@ const PRIVATE_PHRASE_SHA256 = new Set([
   'cff496ee59cb0c05321fe58a35c0cd405114b7f1300fd05556a771dae30c54d9',
   'b2720e7e2b0e0b10275399f937f4e103c1a69b577d1fffc33c9b775032466357',
   'a57fe3235281844215ddf5b200f3fbc6427aeb2ae952f447f3a3299a10a16d14',
-  'cc87ea19bbc06881d4c26f0bc968024a6e9ae700afa429895f04606cd943bb98'
+  'cc87ea19bbc06881d4c26f0bc968024a6e9ae700afa429895f04606cd943bb98',
+  // joined forms of the multi-word phrases
+  '798da704025006cfc98ddabca12d81b78e3eefead2bd91034817a127437de592',
+  'ac5e2020ce995ad5aac67b0a4524c75398d339ab971e1ac2fb4e048611d986e1',
+  '0d1351773f9ebc06b44920b5dda6e4cc160139df8287e8c5a4c70d843e0c1fb6'
 ]);
 
 const PRIVATE_KEYS = new Set([
@@ -45,15 +49,33 @@ function sha256(text: string): string {
   return crypto.createHash('sha256').update(text).digest('hex');
 }
 
+// Every spelling a token or n-gram could take: the spaced phrase, the joined
+// phrase (separators and '+' dropped, so hyphen, underscore, camel case and
+// run-together forms collapse to one key), and for a dotted token every
+// dot-suffix and every single label (so a subdomain, scheme or other TLD in
+// front of or behind a listed domain still matches).
+function phraseVariants(parts: string[]): string[] {
+  const variants = new Set<string>([parts.join(' '), parts.join('').replace(/\+/g, '')]);
+  if (parts.length === 1 && parts[0].includes('.')) {
+    const labels = parts[0].split('.').filter(Boolean);
+    for (let k = 0; k < labels.length; k += 1) {
+      variants.add(labels.slice(k).join('.'));
+      variants.add(labels[k]);
+    }
+  }
+  return [...variants];
+}
+
+// Counts token positions where any n-gram starting there matches a digest.
 function privatePhraseHits(text: string): number {
   const tokens = (text.toLowerCase().match(/[a-z0-9][a-z0-9.+]*/g) ?? []).map((t) => t.replace(/\.+$/, ''));
   let hits = 0;
   for (let i = 0; i < tokens.length; i += 1) {
-    let phrase = '';
-    for (let n = 0; n < MAX_NGRAM && i + n < tokens.length; n += 1) {
-      phrase = n === 0 ? tokens[i] : `${phrase} ${tokens[i + n]}`;
-      if (PRIVATE_PHRASE_SHA256.has(sha256(phrase))) hits += 1;
+    let matched = false;
+    for (let n = 1; n <= MAX_NGRAM && i + n <= tokens.length && !matched; n += 1) {
+      matched = phraseVariants(tokens.slice(i, i + n)).some((v) => PRIVATE_PHRASE_SHA256.has(sha256(v)));
     }
+    if (matched) hits += 1;
   }
   return hits;
 }
@@ -89,6 +111,70 @@ test('phrase guard detects a digest-listed phrase (self-check)', () => {
     assert.equal(privatePhraseHits('Intro. ZZ Probe Phrase. Outro'), 1);
   } finally {
     PRIVATE_PHRASE_SHA256.delete(sha256(probe));
+  }
+});
+
+function withProbeDigests(probes: string[], fn: () => void): void {
+  const digests = probes.map((p) => sha256(p));
+  const added = digests.filter((d) => !PRIVATE_PHRASE_SHA256.has(d));
+  for (const d of added) PRIVATE_PHRASE_SHA256.add(d);
+  try {
+    fn();
+  } finally {
+    for (const d of added) PRIVATE_PHRASE_SHA256.delete(d);
+  }
+}
+
+test('phrase guard catches a listed domain behind a subdomain, scheme or other TLD', () => {
+  // Synthetic probes only: a listed full domain and its bare host label.
+  withProbeDigests(['zzprobehost.com', 'zzprobehost'], () => {
+    assert.equal(privatePhraseHits('see https://www.zzprobehost.com/page for more'), 1);
+    assert.equal(privatePhraseHits('cdn.shop.zzprobehost.com'), 1);
+    assert.equal(privatePhraseHits('mirror at zzprobehost.net'), 1);
+    assert.equal(privatePhraseHits('notzzprobehost.com.example'), 0);
+  });
+});
+
+test('phrase guard catches joined, hyphenated and camel-cased spellings of a listed phrase', () => {
+  // Only the joined form is listed; every separator variant must still hit.
+  withProbeDigests(['zzprobephrase', 'zzplus42'], () => {
+    for (const form of ['ZZ Probe Phrase', 'zzprobephrase', 'zz-probe_phrase', 'ZzProbePhrase', 'zz probephrase']) {
+      assert.equal(privatePhraseHits(`before ${form} after`), 1, `missed form: ${form}`);
+    }
+    for (const form of ['zz+plus 42', 'ZZPlus42', 'zz plus 42']) {
+      assert.equal(privatePhraseHits(`before ${form} after`), 1, `missed form: ${form}`);
+    }
+  });
+});
+
+const HOST_PATH_RE = /^[a-z0-9][a-z0-9.-]*:\/(?!\/)/i;
+const ABSOLUTE_PATH_RE = /^(?:\/[^/\s]+\/|~\/|[a-z]:\\)/i;
+
+function collectStrings(node: unknown, out: string[]): void {
+  if (typeof node === 'string') out.push(node);
+  else if (Array.isArray(node)) for (const item of node) collectStrings(item, out);
+  else if (node && typeof node === 'object') for (const value of Object.values(node as Record<string, unknown>)) collectStrings(value, out);
+}
+
+test('internal host and path guard flags host:path and absolute paths but not URLs (self-check)', () => {
+  assert.ok(HOST_PATH_RE.test('node-07:/srv/store/brand/'));
+  assert.ok(ABSOLUTE_PATH_RE.test('/srv/store/brand/'));
+  assert.ok(ABSOLUTE_PATH_RE.test('~/vault/brand'));
+  assert.ok(!HOST_PATH_RE.test('https://www.example.com/x'));
+  assert.ok(!ABSOLUTE_PATH_RE.test('https://www.example.com/x'));
+  assert.ok(!HOST_PATH_RE.test('HUMAN_REQUIRED (Checkpoint G1)'));
+});
+
+test('brand-kit YAML and JSON values carry no internal host:path or absolute filesystem path', () => {
+  for (const file of listFiles(kitDir)) {
+    const ext = path.extname(file);
+    if (!['.yaml', '.yml', '.json'].includes(ext)) continue;
+    const raw = fs.readFileSync(file, 'utf8');
+    const doc = ext === '.json' ? JSON.parse(raw) : yaml.load(raw);
+    const values: string[] = [];
+    collectStrings(doc, values);
+    const leaked = values.filter((v) => HOST_PATH_RE.test(v) || ABSOLUTE_PATH_RE.test(v));
+    assert.equal(leaked.length, 0, `internal host or path value(s) in public ${path.relative(root, file)} (count ${leaked.length})`);
   }
 });
 

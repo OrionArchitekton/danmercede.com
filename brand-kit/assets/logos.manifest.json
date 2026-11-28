@@ -4,7 +4,7 @@
   "registry_token_id": "danmercede-com",
   "voice_profile_sha256": "c7740e52bea9c9469b3eba9337e486d28211c7dd83b3b56f72eb6d96068fc235",
   "dtcg_pack_sha256": "0020b164c86fb3abacfcb811bf26b6d5eeae49af2cd61a6904edda420c59e48c",
-  "vault_stage_target": "atlas-01:/data/raid/library/web-assets/brands/danmercede-com/",
+  "vault_stage_target": "brand-asset-vault:danmercede-com",
   "vault_sync_gate": "HUMAN_REQUIRED (Checkpoint G1)",
   "assets": [
     {
