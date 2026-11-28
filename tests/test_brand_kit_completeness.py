@@ -53,6 +53,8 @@ def test_logos_manifest_sha256_and_svg_safe_zones() -> None:
     voice = yaml.safe_load((KIT_DIR / "voice-profile.yaml").read_text(encoding="utf-8"))
     assert voice["schema_version"] == "VoiceProfile.v1"
     assert voice["ban_long_dashes"] is True
+    assert voice["brand_name"] == "Dan Mercede"
+    assert "min_burstiness_cv" not in voice
 
     manifest = json.loads((KIT_DIR / "assets/logos.manifest.json").read_text(encoding="utf-8"))
     assert manifest["vault_sync_gate"] == "HUMAN_REQUIRED (Checkpoint G1)"

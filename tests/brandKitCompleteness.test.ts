@@ -48,6 +48,8 @@ test('danmercede-com brand-kit YAML, W3C DTCG tokens, and SHA-256 asset manifest
 
   assert.equal(voice.schema_version, 'VoiceProfile.v1');
   assert.equal(voice.ban_long_dashes, true);
+  assert.equal(voice.brand_name, 'Dan Mercede');
+  assert.equal('min_burstiness_cv' in voice, false, 'burstiness pass/fail gates are banned by anti-slop doctrine');
   assert.equal(positioning.brand_id, 'danmercede-com');
   assert.ok(Array.isArray(positioning.content_pillars) && positioning.content_pillars.length >= 3);
   assert.ok(Array.isArray(claims.allowed_claims) && claims.allowed_claims.length >= 3);

@@ -2,7 +2,7 @@
   "schema_version": "BrandLogosManifest.v1",
   "brand_id": "danmercede-com",
   "registry_token_id": "danmercede-com",
-  "voice_profile_sha256": "c7740e52bea9c9469b3eba9337e486d28211c7dd83b3b56f72eb6d96068fc235",
+  "voice_profile_sha256": "797dcc946b79e7dc082272bc9f9000ab0c1223fbfada13ae5202cebaadf0e6a2",
   "dtcg_pack_sha256": "0020b164c86fb3abacfcb811bf26b6d5eeae49af2cd61a6904edda420c59e48c",
   "vault_stage_target": "brand-asset-vault:danmercede-com",
   "vault_sync_gate": "HUMAN_REQUIRED (Checkpoint G1)",

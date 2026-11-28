@@ -31,6 +31,17 @@ const PRIVATE_PHRASE_SHA256 = new Set([
   '0d1351773f9ebc06b44920b5dda6e4cc160139df8287e8c5a4c70d843e0c1fb6'
 ]);
 
+// Names the public brand-kit must never pair with this brand. Scoped to
+// brand-kit/ only: other site pages may mention these names in their own
+// context, but the brand identity files may not.
+const BRAND_KIT_ONLY_SHA256 = new Set([
+  'b7c250c47019fa2b9304d2fac0c85635632d5918351bb9bd071e4d09b424b054'
+]);
+
+// Statistical AI-detector style gates are banned by estate anti-slop
+// doctrine, so no brand-kit key may configure one.
+const DETECTOR_GATE_KEY_RE = /burstiness|perplexity|ai[_-]?detect|detector[_-]?score/i;
+
 const PRIVATE_KEYS = new Set([
   'forbidden_cross_brand_terms',
   'browser_isolation',
@@ -67,17 +78,36 @@ function phraseVariants(parts: string[]): string[] {
 }
 
 // Counts token positions where any n-gram starting there matches a digest.
-function privatePhraseHits(text: string): number {
+// Two walks share one position count: over the tokens as written (dots kept,
+// so whole domains match), and over the dot labels of those tokens (dots as
+// separators, so a multi-word phrase spelled as a hyphenated domain, a dotted
+// name or an email local part still matches).
+function privatePhraseHits(text: string, digests: Set<string> = PRIVATE_PHRASE_SHA256): number {
   const tokens = (text.toLowerCase().match(/[a-z0-9][a-z0-9.+]*/g) ?? []).map((t) => t.replace(/\.+$/, ''));
-  let hits = 0;
-  for (let i = 0; i < tokens.length; i += 1) {
-    let matched = false;
-    for (let n = 1; n <= MAX_NGRAM && i + n <= tokens.length && !matched; n += 1) {
-      matched = phraseVariants(tokens.slice(i, i + n)).some((v) => PRIVATE_PHRASE_SHA256.has(sha256(v)));
+  const labels: string[] = [];
+  const labelOwner: number[] = [];
+  tokens.forEach((t, idx) => {
+    for (const label of t.split('.')) {
+      if (!label) continue;
+      labels.push(label);
+      labelOwner.push(idx);
     }
-    if (matched) hits += 1;
-  }
-  return hits;
+  });
+  const matchedTokens = new Set<number>();
+  const walk = (parts: string[], owner: (i: number) => number): void => {
+    for (let i = 0; i < parts.length; i += 1) {
+      if (matchedTokens.has(owner(i))) continue;
+      for (let n = 1; n <= MAX_NGRAM && i + n <= parts.length; n += 1) {
+        if (phraseVariants(parts.slice(i, i + n)).some((v) => digests.has(sha256(v)))) {
+          matchedTokens.add(owner(i));
+          break;
+        }
+      }
+    }
+  };
+  walk(tokens, (i) => i);
+  walk(labels, (i) => labelOwner[i]);
+  return matchedTokens.size;
 }
 
 function collectKeys(node: unknown, out: string[]): void {
@@ -145,6 +175,50 @@ test('phrase guard catches joined, hyphenated and camel-cased spellings of a lis
       assert.equal(privatePhraseHits(`before ${form} after`), 1, `missed form: ${form}`);
     }
   });
+});
+
+test('phrase guard catches a listed multi-word phrase as a hyphenated domain or dotted spelling', () => {
+  // Only the joined form of a synthetic two-word probe is listed.
+  withProbeDigests(['zzfirstzzlast'], () => {
+    for (const form of [
+      'https://www.zzfirst-zzlast.com/about',
+      'zzfirst-zzlast.org',
+      'zzfirst.zzlast',
+      'mail zzfirst.zzlast@example.org today',
+      'https://zzfirst.zzlast.example.net/'
+    ]) {
+      assert.ok(privatePhraseHits(`before ${form} after`) >= 1, `missed form: ${form}`);
+    }
+    assert.equal(privatePhraseHits('zzfirst and later zzlast'), 0);
+  });
+});
+
+test('brand-name guard is scoped by digest set (self-check)', () => {
+  // A brand-kit-only name must not trip the tree-wide set, and vice versa.
+  const probe = new Set([sha256('zzbrandname')]);
+  assert.equal(privatePhraseHits('Dan Mercede & ZzBrandName', probe), 1);
+  assert.equal(privatePhraseHits('Dan Mercede & ZzBrandName'), 0);
+});
+
+test('brand-kit files never pair this brand with a brand-kit-only name', () => {
+  const offenders = listFiles(kitDir)
+    .filter((f) => TEXT_EXT.has(path.extname(f).toLowerCase()))
+    .filter((f) => privatePhraseHits(fs.readFileSync(f, 'utf8'), BRAND_KIT_ONLY_SHA256) > 0)
+    .map((f) => path.relative(root, f));
+  assert.deepEqual(offenders, [], `brand-kit-only name found in: ${offenders.join(', ')}`);
+});
+
+test('brand-kit YAML and JSON configure no statistical AI-detector style gate', () => {
+  for (const file of listFiles(kitDir)) {
+    const ext = path.extname(file);
+    if (!['.yaml', '.yml', '.json'].includes(ext)) continue;
+    const raw = fs.readFileSync(file, 'utf8');
+    const doc = ext === '.json' ? JSON.parse(raw) : yaml.load(raw);
+    const keys: string[] = [];
+    collectKeys(doc, keys);
+    const gates = keys.filter((k) => DETECTOR_GATE_KEY_RE.test(k));
+    assert.deepEqual(gates, [], `detector-style gate key(s) in ${path.relative(root, file)}: ${gates.join(', ')}`);
+  }
 });
 
 const HOST_PATH_RE = /^[a-z0-9][a-z0-9.-]*:\/(?!\/)/i;

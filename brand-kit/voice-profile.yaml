@@ -1,11 +1,10 @@
 schema_version: VoiceProfile.v1
 brand_id: dan_mercede
-brand_name: "Dan Mercede & Cosmocrat"
+brand_name: "Dan Mercede"
 audience_need: "Staff+ engineers, AI architects, and CTOs tired of fragile agent demos who want battle-tested production governance patterns."
 voice_archetype: "Candid Principal Systems Engineer"
 wpm_min: 135
 wpm_max: 165
-min_burstiness_cv: 0.45
 ban_long_dashes: true
 require_public_tech_allowlist: true
 policy_pack: technical_founder
