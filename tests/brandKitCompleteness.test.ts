@@ -48,10 +48,14 @@ test('danmercede-com brand-kit YAML, W3C DTCG tokens, and SHA-256 asset manifest
 
   assert.equal(voice.schema_version, 'VoiceProfile.v1');
   assert.equal(voice.ban_long_dashes, true);
-  assert.ok(Array.isArray(positioning.forbidden_cross_brand_terms) && positioning.forbidden_cross_brand_terms.length >= 4);
+  assert.equal(positioning.brand_id, 'danmercede-com');
+  assert.ok(Array.isArray(positioning.content_pillars) && positioning.content_pillars.length >= 3);
   assert.ok(Array.isArray(claims.allowed_claims) && claims.allowed_claims.length >= 3);
   assert.ok(Array.isArray(ctas.ctas) && ctas.ctas.length >= 2);
-  assert.equal(policy.browser_isolation?.profile_id, 'dan');
+  // The cross-brand denylist and browser-profile map stay in the private
+  // registry; tests/brandKitPublicSafety.test.ts keeps them out of this repo.
+  assert.equal(policy.brand_id, 'danmercede-com');
+  assert.equal(policy.platforms?.x?.handle, '@danmercede');
 
   const manifest = JSON.parse(fs.readFileSync(path.join(kitDir, 'assets/logos.manifest.json'), 'utf8'));
   assert.equal(manifest.vault_sync_gate, 'HUMAN_REQUIRED (Checkpoint G1)');
