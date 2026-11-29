@@ -15,7 +15,7 @@ The site presents Dan Mercede's professional identity ("Systems & Intelligence")
 - Vite 6 (bundler, dev server)
 - D3 7 — used only for the animated SVG "constellation" background
 - lucide-react — icons
-- Tailwind CSS — loaded via CDN in `index.html`, not built locally
+- Tailwind CSS - built locally at build time via the `@tailwindcss/vite` plugin
 - Hosted on Vercel
 
 There is no backend and no live API. All content is defined statically in `constants.ts`.
@@ -40,7 +40,7 @@ npm run build    # production build, output to ./build
 npm run preview  # serve the production build locally
 ```
 
-No test or lint scripts are defined. CI runs `npm ci` followed by `npm run build` on Node 20.
+Test scripts: `npm test` (unit suite), `npm run test:extractability` (passage-extractability linter) and `npm run test:built` (checks the built output in `./build`). CI runs `npm ci`, `npx tsc --noEmit`, `npm test`, `npm run build` and `npm run test:built` on Node 20.
 
 ---
 
@@ -83,7 +83,7 @@ The canonical surface is the `www` host (`https://www.danmercede.com/`), matched
 
 Content highlights:
 
-- **Thoughts** — a dated writing feed (posts in `constants.ts`).
+- **Thoughts** - a dated writing feed (posts generated into `constants.generated.ts` by `scripts/compileContent.ts`).
 - **Ecosystem** — ventures Dan is involved in, including links out to Orion Intelligence Agency and other sites.
 - **Proof**: openly downloadable PDFs and DOCX (speaking one-sheet, engagement sheet, reference architectures, case-study template). All proof assets are open; there is no capture gate. Source files live in `public/assets/`.
 - **Calls to action** — e.g. "Book a Runtime Governance Readiness Scan," linking to orionintelligenceagency.com.
@@ -100,7 +100,7 @@ This is a marketing, portfolio, and lead-generation site. Contact runs through a
 ├── constants.ts         # site content: nav, ventures, thoughts, resources, case studies
 ├── types.ts             # shared TypeScript interfaces
 ├── index.tsx            # React entry point
-├── index.html           # HTML shell, Tailwind CDN, schema.org metadata
+├── index.html           # HTML shell, schema.org metadata
 ├── components/          # shared UI components
 ├── public/              # static assets, icons, sitemap, robots.txt
 │   └── assets/          # downloadable resources (PDF/DOCX/PPTX) and diagrams
@@ -131,7 +131,7 @@ GitHub Actions run on push and pull request to `main`:
 
 - **build** — `npm ci` + `npm run build` on Node 20 (`.github/workflows/ci.yml`)
 - **gitleaks** — secret scanning (`.github/workflows/gitleaks-scan.yml`)
-- **required-checks-fail-closed** — gate requiring `build` and `gitleaks` to pass (`REQUIRED_CHECKS: "build,gitleaks"`)
+- **required-checks-fail-closed** - gate requiring `build`, `gitleaks` and `extractability` to pass (`BASE_REQUIRED_CHECKS: "build,gitleaks,extractability"`)
 
 ## Contributing
 

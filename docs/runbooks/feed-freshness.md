@@ -53,7 +53,7 @@ NOT the deploy time; the feed is deterministic from content.
   `renderFeed: wrote build/feed.xml` line; the failure is upstream of it.
 - **Broken images in feed readers:** the sanitizer only drops
   substrate-relative srcs; a NEW unresolvable pattern needs a sanitizer case
-  in `scripts/renderFeed.ts` (`sanitizeFeedHtml`) plus a test.
+  in `scripts/renderFeedCore.ts` (`sanitizeFeedHtml`) plus a test.
 - **Hub ping failing repeatedly:** subscribers fall back to polling; no user
   impact. Re-ping manually or re-run the workflow via workflow_dispatch.
 
