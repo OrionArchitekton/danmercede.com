@@ -73,11 +73,11 @@ with `--no-save` so the encode is deterministic and the manifest/lockfile stay c
 after the strict compile and before the drift diff:
 
 ```
-npm i -D sharp@0.34.4 --no-save
+npm i -D sharp@0.34.4 --no-save --ignore-scripts --no-audit --no-fund
 node scripts/optimizeDiagrams.mjs --apply
 ```
 
-The drift diff (`git status --porcelain -- constants.generated.ts public/assets/diagrams`) then
+The drift diff (`git status --porcelain -- constants.generated.ts public/assets/diagrams public/assets/thoughts`) then
 sees the optimized bytes, and the opened PR stages them via `add-paths`.
 
 ## Operator path (after a local diagram regen)
