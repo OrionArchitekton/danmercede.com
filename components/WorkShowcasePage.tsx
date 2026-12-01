@@ -890,7 +890,7 @@ export const WorkShowcasePage: React.FC<WorkShowcasePageProps> = ({ slugOverride
               {showcase.demo.intro}
             </p>
           </div>
-          <div className="rounded-lg border border-white/10 bg-navy-midnight p-5 font-mono text-[13px] leading-relaxed overflow-x-auto">
+          <div tabIndex={0} className="rounded-lg border border-white/10 bg-navy-midnight p-5 font-mono text-[13px] leading-relaxed overflow-x-auto">
             {showcase.demo.lines.map((line, idx) => (
               <div key={idx} className={demoToneClass(line.tone)}>
                 {line.text === '' ? (
