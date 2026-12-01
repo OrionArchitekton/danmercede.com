@@ -192,6 +192,11 @@ export const READINESS_SCAN = {
   href: "https://www.orionintelligenceagency.com/readiness-scan?utm_source=danmercede.com&utm_medium=hub_cta&utm_campaign=readiness_scan",
 };
 
+export const AI_RELIABILITY_BRIDGE = {
+  cta: "AI reliability sprints via OIA",
+  href: "https://www.orionintelligenceagency.com/ai-reliability?utm_source=danmercede&utm_medium=referral&utm_campaign=track_b_bridge",
+} as const;
+
 // Hub-side /thoughts lane grouping (the authority-router 'operating journal' view).
 // Lanes are a HAND-AUTHORED curation, ORTHOGONAL to the substrate-derived `category`
 // badge (which stays on each card). It touches neither the substrate nor the
@@ -374,8 +379,8 @@ export const CONTACT_INTENTS: {
   {
     id: "implementation",
     label: "AI implementation for your business",
-    detail: "Scoped workflow projects run through Orion Intelligence Agency.",
-    href: "https://www.orionintelligenceagency.com",
+    detail: "Scoped AI reliability gates, offline evals, and workflow sprints run through Orion Intelligence Agency.",
+    href: "https://www.orionintelligenceagency.com/ai-reliability?utm_source=danmercede&utm_medium=referral&utm_campaign=track_b_bridge",
   },
 ];
 
