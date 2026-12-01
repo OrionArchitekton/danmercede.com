@@ -37,6 +37,12 @@ export default defineConfig(({ isSsrBuild }) => {
                   if (id.endsWith('/constants.meta.generated.ts')) {
                     return 'meta-index';
                   }
+                  if (id.endsWith('/constants.generated.ts')) {
+                    return 'corpus-thoughts';
+                  }
+                  if (id.endsWith('/constants.guides.generated.ts')) {
+                    return 'corpus-guides';
+                  }
                   if (id.endsWith('/components/WorkShowcasePage.tsx')) {
                     return 'route-works-showcase';
                   }

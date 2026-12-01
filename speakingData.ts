@@ -1,4 +1,4 @@
-import { OIA_TRACK_B_LIVE } from './constants';
+import { OIA_TRACK_B_LIVE } from './analytics/oiaBridgeConfig';
 
 /**
  * Structured data payload for www.danmercede.com/speaking.

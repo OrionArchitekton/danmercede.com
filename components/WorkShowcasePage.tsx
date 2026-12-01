@@ -16,7 +16,7 @@ import {
   findWorkShowcaseSummary,
   normalizeWorkSlug,
 } from '../worksShowcaseIndex';
-import { OIA_TRACK_B_LIVE } from '../constants';
+import { OIA_TRACK_B_LIVE } from '../analytics/oiaBridgeConfig';
 import { useInitialWorkShowcase } from './WorkShowcaseContext';
 
 const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/;
