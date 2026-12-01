@@ -3,6 +3,8 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { CorpusProvider, preloadCorpusForPath } from './corpusContext';
+import { WorkShowcaseProvider } from './components/WorkShowcaseContext';
+import { preloadWorkShowcase } from './clientPreload';
 import { normalizePath, shouldHydrate } from './hydration';
 import { trackEvent } from './analytics/gaConfig';
 import './index.css';
@@ -28,13 +30,18 @@ function reportHydrationError(attempt = 0): void {
 }
 
 async function mount(): Promise<void> {
-  const initialCorpus = await preloadCorpusForPath(window.location.pathname);
+  const [initialCorpus, initialShowcase] = await Promise.all([
+    preloadCorpusForPath(window.location.pathname),
+    preloadWorkShowcase(window.location.pathname),
+  ]);
   const app = (
     <React.StrictMode>
       <CorpusProvider initial={initialCorpus}>
-        <BrowserRouter>
-          <App />
-        </BrowserRouter>
+        <WorkShowcaseProvider initialShowcase={initialShowcase}>
+          <BrowserRouter>
+            <App />
+          </BrowserRouter>
+        </WorkShowcaseProvider>
       </CorpusProvider>
     </React.StrictMode>
   );

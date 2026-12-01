@@ -190,3 +190,205 @@ export type ThoughtMeta = Omit<Thought, 'body'> & { readingMinutes?: number };
 export type GuideMeta = Omit<Guide, 'body'> & { readingMinutes?: number; formatLabels?: string[] };
 export type NoteMeta = Pick<Note, 'title' | 'slug' | 'date' | 'type' | 'context' | 'tags' | 'claim' | 'implication'>;
 export type NoteSeo = Pick<Note, 'slug' | 'title' | 'date' | 'claim'>;
+
+export type WorkCategory = 'Open Source' | 'Agent Project';
+
+export type WorkClassification =
+  | 'open-source-tool'
+  | 'internal-system'
+  | 'prototype'
+  | 'hackathon-prototype';
+
+export interface ShowcaseLink {
+  label: string;
+  url: string;
+  primary?: boolean;
+}
+
+export interface ShowcaseCommandRow {
+  name: string;
+  description: string;
+}
+
+export interface ShowcaseDemoLine {
+  kind: 'command' | 'output' | 'comment';
+  text: string;
+  tone?: 'ok' | 'fail' | 'muted';
+}
+
+export interface ShowcaseQuickstartBlock {
+  title: string;
+  note?: string;
+  command: string;
+}
+
+export interface ShowcasePoint {
+  title: string;
+  body: string;
+}
+
+export interface ShowcaseFamily {
+  prefix: string;
+  name: string;
+  url: string;
+  description: string;
+  workflowLabel?: string;
+  workflowUrl?: string;
+}
+
+export interface ShowcaseRecordedDemo {
+  slug: string;
+  title: string;
+  posterSrc: string;
+  videoSrc: string;
+  captionsSrc: string;
+  disclosure: string;
+  transcript: string;
+  publishedVideo?: string | null;
+}
+
+export interface ShowcaseEpisodeVideo {
+  heading: string;
+  youtubeId: string;
+  title: string;
+  disclosure: string;
+  transcript: string;
+}
+
+export interface ShowcaseYouTubeVideo {
+  youtubeId: string;
+  title: string;
+  caption: string;
+}
+
+export interface ShowcaseInteractiveDemo {
+  label: string;
+  url: string;
+}
+
+export interface ShowcaseWalkthroughSummary {
+  heading: string;
+  steps: string[];
+  metrics: { label: string; value: string; accent?: boolean }[];
+  notes: string[];
+  disclaimer: string;
+}
+
+export interface ShowcaseDossierLine {
+  id: string;
+  group: 'summary' | 'high' | 'medium' | 'low' | 'questions' | 'notice';
+  badge: string;
+  text: string;
+}
+
+export interface ShowcaseSkillCatalog {
+  version: string;
+  totalSkills: number;
+  codexStarter: string[];
+  categories: Record<string, 'gates' | 'verification' | 'workflow' | 'ops'>;
+}
+
+export interface ShowcaseMetricHighlight {
+  label: string;
+  value: string;
+  detail: string;
+}
+
+export interface WorkShowcaseSummary {
+  slug: string;
+  routePath: string;
+  title: string;
+  category: WorkCategory;
+  classification: WorkClassification;
+  classificationLabel: string;
+  metaDescription: string;
+  canonical: string;
+  repoUrl: string;
+  license?: string;
+  date?: string;
+  hasRecordedDemo: boolean;
+}
+
+export interface WorkShowcase extends WorkShowcaseSummary {
+  tagline: string;
+  description: string;
+  stack: string;
+  provenanceNote: string;
+  interactiveDemo?: ShowcaseInteractiveDemo;
+  credibility: string;
+  originNote?: string;
+  notice?: string;
+  family?: ShowcaseFamily;
+  problem: {
+    heading: string;
+    body: string;
+    paragraphs?: string[];
+  };
+  whatItDoes: {
+    heading: string;
+    body: string;
+    paragraphs?: string[];
+  };
+  cta: {
+    primaryLabel: string;
+    primaryUrl: string;
+    secondaryLabel?: string;
+    secondaryUrl?: string;
+  };
+  recordedDemo?: ShowcaseRecordedDemo;
+  episode?: ShowcaseEpisodeVideo;
+  video?: ShowcaseYouTubeVideo;
+  walkthrough?: ShowcaseWalkthroughSummary;
+  supportsWorktreeObservationDemo?: boolean;
+  dossierSamples?: ShowcaseDossierLine[];
+  metricHighlights?: ShowcaseMetricHighlight[];
+  skillCatalog?: ShowcaseSkillCatalog;
+  stages?: {
+    heading: string;
+    intro: string;
+    rows: ShowcaseCommandRow[];
+  };
+  quickstart: {
+    heading: string;
+    intro: string;
+    pluginNote?: string;
+    outro?: string;
+    blocks: ShowcaseQuickstartBlock[];
+  };
+  commands: ShowcaseCommandRow[];
+  commandsHeading?: string;
+  demo?: {
+    heading: string;
+    intro: string;
+    lines: ShowcaseDemoLine[];
+  };
+  differentiators: {
+    heading: string;
+    points: ShowcasePoint[];
+  };
+  safety?: {
+    heading: string;
+    points: ShowcasePoint[];
+  };
+  costs?: {
+    heading: string;
+    points: ShowcasePoint[];
+  };
+  links: ShowcaseLink[];
+  footerNote: string;
+  trackBBridge: {
+    heading: string;
+    body: string;
+    ctaLabel: string;
+    ctaHref: string;
+    fallbackHref: string;
+  };
+}
+
+export interface RetiredWorkRedirect {
+  slug: string;
+  source: string;
+  destination: '/works';
+  permanent: true;
+  reason: string;
+}

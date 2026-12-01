@@ -31,7 +31,7 @@ const PLACEHOLDER = /<[a-z][a-z0-9_-]*>/i;
 // Re-pinned 2026-12-01 after re-running schemafit, orion-skills (32), dev.to (60),
 // and the 5 live demo checks (removing dead engram.orionbot.online and Hashnode).
 const EXPECTED_COMMAND_CONTRACT_DIGEST =
-  'aa91b689e3c4cfbb5eeb256ea39c62cba6380e8afb5bed2cccd317db55fcb6f1';
+  'a0dc4244a4b05793465106500079a7557437772bf008606711e8b4883cc62984';
 const commandContractDigest = (claims: typeof commandClaims): string => {
   const contract = claims
     .map((c) => ({

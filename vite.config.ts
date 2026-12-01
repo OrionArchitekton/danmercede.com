@@ -37,6 +37,15 @@ export default defineConfig(({ isSsrBuild }) => {
                   if (id.endsWith('/constants.meta.generated.ts')) {
                     return 'meta-index';
                   }
+                  if (id.endsWith('/components/WorkShowcasePage.tsx')) {
+                    return 'route-works-showcase';
+                  }
+                  if (id.endsWith('/components/SpeakingView.tsx') || id.endsWith('/speakingData.ts')) {
+                    return 'route-speaking';
+                  }
+                  if (id.endsWith('/components/NotesViews.tsx')) {
+                    return 'route-notes';
+                  }
                 },
               },
             },

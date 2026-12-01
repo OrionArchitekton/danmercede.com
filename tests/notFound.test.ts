@@ -22,10 +22,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 test('vercel.json has no same-origin rewrite (the SPA catch-all is what faked a 200)', () => {
   const cfg = JSON.parse(readFileSync(path.join(root, 'vercel.json'), 'utf8'));
   const rewrites: { source: string; destination: string }[] = cfg.rewrites ?? [];
-  // Positive control: the microsite proxies must still be here.
+  const redirects: { source: string; destination: string; permanent?: boolean }[] = cfg.redirects ?? [];
+  // Positive control: folded native /works/<slug>/ trailing-slash redirects remain active.
   assert.ok(
-    rewrites.some((r) => r.source.startsWith('/works/') && r.destination.startsWith('https://')),
-    'expected the /works/<slug>/ microsite proxy rewrites to remain',
+    redirects.some((r) => r.source === '/works/failclosed' && r.destination === '/works/failclosed/' && r.permanent),
+    'expected folded /works/<slug>/ trailing-slash redirects to remain',
   );
   const sameOrigin = rewrites.filter((r) => r.destination.startsWith('/'));
   assert.deepEqual(sameOrigin, [], 'a same-origin rewrite would serve a shell for unknown paths');

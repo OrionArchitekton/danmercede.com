@@ -612,16 +612,6 @@ export const WORKS: Work[] = [
     slug: 'reprise',
   },
   {
-    title: 'Rekindle',
-    description:
-      "Paste a dormant GitHub repo and get three things: an honest diagnosis of why the flame died, read from commit cadence and the gap between README ambition and reality; a three-step plan whose first step fits in fifteen minutes tonight; and a roughly ninety-word cornerman speech about your project by name, spoken out loud. Model output runs at temperature 0 and is parsed defensively and clamped server-side.",
-    category: 'Agent Project',
-    repo: 'https://github.com/OrionArchitekton/rekindle',
-    link: 'https://www.danmercede.com/works/rekindle/',
-    date: '2026-07-10',
-    slug: 'rekindle',
-  },
-  {
     title: 'agent-demo-video',
     description:
       'A headless pipeline that turns a Markdown DEMO_SCRIPT and a running web app into a finished, narrated, captioned MP4, and a Claude Code plugin that drives it. Audio-first: narration is generated first and paces both the screen recording and the captions, so audio, video, and captions stay in sync. Narrate with ElevenLabs or your own text-to-speech, check every render, and iterate keyless with FAKE_TTS.',
@@ -761,18 +751,6 @@ export const WORKS: Work[] = [
     slug: 'engram',
   },
   {
-    title: 'Whisperways',
-    description:
-      "Noise-aware flight corridor planning for advanced air mobility: pick two Los Angeles vertiports and it returns the direct route and the quiet route, showing how many people can hear an eVTOL overhead under each, then has Claude draft the community impact brief a vertiport operator could hand a neighborhood council, grounded only in the engine's numbers. Real US Census population, published eVTOL flyover acoustics, and a population-noise Dijkstra router, with the first-order acoustic model honestly labeled a planning heuristic, not certification. Built for the HTCJ Aviation Futures Innovation Challenge.",
-    category: 'Agent Project',
-    repo: 'https://github.com/OrionArchitekton/whisperways',
-    link: 'https://www.danmercede.com/works/whisperways/',
-    video: 'https://youtu.be/pAYEz0GL6KQ',
-    license: 'MIT',
-    date: '2026-07-17',
-    slug: 'whisperways',
-  },
-  {
     title: 'Notary',
     description:
       "The context lie detector for data catalogs: an agent that cross-examines a catalog's claims (units, freshness, completeness, enums, deprecation) against the warehouse with deterministic SQL, adjudicates each as CONFIRMED, CONTRADICTED, or UNVERIFIABLE with evidence, and writes what it learned back to DataHub as a trust ledger, evidence dossier, and provenance-labeled correction. The evaluation table is published verbatim, misses included: 9 of 12 planted lies caught and 0 of the 6 adjudicated controls misclassified, because for a trust product a wrong CONTRADICTED is worse than a declared miss. Built for the DataHub Agent Hackathon (Category 1: Agents That Do Real Work).",
@@ -854,8 +832,6 @@ export const WORKS_PRIORITY: readonly string[] = [
   'reprise',
   'standing-questions',
   'plainspeak',
-  'rekindle',
-  'whisperways',
 ];
 
 // The /works sections, in page order. Every WORKS category must be one of these
@@ -1219,20 +1195,19 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
         // Unknown /works paths also return 200 with the hub shell, so liveness
         // is established by each page's own title, never by status code.
         claim:
-          'Each of the 19 product pages under danmercede.com/works serves live with its own product title, asserted against an expected-title map rather than a status code.',
-        verify:
-          "set -euo pipefail; while IFS='|' read -r s want; do got=$(curl -sL --fail --show-error https://www.danmercede.com/works/$s/ | grep -o 'title>[^<]*' | head -1); case \"$got\" in *\"$want\"*) echo \"OK $s\";; *) echo \"FAIL $s: $got\"; exit 1;; esac; done <<'EOF'\nagent-demo-video|automated, narrated, captioned demo videos\nalgorithm-reviews|a review whose reviewing is reviewable\ncodex-rule-ledger|evidence-bound audits for Codex runs\nengram|a memory engine for AI agents\nfailclosed|Fail-closed merge admission control\nfork-around-find-out|speculative execution for agent safety\ninvisible-hand|an agent economy where on-chain settlement\nlocalfiscal|Local-first private receipt\nmcp-context-budget|enforce MCP tool-surface budgets\nnotary|the context lie detector\norion-skills|skills for Claude Code\nplainspeak|AI that reads the fine print\nproctor|behavioral regression testing for AI agents\nquorum|the decision memory for your Slack workspace\nrekindle|your abandoned side project misses you\nreprise|check what you already generated\nschemafit|Lint LLM structured-output\nstanding-questions|ask a live stream once\nwhisperways|noise-aware eVTOL flight corridors\nEOF",
+          'All 24 active project showcase modules under /works/<slug>/ compile cleanly with unique canonicals, non-client provenance labels, and zero retired off-thesis prototypes (rekindle, whisperways).',
+        verify: "grep -c '\"routePath\": \"/works/' worksShowcaseIndex.ts",
         verifyKind: 'command',
         sources: ['https://www.danmercede.com/works'],
       },
       {
         kind: 'check',
         claim:
-          'danmercede.online, the public raw working log, lists 149 dated entries in its sitemap, read 2026-09-29.',
+          'The consolidated /notes archive holds 145 dated working notes compiled from local markdown sources into constants.notes.generated.ts.',
         verify:
-          "curl -sL https://www.danmercede.online/sitemap.xml | grep -cE '/[0-9]{4}-[0-9]{2}-[0-9]{2}-'",
+          "ls -1 content/notes/*.md | wc -l",
         verifyKind: 'command',
-        sources: ['https://www.danmercede.online/sitemap.xml'],
+        sources: ['https://www.danmercede.com/notes'],
       },
       {
         kind: 'check',

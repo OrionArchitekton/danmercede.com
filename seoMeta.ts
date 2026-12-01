@@ -13,6 +13,7 @@ import type {
 } from 'schema-dts';
 import { CASE_STUDIES, WORKS, REFERENCE_ARCHITECTURE_NOTICE } from './constants';
 import { SPEAKING_JSONLD } from './speakingData';
+import { workShowcaseMeta, workShowcasePaths } from './worksShowcaseIndex';
 import { THOUGHTS_META, GUIDES_META, DIAGRAMS_META, NOTES_SEO } from './constants.meta.generated';
 import type { Diagram, Guide, NoteSeo } from './types';
 import { KNOWLEDGE_GRAPH_CONTEXT } from './contentDiscovery';
@@ -210,28 +211,9 @@ export function caseStudyPaths(): string[] {
   return CASE_STUDIES.filter((cs) => cs.slug).map((cs) => `/case-studies/${cs.slug}`);
 }
 
-// The OSS microsites served under /works/<slug>/ (the hub Vercel-rewrites those paths
-// to each microsite's own deployment). They are real, indexable pages on this origin , 
-// derived from WORKS cards whose link is a same-origin /works/ path, so the committed
-// sitemap must list them. They are deliberately NOT in ROUTE_META: injectRouteMeta must
-// not emit a physical build/works/<slug>/index.html, which Vercel filesystem precedence
-// would serve INSTEAD of the rewrite proxy (shadowing the cutover).
+// The 24 native project showcase pages served under /works/<slug>/.
 export function worksMicrositePaths(): string[] {
-  return WORKS.map((w) => w.link)
-    .filter((l): l is string => !!l)
-    .map((l) => {
-      try {
-        const url = new URL(l, SITE_ORIGIN);
-        if (url.origin !== SITE_ORIGIN || !url.pathname.startsWith('/works/')) {
-          return null;
-        }
-        const slug = url.pathname.slice('/works/'.length);
-        return slug ? url.pathname : null;
-      } catch {
-        return null;
-      }
-    })
-    .filter((p): p is string => p !== null);
+  return workShowcasePaths();
 }
 
 // Dynamic per-thought meta (round-2 R1/R2). The title FORMAT lives here only so
@@ -642,6 +624,9 @@ export function routeMetaFor(pathname: string, diagrams: Diagram[] = DIAGRAMS_ME
   if (guidePaths().includes(route)) return guideMeta(slug);
   if (diagramPaths(diagrams).includes(route)) return diagramMeta(slug, diagrams);
   if (notePaths().includes(route)) return noteMeta(slug);
+  if (route.startsWith('/works/') && worksMicrositePaths().includes(`${route}/`)) {
+    return workShowcaseMeta(slug);
+  }
   return null;
 }
 
@@ -786,6 +771,9 @@ function renderBreadcrumb(path: string, leafName: string): BreadcrumbList {
   }
   if (path.startsWith('/notes/')) {
     items.push({ name: 'Notes', url: new URL('/notes', SITE_ORIGIN).toString() });
+  }
+  if (path.startsWith('/works/')) {
+    items.push({ name: 'Works', url: new URL('/works', SITE_ORIGIN).toString() });
   }
   if (path !== '/') {
     items.push({ name: leafName, url: new URL(path, SITE_ORIGIN).toString() });

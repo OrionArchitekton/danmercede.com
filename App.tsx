@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Routes, Route, Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Routes, Route, Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { normalizePath } from './hydration';
 import { syncRouteJsonLd } from './routeJsonLd';
 import { Menu, X, ExternalLink, Linkedin, Mail, Shield, CheckCircle2, ChevronDown, ChevronUp, ChevronRight, Download, Layers, ArrowRight, AlertTriangle, Search, Copy, Check, Terminal, BookOpen, Calendar, Maximize2, Clock } from 'lucide-react';
@@ -20,6 +20,8 @@ import EcosystemMap from './components/EcosystemMap';
 import { DiagramPreview } from './components/DiagramPreview';
 import { SpeakingResources } from './components/SpeakingResources';
 import SpeakingView from './components/SpeakingView';
+import WorkShowcasePage from './components/WorkShowcasePage';
+import { findRetiredWorkRedirect, findWorkShowcaseSummary, workShowcaseMeta } from './worksShowcaseIndex';
 import { NotesPage, NoteDetailView } from './components/NotesViews';
 import { useCorpus } from './corpusContext';
 import { estimateReadingMinutes, ReadingProgressBar, ShareStrip, RelatedContentShelf } from './components/ArticleEngagement';
@@ -1263,8 +1265,9 @@ const usePageMeta = (override?: PageMetaOverride, opts?: { noindex?: boolean }) 
   useEffect(() => {
     // Normalize trailing slashes (except root) so /about and /about/ resolve the
     // same route meta and produce a stable canonical that matches the static head.
-    const normalizedPath = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
-    const base: Partial<RouteMeta> = ROUTE_META[normalizedPath] ?? {};
+    const trimmedPath = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
+    const normalizedPath = trimmedPath.startsWith("/works/") ? `${trimmedPath}/` : trimmedPath;
+    const base: Partial<RouteMeta> = ROUTE_META[trimmedPath] ?? {};
     const title = overrideTitle ?? base.title ?? DEFAULT_TITLE;
     const description = overrideDescription ?? base.description ?? DEFAULT_META_DESCRIPTION;
     const ogImagePath = overrideOgImage ?? base.ogImage ?? DEFAULT_OG_IMAGE_PATH;
@@ -2675,6 +2678,17 @@ const DiagramDetailPage = () => {
   );
 };
 
+const WorkDetailPage = () => {
+  const { slug } = useParams<{ slug: string }>();
+  const summary = findWorkShowcaseSummary(slug);
+  const retired = findRetiredWorkRedirect(slug);
+  usePageMeta(workShowcaseMeta(slug), { noindex: !summary });
+  if (retired) {
+    return <Navigate to={retired.destination} replace />;
+  }
+  return <WorkShowcasePage />;
+};
+
 const SpeakingPage = () => {
   usePageMeta();
   return <SpeakingView />;
@@ -2997,6 +3011,8 @@ const App: React.FC = () => {
             <Route path="/thoughts" element={<ThoughtsPage />} />
             <Route path="/thoughts/:slug" element={<ThoughtDetailPage />} />
             <Route path="/works" element={<WorksPage />} />
+            <Route path="/works/:slug" element={<WorkDetailPage />} />
+            <Route path="/works/:slug/*" element={<WorkDetailPage />} />
             <Route path="/guides" element={<GuidesPage />} />
             <Route path="/guides/:slug" element={<GuideDetailPage />} />
             <Route path="/diagrams" element={<DiagramsPage />} />

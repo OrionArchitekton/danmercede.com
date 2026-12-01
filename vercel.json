@@ -2,36 +2,6 @@
   "outputDirectory": "build",
   "redirects": [
     {
-      "source": "/works/orion-on-the-clock",
-      "destination": "/works/orion-on-the-clock/",
-      "permanent": true
-    },
-    {
-      "source": "/works/orion-worktree-report",
-      "destination": "/works/orion-worktree-report/",
-      "permanent": true
-    },
-    {
-      "source": "/works/orion-results",
-      "destination": "/works/orion-results/",
-      "permanent": true
-    },
-    {
-      "source": "/works/orion-handoff",
-      "destination": "/works/orion-handoff/",
-      "permanent": true
-    },
-    {
-      "source": "/works/orion-pm",
-      "destination": "/works/orion-pm/",
-      "permanent": true
-    },
-    {
-      "source": "/works/orion-browser",
-      "destination": "/works/orion-browser/",
-      "permanent": true
-    },
-    {
       "source": "/:path*",
       "has": [
         {
@@ -129,13 +99,23 @@
       "permanent": true
     },
     {
-      "source": "/works/mcp-context-budget",
-      "destination": "/works/mcp-context-budget/",
+      "source": "/rss.xml",
+      "destination": "/feed.xml",
       "permanent": true
     },
     {
-      "source": "/works/orion-phone",
-      "destination": "/works/orion-phone/",
+      "source": "/rss",
+      "destination": "/feed.xml",
+      "permanent": true
+    },
+    {
+      "source": "/assets/Case_Study_Financial_Services.docx",
+      "destination": "/assets/Reference_Architecture_Financial_Services.docx",
+      "permanent": true
+    },
+    {
+      "source": "/assets/Case_Study_Healthcare.docx",
+      "destination": "/assets/Reference_Architecture_Healthcare.docx",
       "permanent": true
     },
     {
@@ -144,8 +124,48 @@
       "permanent": true
     },
     {
+      "source": "/works/orion-phone",
+      "destination": "/works/orion-phone/",
+      "permanent": true
+    },
+    {
       "source": "/works/orion-skills",
       "destination": "/works/orion-skills/",
+      "permanent": true
+    },
+    {
+      "source": "/works/orion-browser",
+      "destination": "/works/orion-browser/",
+      "permanent": true
+    },
+    {
+      "source": "/works/orion-pm",
+      "destination": "/works/orion-pm/",
+      "permanent": true
+    },
+    {
+      "source": "/works/orion-on-the-clock",
+      "destination": "/works/orion-on-the-clock/",
+      "permanent": true
+    },
+    {
+      "source": "/works/orion-handoff",
+      "destination": "/works/orion-handoff/",
+      "permanent": true
+    },
+    {
+      "source": "/works/orion-results",
+      "destination": "/works/orion-results/",
+      "permanent": true
+    },
+    {
+      "source": "/works/orion-worktree-report",
+      "destination": "/works/orion-worktree-report/",
+      "permanent": true
+    },
+    {
+      "source": "/works/mcp-context-budget",
+      "destination": "/works/mcp-context-budget/",
       "permanent": true
     },
     {
@@ -169,23 +189,8 @@
       "permanent": true
     },
     {
-      "source": "/works/standing-questions",
-      "destination": "/works/standing-questions/",
-      "permanent": true
-    },
-    {
-      "source": "/works/whisperways",
-      "destination": "/works/whisperways/",
-      "permanent": true
-    },
-    {
-      "source": "/works/invisible-hand",
-      "destination": "/works/invisible-hand/",
-      "permanent": true
-    },
-    {
-      "source": "/works/notary",
-      "destination": "/works/notary/",
+      "source": "/works/fork-around-find-out",
+      "destination": "/works/fork-around-find-out/",
       "permanent": true
     },
     {
@@ -194,13 +199,23 @@
       "permanent": true
     },
     {
-      "source": "/works/engram",
-      "destination": "/works/engram/",
+      "source": "/works/algorithm-reviews",
+      "destination": "/works/algorithm-reviews/",
       "permanent": true
     },
     {
-      "source": "/works/algorithm-reviews",
-      "destination": "/works/algorithm-reviews/",
+      "source": "/works/notary",
+      "destination": "/works/notary/",
+      "permanent": true
+    },
+    {
+      "source": "/works/invisible-hand",
+      "destination": "/works/invisible-hand/",
+      "permanent": true
+    },
+    {
+      "source": "/works/engram",
+      "destination": "/works/engram/",
       "permanent": true
     },
     {
@@ -209,256 +224,42 @@
       "permanent": true
     },
     {
-      "source": "/works/plainspeak",
-      "destination": "/works/plainspeak/",
-      "permanent": true
-    },
-    {
-      "source": "/rss.xml",
-      "destination": "/feed.xml",
-      "permanent": true
-    },
-    {
-      "source": "/rss",
-      "destination": "/feed.xml",
-      "permanent": true
-    },
-    {
-      "source": "/assets/Case_Study_Financial_Services.docx",
-      "destination": "/assets/Reference_Architecture_Financial_Services.docx",
-      "permanent": true
-    },
-    {
-      "source": "/assets/Case_Study_Healthcare.docx",
-      "destination": "/assets/Reference_Architecture_Healthcare.docx",
-      "permanent": true
-    },
-    {
-      "source": "/works/fork-around-find-out",
-      "destination": "/works/fork-around-find-out/",
-      "permanent": true
-    },
-    {
       "source": "/works/reprise",
       "destination": "/works/reprise/",
       "permanent": true
     },
     {
-      "source": "/works/rekindle",
-      "destination": "/works/rekindle/",
+      "source": "/works/standing-questions",
+      "destination": "/works/standing-questions/",
       "permanent": true
-    }
-  ],
-  "rewrites": [
-    {
-      "source": "/works/orion-on-the-clock/",
-      "destination": "https://orion-on-the-clock-site.vercel.app/"
     },
     {
-      "source": "/works/orion-on-the-clock/:path*",
-      "destination": "https://orion-on-the-clock-site.vercel.app/:path*"
+      "source": "/works/plainspeak",
+      "destination": "/works/plainspeak/",
+      "permanent": true
     },
     {
-      "source": "/works/orion-worktree-report/",
-      "destination": "https://orion-worktree-report-site.vercel.app/"
-    },
-    {
-      "source": "/works/orion-worktree-report/:path*",
-      "destination": "https://orion-worktree-report-site.vercel.app/:path*"
-    },
-    {
-      "source": "/works/orion-results/",
-      "destination": "https://orion-results-site.vercel.app/"
-    },
-    {
-      "source": "/works/orion-results/:path*",
-      "destination": "https://orion-results-site.vercel.app/:path*"
-    },
-    {
-      "source": "/works/orion-handoff/",
-      "destination": "https://orion-handoff-site.vercel.app/"
-    },
-    {
-      "source": "/works/orion-handoff/:path*",
-      "destination": "https://orion-handoff-site.vercel.app/:path*"
-    },
-    {
-      "source": "/works/orion-pm/",
-      "destination": "https://orion-pm-site.vercel.app/"
-    },
-    {
-      "source": "/works/orion-pm/:path*",
-      "destination": "https://orion-pm-site.vercel.app/:path*"
-    },
-    {
-      "source": "/works/orion-browser/",
-      "destination": "https://orion-browser-site.vercel.app/"
-    },
-    {
-      "source": "/works/orion-browser/:path*",
-      "destination": "https://orion-browser-site.vercel.app/:path*"
-    },
-    {
-      "source": "/works/fork-around-find-out/",
-      "destination": "https://fork-around-find-out-site.vercel.app/"
-    },
-    {
-      "source": "/works/fork-around-find-out/:path*",
-      "destination": "https://fork-around-find-out-site.vercel.app/:path*"
-    },
-    {
-      "source": "/works/reprise/",
-      "destination": "https://reprise-site.vercel.app/"
-    },
-    {
-      "source": "/works/reprise/:path*",
-      "destination": "https://reprise-site.vercel.app/:path*"
-    },
-    {
-      "source": "/works/rekindle/",
-      "destination": "https://rekindle-site-ten.vercel.app/"
-    },
-    {
-      "source": "/works/rekindle/:path*",
-      "destination": "https://rekindle-site-ten.vercel.app/:path*"
-    },
-    {
-      "source": "/works/mcp-context-budget/",
-      "destination": "https://mcp-context-budget-site.vercel.app/"
-    },
-    {
-      "source": "/works/mcp-context-budget/:path*",
-      "destination": "https://mcp-context-budget-site.vercel.app/:path*"
-    },
-    {
-      "source": "/works/orion-phone/",
-      "destination": "https://orion-phone-site.vercel.app/"
-    },
-    {
-      "source": "/works/orion-phone/:path*",
-      "destination": "https://orion-phone-site.vercel.app/:path*"
-    },
-    {
-      "source": "/works/failclosed/",
-      "destination": "https://failclosed-site.vercel.app/"
-    },
-    {
-      "source": "/works/failclosed/:path*",
-      "destination": "https://failclosed-site.vercel.app/:path*"
-    },
-    {
-      "source": "/works/orion-skills/",
-      "destination": "https://orion-skills-site.vercel.app/"
-    },
-    {
-      "source": "/works/orion-skills/:path*",
-      "destination": "https://orion-skills-site.vercel.app/:path*"
-    },
-    {
-      "source": "/works/schemafit/",
-      "destination": "https://schemafit-site.vercel.app/"
-    },
-    {
-      "source": "/works/schemafit/:path*",
-      "destination": "https://schemafit-site.vercel.app/:path*"
-    },
-    {
-      "source": "/works/agent-demo-video/",
-      "destination": "https://agent-demo-video-site.vercel.app/"
-    },
-    {
-      "source": "/works/agent-demo-video/:path*",
-      "destination": "https://agent-demo-video-site.vercel.app/:path*"
-    },
-    {
-      "source": "/works/localfiscal/",
-      "destination": "https://localfiscal-site.vercel.app/"
-    },
-    {
-      "source": "/works/localfiscal/:path*",
-      "destination": "https://localfiscal-site.vercel.app/:path*"
-    },
-    {
-      "source": "/works/proctor/",
-      "destination": "https://proctor-site.vercel.app/"
-    },
-    {
-      "source": "/works/proctor/:path*",
-      "destination": "https://proctor-site.vercel.app/:path*"
-    },
-    {
-      "source": "/works/standing-questions/",
-      "destination": "https://standing-questions-site.vercel.app/"
-    },
-    {
-      "source": "/works/standing-questions/:path*",
-      "destination": "https://standing-questions-site.vercel.app/:path*"
+      "source": "/works/whisperways",
+      "destination": "/works",
+      "permanent": true
     },
     {
       "source": "/works/whisperways/",
-      "destination": "https://whisperways-site.vercel.app/"
+      "destination": "/works",
+      "permanent": true
     },
     {
-      "source": "/works/whisperways/:path*",
-      "destination": "https://whisperways-site.vercel.app/:path*"
+      "source": "/works/rekindle",
+      "destination": "/works",
+      "permanent": true
     },
     {
-      "source": "/works/invisible-hand/",
-      "destination": "https://invisible-hand-site.vercel.app/"
-    },
-    {
-      "source": "/works/invisible-hand/:path*",
-      "destination": "https://invisible-hand-site.vercel.app/:path*"
-    },
-    {
-      "source": "/works/notary/",
-      "destination": "https://notary-site-kappa.vercel.app/"
-    },
-    {
-      "source": "/works/notary/:path*",
-      "destination": "https://notary-site-kappa.vercel.app/:path*"
-    },
-    {
-      "source": "/works/codex-rule-ledger/",
-      "destination": "https://codex-rule-ledger-site.vercel.app/"
-    },
-    {
-      "source": "/works/codex-rule-ledger/:path*",
-      "destination": "https://codex-rule-ledger-site.vercel.app/:path*"
-    },
-    {
-      "source": "/works/engram/",
-      "destination": "https://engram-site-psi.vercel.app/"
-    },
-    {
-      "source": "/works/engram/:path*",
-      "destination": "https://engram-site-psi.vercel.app/:path*"
-    },
-    {
-      "source": "/works/algorithm-reviews/",
-      "destination": "https://algorithm-reviews-site.vercel.app/"
-    },
-    {
-      "source": "/works/algorithm-reviews/:path*",
-      "destination": "https://algorithm-reviews-site.vercel.app/:path*"
-    },
-    {
-      "source": "/works/quorum/",
-      "destination": "https://quorum-site.vercel.app/"
-    },
-    {
-      "source": "/works/quorum/:path*",
-      "destination": "https://quorum-site.vercel.app/:path*"
-    },
-    {
-      "source": "/works/plainspeak/",
-      "destination": "https://plainspeak-site.vercel.app/"
-    },
-    {
-      "source": "/works/plainspeak/:path*",
-      "destination": "https://plainspeak-site.vercel.app/:path*"
+      "source": "/works/rekindle/",
+      "destination": "/works",
+      "permanent": true
     }
   ],
+  "rewrites": [],
   "headers": [
     {
       "source": "/(.*)",

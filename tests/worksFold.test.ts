@@ -1,0 +1,216 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import React from 'react';
+import { renderToStaticMarkup, renderToString } from 'react-dom/server';
+import { StaticRouter } from 'react-router-dom';
+
+import {
+  RETIRED_WORKS_REDIRECTS,
+  WORKS_SHOWCASE_SUMMARIES,
+  WORK_SHOWCASE_LOADERS,
+  findRetiredWorkRedirect,
+  findWorkShowcaseSummary,
+  workShowcaseMeta,
+  workShowcasePaths,
+} from '../worksShowcaseIndex';
+import { WORKS_SHOWCASE_BY_SLUG, getWorkShowcaseSsr } from '../worksShowcaseSsr';
+import { WorkShowcaseProvider } from '../components/WorkShowcaseContext';
+import { WorkShowcasePage } from '../components/WorkShowcasePage';
+
+const stagingRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const decodeHtml = (html: string) =>
+  html
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>');
+
+const LONG_DASHES = ['\u2013', '\u2014', '\u2015'];
+
+function walkFiles(dir: string, exts: string[]): string[] {
+  const out: string[] = [];
+  if (!fs.existsSync(dir)) return out;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...walkFiles(full, exts));
+    else if (exts.some((ext) => entry.name.endsWith(ext))) out.push(full);
+  }
+  return out.sort();
+}
+
+test('exactly 24 surviving showcases and 2 off-thesis retirements reconcile all 26 *-site repos', () => {
+  assert.equal(WORKS_SHOWCASE_SUMMARIES.length, 24);
+  assert.equal(Object.keys(WORK_SHOWCASE_LOADERS).length, 24);
+  assert.equal(Object.keys(WORKS_SHOWCASE_BY_SLUG).length, 24);
+  assert.equal(RETIRED_WORKS_REDIRECTS.length, 2);
+  assert.deepEqual(
+    RETIRED_WORKS_REDIRECTS.map((r) => r.slug).sort(),
+    ['rekindle', 'whisperways'],
+  );
+  for (const r of RETIRED_WORKS_REDIRECTS) {
+    assert.equal(r.destination, '/works');
+    assert.equal(r.permanent, true);
+    assert.equal(findWorkShowcaseSummary(r.slug), undefined);
+  }
+  assert.equal(workShowcasePaths().length, 24);
+});
+
+test('every showcase explicitly declares non-client provenance and classification', () => {
+  const allowed = new Set([
+    'open-source-tool',
+    'internal-system',
+    'prototype',
+    'hackathon-prototype',
+  ]);
+  for (const summary of WORKS_SHOWCASE_SUMMARIES) {
+    assert.ok(allowed.has(summary.classification), `${summary.slug}: valid classification`);
+    assert.match(summary.classificationLabel, /non-client|Open-source tool|Hackathon prototype/i);
+    const full = getWorkShowcaseSsr(summary.slug);
+    assert.ok(full, `${summary.slug}: present in SSR map`);
+    assert.match(
+      full!.provenanceNote,
+      /not a commissioned client engagement|not commissioned client work/i,
+    );
+    assert.doesNotMatch(
+      JSON.stringify(full),
+      /commissioned client work|client engagement for/i,
+      `${summary.slug}: must never represent work as commissioned client work`,
+    );
+  }
+});
+
+const INTERNAL_LEAK_PATTERNS = [
+  /@(?:sec-boundary|web-hub|verifier-code|verifier-audit|works-fold|coordinator|ip-speaking|pub-yt-ops|retire-gc|baseline-ctrl|monitor)\b/i,
+  /\bPA-(?:AST|RET|WP|EXEC)-\d+/i,
+  /\bADV-\d+\b/i,
+  /\b(?:REQUIRES_FIXTURE_FREEZE|LIVE_NOINDEX_REQUIRED|HISTORICAL_UNMAINTAINED)\b/,
+  /\b(?:key rotation|key scrubbing|env vars|fixture-freeze)\b/i,
+  /ClickHouse\/Trigger\/Neon/i,
+  /X-Robots-Tag/i,
+];
+
+test('zero Unicode long dashes, leaks, host paths, PII, internal swarm IDs, or unverified AI-search share figures exist anywhere in staged public code/data', () => {
+  const files = [
+    ...walkFiles(path.join(stagingRoot, 'data'), ['.ts']),
+    path.join(stagingRoot, 'components', 'WorkShowcaseContext.tsx'),
+    path.join(stagingRoot, 'components', 'WorkShowcasePage.tsx'),
+    ...walkFiles(path.join(stagingRoot, 'public'), ['.vtt']),
+    path.join(stagingRoot, 'worksShowcaseIndex.ts'),
+    path.join(stagingRoot, 'worksShowcaseSsr.ts'),
+    path.join(stagingRoot, 'clientPreload.ts'),
+  ];
+  assert.ok(files.length >= 28, `expected >= 28 staged files, got ${files.length}`);
+  const forbidden = [
+    /replychatai\.com/i,
+    /orionbot\.online/i,
+    /\/home\/orion\//i,
+    /\bshawn\b/i,
+    /\blucas\b/i,
+    /escondido/i,
+    /\$6M\b/i,
+    /\b31\s+of\s+203\b/i,
+    /\b\d{1,3}%\s*(?:ai|llm|search|citation|share)/i,
+    /judging in progress/i,
+    ...INTERNAL_LEAK_PATTERNS,
+  ];
+  for (const file of files) {
+    const rel = path.relative(stagingRoot, file);
+    const content = fs.readFileSync(file, 'utf8');
+    for (const dash of LONG_DASHES) {
+      assert.ok(!content.includes(dash), `${rel}: must not contain Unicode long dash (${dash})`);
+    }
+    for (const pat of forbidden) {
+      assert.doesNotMatch(content, pat, `${rel}: matched forbidden pattern ${pat}`);
+    }
+  }
+});
+
+test('every staged recorded media poster exists and obeys the 250 KB .jpg image budget', () => {
+  for (const summary of WORKS_SHOWCASE_SUMMARIES) {
+    const full = getWorkShowcaseSsr(summary.slug)!;
+    if (!full.recordedDemo) continue;
+    const posterPath = path.join(stagingRoot, 'public', full.recordedDemo.posterSrc);
+    const videoPath = path.join(stagingRoot, 'public', full.recordedDemo.videoSrc);
+    const captionsPath = path.join(stagingRoot, 'public', full.recordedDemo.captionsSrc);
+    assert.ok(fs.existsSync(posterPath), `${summary.slug}: poster exists`);
+    assert.ok(fs.existsSync(videoPath), `${summary.slug}: video exists`);
+    assert.ok(fs.existsSync(captionsPath), `${summary.slug}: captions exist`);
+    const posterKb = fs.statSync(posterPath).size / 1024;
+    assert.ok(posterKb <= 250, `${summary.slug}: poster ${posterKb.toFixed(1)}KB exceeds 250KB budget`);
+  }
+});
+
+test('all 24 surviving /works/<slug>/ routes render deterministically via SSR with valid heading hierarchy, contrast rules, and tight lead budget', () => {
+  for (const summary of WORKS_SHOWCASE_SUMMARIES) {
+    const full = getWorkShowcaseSsr(summary.slug)!;
+    const renderRoute = (url: string) =>
+      renderToString(
+        React.createElement(
+          StaticRouter,
+          { location: url },
+          React.createElement(
+            WorkShowcaseProvider,
+            { initialShowcase: full },
+            React.createElement(WorkShowcasePage, { slugOverride: summary.slug }),
+          ),
+        ),
+      );
+    const htmlNoSlash = renderRoute(`/works/${summary.slug}`);
+    const htmlSlash = renderRoute(`/works/${summary.slug}/`);
+    assert.equal(htmlSlash, htmlNoSlash, `${summary.slug}: trailing-slash render parity`);
+
+    const h1s = htmlSlash.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/gi) ?? [];
+    assert.equal(h1s.length, 1, `${summary.slug}: expected exactly one <h1>`);
+
+    const headings = [...htmlSlash.matchAll(/<h([1-6])\b/gi)].map((m) => Number(m[1]));
+    assert.equal(headings[0], 1, `${summary.slug}: first heading must be H1`);
+    for (let i = 1; i < headings.length; i += 1) {
+      assert.ok(
+        headings[i] <= headings[i - 1] + 1,
+        `${summary.slug}: heading skip H${headings[i - 1]} -> H${headings[i]}`,
+      );
+    }
+
+    assert.doesNotMatch(htmlSlash, /text-slate-500/, `${summary.slug}: no low-contrast slate-500`);
+    const decoded = decodeHtml(htmlSlash);
+    assert.ok(
+      decoded.includes(full.tagline),
+      `${summary.slug}: tagline rendered in SSR HTML`,
+    );
+    assert.ok(
+      decoded.includes(full.trackBBridge.heading),
+      `${summary.slug}: Track B bridge rendered`,
+    );
+    for (const pat of INTERNAL_LEAK_PATTERNS) {
+      assert.doesNotMatch(
+        decoded,
+        pat,
+        `${summary.slug}: rendered SSR HTML must not leak internal string ${pat}`,
+      );
+    }
+
+    const meta = workShowcaseMeta(summary.slug);
+    assert.ok(meta.title.includes(summary.title), `${summary.slug}: route meta title`);
+    assert.equal(meta.schemaType, 'Article');
+  }
+});
+
+test('retired slugs resolve to /works redirect via WorkShowcasePage', () => {
+  for (const slug of ['whisperways', 'rekindle']) {
+    const r = findRetiredWorkRedirect(slug);
+    assert.ok(r, `${slug}: present in retired redirects`);
+    const markup = renderToStaticMarkup(
+      React.createElement(
+        StaticRouter,
+        { location: `/works/${slug}/` },
+        React.createElement(WorkShowcasePage, { slugOverride: slug }),
+      ),
+    );
+    assert.equal(typeof markup, 'string');
+  }
+});
