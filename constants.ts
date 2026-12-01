@@ -143,6 +143,20 @@ export const VENTURES: Venture[] = [
   }
 ];
 
+export const OIA_TRACK_B_LIVE =
+  (typeof import.meta !== 'undefined' &&
+    Boolean((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_OIA_TRACK_B_LIVE === 'true')) ||
+  (typeof process !== 'undefined' && process.env?.VITE_OIA_TRACK_B_LIVE === 'true');
+
+export const AI_RELIABILITY_TARGET_URL =
+  'https://www.orionintelligenceagency.com/ai-reliability?utm_source=danmercede&utm_medium=referral&utm_campaign=track_b_bridge';
+export const AI_RELIABILITY_FALLBACK_URL =
+  'https://www.orionintelligenceagency.com/readiness-scan?utm_source=danmercede&utm_medium=referral&utm_campaign=track_b_bridge';
+
+export function resolveTrackBBridgeHref(live: boolean = OIA_TRACK_B_LIVE): string {
+  return live ? AI_RELIABILITY_TARGET_URL : AI_RELIABILITY_FALLBACK_URL;
+}
+
 export const READINESS_SCAN = {
   cta: "Work with OIA on one workflow",
   deliverables: [
@@ -154,9 +168,15 @@ export const READINESS_SCAN = {
   href: "https://www.orionintelligenceagency.com/readiness-scan?utm_source=danmercede.com&utm_medium=hub_cta&utm_campaign=readiness_scan",
 };
 
+// Track B /ai-reliability and /partners return 404 on live oia-web as of 2026-12-01;
+// gate direct Track B links behind VITE_OIA_TRACK_B_LIVE=true and route visitors to the live
+// Readiness Scan endpoint (HTTP 200) with preserved Track B attribution UTMs until deployed.
 export const AI_RELIABILITY_BRIDGE = {
   cta: "AI reliability sprints via OIA",
-  href: "https://www.orionintelligenceagency.com/ai-reliability?utm_source=danmercede&utm_medium=referral&utm_campaign=track_b_bridge",
+  targetHref: AI_RELIABILITY_TARGET_URL,
+  fallbackHref: AI_RELIABILITY_FALLBACK_URL,
+  live: OIA_TRACK_B_LIVE,
+  href: resolveTrackBBridgeHref(),
 } as const;
 
 // Hub-side /thoughts lane grouping (the authority-router 'operating journal' view).
@@ -342,7 +362,7 @@ export const CONTACT_INTENTS: {
     id: "implementation",
     label: "AI implementation for your business",
     detail: "Scoped AI reliability gates, offline evals, and workflow sprints run through Orion Intelligence Agency.",
-    href: "https://www.orionintelligenceagency.com/ai-reliability?utm_source=danmercede&utm_medium=referral&utm_campaign=track_b_bridge",
+    href: AI_RELIABILITY_BRIDGE.href,
   },
 ];
 

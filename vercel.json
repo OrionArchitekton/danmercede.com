@@ -86,12 +86,46 @@
     },
     {
       "source": "/readiness-scan",
+      "has": [
+        {
+          "type": "query",
+          "key": "utm_source"
+        }
+      ],
       "destination": "https://www.orionintelligenceagency.com/readiness-scan",
       "permanent": true
     },
     {
       "source": "/readiness-scan/",
+      "has": [
+        {
+          "type": "query",
+          "key": "utm_source"
+        }
+      ],
       "destination": "https://www.orionintelligenceagency.com/readiness-scan",
+      "permanent": true
+    },
+    {
+      "source": "/readiness-scan",
+      "missing": [
+        {
+          "type": "query",
+          "key": "utm_source"
+        }
+      ],
+      "destination": "https://www.orionintelligenceagency.com/readiness-scan?utm_source=danmercede.com&utm_medium=redirect&utm_campaign=readiness_scan",
+      "permanent": true
+    },
+    {
+      "source": "/readiness-scan/",
+      "missing": [
+        {
+          "type": "query",
+          "key": "utm_source"
+        }
+      ],
+      "destination": "https://www.orionintelligenceagency.com/readiness-scan?utm_source=danmercede.com&utm_medium=redirect&utm_campaign=readiness_scan",
       "permanent": true
     },
     {

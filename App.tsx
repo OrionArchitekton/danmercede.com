@@ -1876,11 +1876,14 @@ const WorksPage = () => {
         <div id="signal">
           <h2 className="text-xl font-medium text-white mt-14 mb-4">Signal</h2>
           <div className="flex flex-wrap gap-4 max-w-3xl">
-            <a href={WORKS_HUB.signalUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center px-3 rounded-sm border border-white/10 bg-navy-deep/60 text-sm font-medium text-copper-300 hover:border-copper-500/45 hover:text-copper-400">
-              Live signal log <ExternalLink className="w-3.5 h-3.5 ml-1.5" aria-hidden="true" />
+            <a href={WORKS_HUB.signalUrl} {...linkTargetProps(WORKS_HUB.signalUrl)} className="inline-flex min-h-[44px] items-center px-3 rounded-sm border border-white/10 bg-navy-deep/60 text-sm font-medium text-copper-300 hover:border-copper-500/45 hover:text-copper-400">
+              Live signal log <ArrowRight className="w-3.5 h-3.5 ml-1.5" aria-hidden="true" />
             </a>
             <a href={WORKS_HUB.githubUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center px-3 rounded-sm border border-white/10 bg-navy-deep/60 text-sm font-medium text-copper-300 hover:border-copper-500/45 hover:text-copper-400">
               GitHub <ExternalLink className="w-3.5 h-3.5 ml-1.5" aria-hidden="true" />
+            </a>
+            <a href={AI_RELIABILITY_BRIDGE.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center px-3 rounded-sm border border-white/10 bg-navy-deep/60 text-sm font-medium text-copper-300 hover:border-copper-500/45 hover:text-copper-400">
+              {AI_RELIABILITY_BRIDGE.cta} <ExternalLink className="w-3.5 h-3.5 ml-1.5" aria-hidden="true" />
             </a>
           </div>
         </div>
@@ -2750,7 +2753,12 @@ const ConnectPage = () => {
                   onMouseEnter={() => setSelectedIntentId(intent.id)}
                   onFocus={() => setSelectedIntentId(intent.id)}
                   onTouchStart={() => setSelectedIntentId(intent.id)}
-                  onClick={external ? undefined : () => trackEvent(window, 'generate_lead', { method: 'email', intent: intent.id })}
+                  onClick={() =>
+                    trackEvent(window, 'generate_lead', {
+                      method: external ? 'oia_bridge' : 'email',
+                      intent: intent.id,
+                    })
+                  }
                   className={`flex min-h-[72px] items-start group p-5 rounded-lg border transition-colors ${
                     isSelected
                       ? 'border-copper-300/60 bg-navy-deep/90'
@@ -2772,6 +2780,19 @@ const ConnectPage = () => {
                 </a>
               );
             })}
+            <p className="text-xs leading-relaxed text-slate-400 pt-1">
+              Implementation routing preserves attribution tags to{' '}
+              <a
+                href={READINESS_SCAN.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackEvent(window, 'generate_lead', { method: 'oia_readiness_scan', intent: 'implementation' })}
+                className="text-copper-300 underline underline-offset-2 hover:text-copper-400"
+              >
+                Orion Intelligence Agency Readiness Scan
+              </a>
+              {' '}without passing email addresses or personal details in URLs.
+            </p>
           </div>
         </div>
         <div className="lg:col-span-7">

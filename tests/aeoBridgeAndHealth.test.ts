@@ -4,7 +4,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { AI_RELIABILITY_BRIDGE, CONTACT_INTENTS, THOUGHTS, contactHref } from '../constants';
+import {
+  AI_RELIABILITY_BRIDGE,
+  AI_RELIABILITY_FALLBACK_URL,
+  AI_RELIABILITY_TARGET_URL,
+  CONTACT_INTENTS,
+  OIA_TRACK_B_LIVE,
+  READINESS_SCAN,
+  THOUGHTS,
+  contactHref,
+  resolveTrackBBridgeHref,
+} from '../constants';
 import { ROUTE_META, routeJsonLdText, thoughtMeta } from '../seoMeta';
 import { parseRouteJsonLdGraph } from '../routeJsonLd';
 
@@ -58,17 +68,30 @@ test('routeJsonLdText and index.html emit valid non-empty JSON-LD graphs across 
   }
 });
 
-test('founder-to-OIA /ai-reliability bridges carry UTM attribution in constants and App.tsx without touching /about', () => {
-  const expectedHref =
-    'https://www.orionintelligenceagency.com/ai-reliability?utm_source=danmercede&utm_medium=referral&utm_campaign=track_b_bridge';
-
-  assert.equal(AI_RELIABILITY_BRIDGE.href, expectedHref);
+test('founder-to-OIA Track B bridges safely gate behind OIA_TRACK_B_LIVE while preserving UTM attribution without touching /about', () => {
+  assert.equal(OIA_TRACK_B_LIVE, false);
+  assert.equal(AI_RELIABILITY_BRIDGE.href, AI_RELIABILITY_FALLBACK_URL);
+  assert.equal(
+    resolveTrackBBridgeHref(false),
+    'https://www.orionintelligenceagency.com/readiness-scan?utm_source=danmercede&utm_medium=referral&utm_campaign=track_b_bridge',
+  );
+  assert.equal(
+    resolveTrackBBridgeHref(true),
+    AI_RELIABILITY_TARGET_URL,
+  );
   assert.doesNotMatch(AI_RELIABILITY_BRIDGE.cta, /[\u2013\u2014\u2015]/);
+
+  assert.equal(CONTACT_INTENTS.length, 4);
+  assert.deepEqual(
+    CONTACT_INTENTS.map((i) => i.id),
+    ['employment', 'speaking', 'collaboration', 'implementation'],
+  );
 
   const implIntent = CONTACT_INTENTS.find((i) => i.id === 'implementation');
   assert.ok(implIntent, 'implementation contact intent must exist');
-  assert.equal(contactHref(implIntent), expectedHref);
+  assert.equal(contactHref(implIntent), AI_RELIABILITY_BRIDGE.href);
   assert.doesNotMatch(implIntent.detail, /[\u2013\u2014\u2015]/);
+  assert.match(READINESS_SCAN.href, /utm_source=danmercede\.com/);
 
   const appSrc = fs.readFileSync(path.join(root, 'App.tsx'), 'utf8');
   const runnableSlice = appSrc.slice(
@@ -81,5 +104,16 @@ test('founder-to-OIA /ai-reliability bridges carry UTM attribution in constants 
     appSrc.indexOf('const AboutPage'),
     appSrc.indexOf('const EcosystemPage'),
   );
-  assert.doesNotMatch(aboutSlice, /AI_RELIABILITY_BRIDGE/);
+  assert.doesNotMatch(aboutSlice, /AI_RELIABILITY_BRIDGE|READINESS_SCAN/);
+
+  // Operator redline: zero Shawn or Lucas pitches anywhere in bridge/intents/ConnectPage.
+  const connectSlice = appSrc.slice(appSrc.indexOf('const ConnectPage'), appSrc.indexOf('const LegalPage'));
+  assert.doesNotMatch(connectSlice + JSON.stringify(CONTACT_INTENTS), /\b(?:shawn|lucas|simplilearn)\b/i);
+
+  // /readiness-scan Vercel redirects preserve explicit UTMs and supply fallback UTMs when missing.
+  const vercelCfg = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
+  const scanRedirects = vercelCfg.redirects.filter((r: { source: string }) => r.source.startsWith('/readiness-scan'));
+  assert.equal(scanRedirects.length, 4);
+  assert.ok(scanRedirects.some((r: { has?: unknown[] }) => Array.isArray(r.has)));
+  assert.ok(scanRedirects.some((r: { missing?: unknown[]; destination: string }) => Array.isArray(r.missing) && r.destination.includes('utm_source=danmercede.com')));
 });
