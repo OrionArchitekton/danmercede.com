@@ -23,7 +23,7 @@ import { NotesPage, NoteDetailView } from './components/NotesViews';
 import { useCorpus } from './corpusContext';
 import { estimateReadingMinutes, ReadingProgressBar, ShareStrip, RelatedContentShelf } from './components/ArticleEngagement';
 import { trackEvent } from './analytics/gaConfig';
-import { NAV_ITEMS, IDENTITY_LINE, UPCOMING_SPEAKING, BELIEFS, VENTURES, PRIMARY_VENTURES, READINESS_SCAN, AI_RELIABILITY_BRIDGE, THOUGHT_LANES, FOOTER_DATA, getImageMeta, RESOURCES, CASE_STUDIES, WORKS, worksByPriority, featuredEssays, WORKS_HUB, WORKS_START_HERE, GUIDE_LENSES, guideMatchesLens, GuideLensId, PROOF_EVIDENCE, PRIVACY_SECTIONS, REFERENCE_ARCHITECTURE_NOTICE, ABOUT_BIO, CONTACT_INTENTS, CONTACT_EMAIL, SELECTED_WORK, PROCTOR_FINALIST, FOOTER_LINKS, START_HERE, proofGroupFor, contactHref, NEWSLETTER } from './constants';
+import { NAV_ITEMS, IDENTITY_LINE, UPCOMING_SPEAKING, BELIEFS, VENTURES, PRIMARY_VENTURES, READINESS_SCAN, AI_RELIABILITY_BRIDGE, THOUGHT_LANES, FOOTER_DATA, getImageMeta, RESOURCES, CASE_STUDIES, WORKS, worksByPriority, featuredEssays, WORKS_HUB, WORKS_START_HERE, GUIDE_LENSES, guideMatchesLens, GuideLensId, PROOF_EVIDENCE, PRIVACY_SECTIONS, PUBLIC_MAILING_ADDRESS, REFERENCE_ARCHITECTURE_NOTICE, ABOUT_BIO, CONTACT_INTENTS, CONTACT_EMAIL, SELECTED_WORK, PROCTOR_FINALIST, FOOTER_LINKS, START_HERE, proofGroupFor, contactHref, NEWSLETTER } from './constants';
 import { THOUGHTS_META as THOUGHTS, GUIDES_META as GUIDES, DIAGRAMS_META as DIAGRAMS, NOTES_SEO } from './constants.meta.generated';
 import { selectThoughts, selectLatestThoughts, isLaneGroupedThoughtsView } from './thoughtsIndex';
 
@@ -2852,6 +2852,11 @@ const ImprintPage = () => {
           <div>
             <h2 className="text-white text-sm font-semibold mb-1">Contact</h2>
             <p>contact@danmercede.com</p>
+          </div>
+
+          <div>
+            <h2 className="text-white text-sm font-semibold mb-1">Public Mailing Address</h2>
+            <p>{PUBLIC_MAILING_ADDRESS}</p>
           </div>
 
           <div>

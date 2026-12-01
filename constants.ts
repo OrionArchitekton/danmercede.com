@@ -2,6 +2,8 @@ import { Venture, Belief, Resource, CaseStudy, Work, Guide, Diagram, EvidenceTie
 import { THOUGHTS } from './constants.generated';
 import { GUIDES } from './constants.guides.generated';
 import { THOUGHTS_META, GUIDES_META, DIAGRAMS_META } from './constants.meta.generated';
+import { PUBLIC_MAILING_ADDRESS } from './analytics/newsletterConfig';
+export { PUBLIC_MAILING_ADDRESS };
 
 // Primary nav (2026-09-29 site audit): what a visitor came for, not the site's
 // internal categories. The logo is the home link. Secondary surfaces live in
@@ -1330,7 +1332,7 @@ export const PRIVACY_SECTIONS: { heading: string; body: string }[] = [
   },
   {
     heading: '2. Data Collection',
-    body: 'This site has no accounts or forms. If you contact us directly (for example by email), we receive what you choose to send. The site also measures how it is used, as described below.',
+    body: 'This site has no user accounts. Optional email newsletter subscriptions (when the hosted Buttondown embed is enabled) post directly to Buttondown rather than storing subscriber data on this site. If you contact us directly (for example by email), we receive what you choose to send. The site also measures how it is used, as described below.',
   },
   {
     heading: '3. Analytics and Cookies',
@@ -1343,5 +1345,9 @@ export const PRIVACY_SECTIONS: { heading: string; body: string }[] = [
   {
     heading: '5. Embedded Videos',
     body: "Some guide pages include a YouTube video. Until you press play, the page loads only a preview image from YouTube's image server (i.ytimg.com); like any image request, that shares your IP address and browser details with Google, but not the page address. Pressing play loads YouTube's player from youtube-nocookie.com, YouTube's privacy-enhanced mode. From then on, YouTube's privacy policy applies, and YouTube may store cookies or similar data in your browser. Pages without a video make no request to YouTube.",
+  },
+  {
+    heading: '6. Email Newsletter and Mailing Address',
+    body: `Email field-notes dispatches use Buttondown as a hosted newsletter service (native embed only, zero custom subscriber endpoints). Subscribing requires explicit confirmation and includes one-click unsubscribe and list export rights; subscriber addresses are never sold or shared for advertising. Public correspondence and CAN-SPAM mailing address: ${PUBLIC_MAILING_ADDRESS}.`,
   },
 ];
