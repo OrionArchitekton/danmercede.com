@@ -142,42 +142,6 @@ export const VENTURES: Venture[] = [
     logo: "/01-OAC-stacked_primary_white-transparent_sm.png",
     slug: "orion-apex-capital",
     link: "https://www.orionapexcapital.com"
-  },
-  {
-    name: "ReplyBy",
-    role: "Governed Communication Automation (SMB)",
-    description: "ReplyBy is a production communication automation system that recovers missed calls through governed execution and structured workflows.",
-    ecosystemRole: "ReplyBy is a production communication automation system that recovers missed opportunities through structured, governed execution.",
-    systemRelationship: "ReplyBy operates as a production-grade application running under governed execution principles derived from Cosmocrat, validated through Orion Intelligence Agency.",
-    operatingConstraints: "SMB-focused. Narrow scope. Production only. No autonomous decisioning.",
-    status: "PRODUCTION · SMB",
-    logo: "/header-icon - replyby.png",
-    slug: "replyby",
-    link: "https://www.replychatai.com"
-  },
-  {
-    name: "Apex Trading Systems",
-    role: "Internal Governed Execution Proof",
-    description: "Apex Trading Systems is an internal, regime-aware trading execution system demonstrating governed AI decision enforcement under real market conditions.",
-    ecosystemRole: "Apex Trading Systems (ATS) is an internal, regime-aware trading execution system used to demonstrate disciplined, risk-first governed execution.",
-    systemRelationship: "ATS serves as internal validation of Cosmocrat’s governance model under continuous, adversarial conditions.",
-    operatingConstraints: "Internal use only. Not offered publicly. No external capital or client access.",
-    status: "INTERNAL · GOVERNED EXECUTION",
-    logo: "/ats-logo.png",
-    slug: "apex-trading",
-    link: "https://www.apexaitrading.com"
-  },
-  {
-    name: "Path of Life Hub",
-    role: "Consumer Signal Exploration",
-    description: "Path of Life Hub explores how governed decision surfacing can improve everyday life through a daily consumer signal platform.",
-    ecosystemRole: "Path of Life Hub is a consumer signal platform exploring how governed decision surfacing can improve everyday life.",
-    systemRelationship: "It functions as an exploratory edge of the ecosystem, testing how governance principles translate to individual-level decision contexts.",
-    operatingConstraints: "Consumer-facing. Experimental by design. Not enterprise infrastructure.",
-    status: "SIGNAL · CONSUMER",
-    logo: "/Path-of-Light-Transparant.png",
-    slug: "path-of-life",
-    link: "https://pathoflifehub.com"
   }
 ];
 
@@ -397,30 +361,12 @@ export const FOOTER_DATA = {
 export type ImageMeta = { alt: string; description?: string };
 
 export const IMAGE_METADATA = {
-  // Executive / Authority Set
-  "dan-mercede-executive-authority.png": {
+  // Primary Spoken / Editorial / Studio Portraits
+  "dan-mercede-executive-relaxed.webp": {
     alt: `Dan Mercede. ${IDENTITY_LINE}`,
     description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
   },
-  "dan-mercede-executive-outdoor.png": {
-    alt: `Dan Mercede. ${IDENTITY_LINE}`,
-    description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
-  },
-  "dan-mercede-executive-relaxed.png": {
-    alt: `Dan Mercede. ${IDENTITY_LINE}`,
-    description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
-  },
-
-  // Founder / Working Headshots
   "dan-mercede-founder-headshot.png": {
-    alt: `Dan Mercede. ${IDENTITY_LINE}`,
-    description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
-  },
-  "dan-mercede-founder-headshot-sm.png": {
-    alt: `Dan Mercede. ${IDENTITY_LINE}`,
-    description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
-  },
-  "dan-mercede-founder-headshot-sm.webp": {
     alt: `Dan Mercede. ${IDENTITY_LINE}`,
     description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
   },
@@ -428,25 +374,7 @@ export const IMAGE_METADATA = {
     alt: `Dan Mercede. ${IDENTITY_LINE}`,
     description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
   },
-  "dan-mercede-founder-headshot-xs.png": {
-    alt: `Dan Mercede. ${IDENTITY_LINE}`,
-    description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
-  },
-
-  // Founder / Social & Working Context
-  "dan-mercede-founder-social-landscape.png": {
-    alt: `Dan Mercede. ${IDENTITY_LINE}`,
-    description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
-  },
-  "dan-mercede-founder-social-portrait.png": {
-    alt: `Dan Mercede. ${IDENTITY_LINE}`,
-    description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
-  },
-  "dan-mercede-founder-working-landscape.png": {
-    alt: `Dan Mercede. ${IDENTITY_LINE}`,
-    description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
-  },
-  "dan-mercede-founder-working-portrait.png": {
+  "dan-mercede-founder-working-landscape.webp": {
     alt: `Dan Mercede. ${IDENTITY_LINE}`,
     description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
   },
@@ -804,7 +732,7 @@ export const WORKS: Work[] = [
   {
     title: 'Engram',
     description:
-      'A memory engine for AI agents: typed memories with LLM-scored importance, recall greedily packed under a hard token budget, Ebbinghaus-style forgetting that retires stale memories without deleting them, and contradiction adjudication that supersedes old facts with an audit pointer. Pure TypeScript engine with 67 unit tests, an MCP server so any agent can adopt it as a memory backend, deployed on Alibaba Cloud Function Compute with Qwen Cloud models end to end. Built for the Qwen Cloud Global AI Hackathon (Track 1: MemoryAgent).',
+      'A memory engine for AI agents: typed memories with LLM-scored importance, recall greedily packed under a hard token budget, Ebbinghaus-style forgetting that retires stale memories without deleting them, and contradiction adjudication that supersedes old facts with an audit pointer. MIT-licensed TypeScript engine (67 unit tests) and an MCP server any agent can adopt locally as a memory backend; originally built and deployed on Alibaba Cloud Function Compute with Qwen Cloud models for the Qwen Cloud Global AI Hackathon (Track 1: MemoryAgent).',
     category: 'Agent Project',
     repo: 'https://github.com/OrionArchitekton/engram',
     link: 'https://www.danmercede.com/works/engram/',
@@ -1156,7 +1084,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'schemafit publishes 5 released versions on PyPI, 0.1.0 through 0.5.0, MIT licensed.',
+          'schemafit publishes 6 released versions on PyPI, 0.1.0 through 0.5.1, MIT licensed, read 2026-12-01.',
         verify:
           'curl -s https://pypi.org/pypi/schemafit/json | python3 -c "import json,sys;d=json.load(sys.stdin);print(sorted(d[\'releases\']), d[\'info\'][\'license\'])"',
         verifyKind: 'command',
@@ -1212,7 +1140,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'The orion-skills library publicly catalogs 27 agent skills as individually readable SKILL.md files, read 2026-09-29.',
+          'The orion-skills library publicly catalogs 32 agent skills as individually readable SKILL.md files, read 2026-12-01.',
         verify:
           'curl -s "https://api.github.com/repos/OrionArchitekton/orion-skills/git/trees/main?recursive=1" | grep -oE \'"skills/[^"]*/SKILL.md"\' | wc -l',
         verifyKind: 'command',
@@ -1255,22 +1183,11 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
         // The command reproduces every number in the claim: the count, both
         // dates, and how many articles declare a hub canonical.
         claim:
-          '53 articles are published on dev.to under the danmercede account, dated 2026-06-20 through 2026-08-03, and 50 of the 53 declare a rel=canonical URL pointing back to danmercede.com or danmercede.online, read 2026-09-29.',
+          '60 articles are published on dev.to under the danmercede account, dated 2026-06-20 through 2026-10-23, and 56 of the 60 declare a rel=canonical URL pointing back to danmercede.com or danmercede.online, read 2026-12-01.',
         verify:
           'curl -s "https://dev.to/api/articles?username=danmercede&per_page=200" | python3 -c "import json,sys;a=json.load(sys.stdin);print(len(a),min(x[\'published_at\'][:10] for x in a),max(x[\'published_at\'][:10] for x in a),sum(1 for x in a if str(x.get(\'canonical_url\')).startswith((\'https://www.danmercede.com/\',\'https://www.danmercede.online/\'))))"',
         verifyKind: 'command',
         sources: ['https://dev.to/danmercede'],
-      },
-      {
-        kind: 'check',
-        // The homepage does not display a post count, so the check queries
-        // Hashnode's public GraphQL API, which needs no token for reads.
-        claim:
-          'The Hashnode publication danmercede.hashnode.dev carries 36 published posts, and all 36 declare a canonical URL pointing back to danmercede.com or danmercede.online, read 2026-09-29.',
-        verify:
-          'curl -s -X POST https://gql-beta.hashnode.com -H \'Content-Type: application/json\' -d \'{"query":"query{publication(host:\\"danmercede.hashnode.dev\\"){posts(first:50){totalDocuments edges{node{canonicalUrl}}}}}"}\' | python3 -c "import json,sys;p=json.load(sys.stdin)[\'data\'][\'publication\'][\'posts\'];print(p[\'totalDocuments\'],sum(1 for e in p[\'edges\'] if str(e[\'node\'][\'canonicalUrl\']).startswith((\'https://www.danmercede.com/\',\'https://www.danmercede.online/\'))))"',
-        verifyKind: 'command',
-        sources: ['https://danmercede.hashnode.dev/'],
       },
       {
         kind: 'check',
@@ -1303,9 +1220,9 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'Six of the shipped tools serve live public demos, read 2026-07-27: Reprise, Fork Around & Find Out, Standing Questions, Quorum, Notary, and Engram.',
+          'Five of the shipped tools serve live public demos, read 2026-12-01: Reprise, Fork Around & Find Out, Standing Questions, Quorum, and Notary.',
         verify:
-          "set -euo pipefail; while IFS='|' read -r u want; do got=$(curl -sL --fail --show-error https://$u | grep -o 'title>[^<]*' | head -1); case \"$got\" in *\"$want\"*) echo \"OK $u\";; *) echo \"FAIL $u: $got\"; exit 1;; esac; done <<'EOF'\nreprise-murex.vercel.app|Reprise\nfork-around-find-out.vercel.app|speculative execution for agent safety\nstanding-questions.vercel.app|Standing Questions\nquorum-slack-agent.vercel.app|Quorum\nnotary-replay.vercel.app|Notary\nengram.orionbot.online|a memory engine for AI agents\nEOF",
+          "set -euo pipefail; while IFS='|' read -r u want; do got=$(curl -sL --fail --show-error https://$u | grep -o 'title>[^<]*' | head -1); case \"$got\" in *\"$want\"*) echo \"OK $u\";; *) echo \"FAIL $u: $got\"; exit 1;; esac; done <<'EOF'\nreprise-murex.vercel.app|Reprise\nfork-around-find-out.vercel.app|speculative execution for agent safety\nstanding-questions.vercel.app|Standing Questions\nquorum-slack-agent.vercel.app|Quorum\nnotary-replay.vercel.app|Notary\nEOF",
         verifyKind: 'command',
         sources: [
           'https://reprise-murex.vercel.app',
@@ -1313,7 +1230,6 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
           'https://standing-questions.vercel.app',
           'https://quorum-slack-agent.vercel.app',
           'https://notary-replay.vercel.app',
-          'https://engram.orionbot.online',
         ],
       },
       {
@@ -1403,7 +1319,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'limitation',
         claim:
-          'No third-party editorial placement exists to date. Every article above is self-published or syndicated under my own canonical URLs. Conference speaking to date consists of the November 2026 NODES panel, with the OpsWorld 2027 workshop scheduled for February 2027.',
+          'No third-party editorial placement exists to date. Every article above is self-published or syndicated under my own canonical URLs. Conference speaking to date consists of the delivered November 12, 2026 NODES 2026 talk by Neo4j, with the OpsWorld 2027 hands-on workshop accepted for February 9, 2027.',
       },
     ],
   },

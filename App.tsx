@@ -292,7 +292,7 @@ const HomePage = () => {
             {IDENTITY_LINE}
           </p>
           <p id="operator-thesis" className="mt-4 max-w-[56ch] scroll-mt-24 text-base leading-relaxed text-slate-300">
-            I ran a club with a <Link to="/about" className="underline decoration-copper-500/60 underline-offset-4 text-white hover:text-copper-300">$6M P&amp;L</Link>. Today I build deterministic gates and behavioral checks that tell a team when an AI workflow needs a human decision.
+            I ran a club with a <Link to="/about" className="underline decoration-copper-500/60 underline-offset-4 text-white hover:text-copper-300">$3M+ P&amp;L</Link>. Today I build deterministic gates and behavioral checks that tell a team when an AI workflow needs a human decision.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-4">
@@ -314,7 +314,7 @@ const HomePage = () => {
           <dl className="mt-6 sm:mt-8 grid grid-cols-2 sm:grid-cols-4 gap-4 border-t border-white/10 pt-5">
             <div>
               <dt className="font-mono text-xs text-slate-400">Operating P&amp;L</dt>
-              <dd className="mt-1 font-mono text-base font-semibold text-white tabular-nums">$6M / yr</dd>
+              <dd className="mt-1 font-mono text-base font-semibold text-white tabular-nums">$3M+ / yr</dd>
             </div>
             <div>
               <dt className="font-mono text-xs text-slate-400">Commercial Ops</dt>
@@ -461,7 +461,7 @@ const OPERATING_MILESTONES = [
   {
     period: 'Operations & Field',
     role: 'General Manager, 24 Hour Fitness (Escondido) & Mosaic Sales Solutions',
-    detail: 'General Manager at 24 Hour Fitness Escondido (>$3M/yr club) with $6M commercial P&L scope, staffing, KPI dashboards, and CRM automation after frontline representation for Apple through Mosaic.',
+    detail: 'General Manager at 24 Hour Fitness Escondido (>$3M/yr club) with full $3M+ annual commercial P&L scope, staffing, KPI dashboards, and CRM automation after frontline representation for Apple through Mosaic.',
   },
   {
     period: 'Infrastructure & Systems',

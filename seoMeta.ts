@@ -96,7 +96,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   '/about': {
     title: 'About: Dan Mercede',
     description:
-      'Dan Mercede: former General Manager ($6M P&L), now systems builder architecting owned AI workflows, private control planes, and open-source tools.',
+      'Dan Mercede: former General Manager ($3M+ annual P&L), now systems builder architecting owned AI workflows, private control planes, and open-source tools.',
     schemaType: 'ProfilePage',
   },
   '/ecosystem': {
@@ -695,7 +695,7 @@ function routeJsonLdDoc(path: string, m: RouteMeta): Graph {
 // Concise breadcrumb leaf: strip the trailing brand suffix (", Dan Mercede" /
 // " | Dan Mercede") so the crumb is the page label, not the full SEO <title>.
 function breadcrumbLabel(title: string): string {
-  return title.replace(/\s*[, |]\s*Dan Mercede\s*$/, '').trim();
+  return title.replace(/\s*(?:[,|:]\s*)Dan Mercede\s*$/, '').trim();
 }
 
 // BreadcrumbList from the homepage down to the current route. Single-segment
