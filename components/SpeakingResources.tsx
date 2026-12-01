@@ -3,9 +3,9 @@ import { trackEvent } from '../analytics/gaConfig';
 import { SPEAKING, SPEAKING_CONTACT, SPEAKING_ONE_SHEET_PATH, UPCOMING_SPEAKING, contactHref } from '../constants';
 
 const topics = [
-  { title: 'Who owns the workflow?', detail: 'Five tests for deciding when a team can depend on an AI pilot.' },
-  { title: 'Fail closed by default', detail: 'How to test the gate that decides whether AI-written code can merge.' },
-  { title: "Don't flatten the tree", detail: 'How to preserve the branches of a conversation in a knowledge graph.' },
+  { title: 'Fail-Closed, Failed Open: Building AI Review Gates That Catch Defects', detail: 'Distrusting LLM reviewer outputs in CI with failclosed and refusing ambiguous merges.' },
+  { title: "Don't Flatten the Tree: Branched Conversation Knowledge Graphs", detail: 'Ingesting branched LLM history into Neo4j while keeping sibling branches isolated in retrieval.' },
+  { title: 'Budget Before You Build: Static CI Gates for MCP Tool Surfaces', detail: 'Catching bloated MCP context and provider schema drift in CI using mcp-context-budget and schemafit.' },
 ];
 
 export function SpeakingResources() {

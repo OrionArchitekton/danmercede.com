@@ -3,13 +3,16 @@ import type {
   BlogPosting,
   BreadcrumbList,
   CollectionPage,
+  Event,
   Graph,
   ImageObject,
   ListItem,
   ProfilePage,
   SoftwareSourceCode,
+  VideoObject,
 } from 'schema-dts';
 import { CASE_STUDIES, WORKS, REFERENCE_ARCHITECTURE_NOTICE } from './constants';
+import { SPEAKING_JSONLD } from './speakingData';
 import { THOUGHTS_META, GUIDES_META, DIAGRAMS_META, NOTES_SEO } from './constants.meta.generated';
 import type { Diagram, Guide, NoteSeo } from './types';
 import { KNOWLEDGE_GRAPH_CONTEXT } from './contentDiscovery';
@@ -148,6 +151,12 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     description:
       'Short working notes, experiment logs, and operational checks from running owned AI workflows.',
     schemaType: 'CollectionPage',
+  },
+  '/speaking': {
+    title: 'Speaking & Technical Workshops | Dan Mercede',
+    description:
+      'Conference talks, workshops, and organizer press kit for Dan Mercede covering fail-closed AI engineering gates, behavioral regression testing, and MCP budgets.',
+    schemaType: 'ProfilePage',
   },
   '/connect': {
     title: 'Contact: Roles, Speaking, and Collaboration | Dan Mercede',
@@ -646,7 +655,15 @@ export function renderRouteJsonLd(path: string, m: RouteMeta): string {
   return `  <script type="application/ld+json">\n${routeJsonLdText(path, m)}\n  </script>`;
 }
 
-type RouteGraphNode = Article | BlogPosting | ProfilePage | CollectionPage | ImageObject | BreadcrumbList;
+type RouteGraphNode =
+  | Article
+  | BlogPosting
+  | ProfilePage
+  | CollectionPage
+  | ImageObject
+  | Event
+  | VideoObject
+  | BreadcrumbList;
 
 function routeJsonLdDoc(path: string, m: RouteMeta): Graph {
   const r = resolveMeta(m);
@@ -684,6 +701,13 @@ function routeJsonLdDoc(path: string, m: RouteMeta): Graph {
       isPartOf: { '@id': WEBSITE_ID },
     };
     graph.push(node);
+    if (path === '/speaking') {
+      for (const extra of SPEAKING_JSONLD['@graph']) {
+        if (extra['@type'] === 'VideoObject' || extra['@type'] === 'Event') {
+          graph.push(extra as unknown as RouteGraphNode);
+        }
+      }
+    }
   } else if (m.schemaType === 'CollectionPage') {
     const isWorks = path === '/works';
     const parts: SoftwareSourceCode[] = isWorks

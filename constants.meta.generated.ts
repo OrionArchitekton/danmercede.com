@@ -638,8 +638,9 @@ export const GUIDES_META: GuideMeta[] = [
     "title": "How to Connect Claude Code to Grok Bot with a Webhook",
     "slug": "claude-code-controls-grok-bot",
     "date": "2026-10-07",
-    "modified": "2026-11-17",
-    "reviewed": "2026-11-17",
+    "modified": "2026-12-01",
+    "reviewed": "2026-12-01",
+    "youtube": "HytRSllxX1Y",
     "image": "/assets/guides/claude-code-grok-bot/four-lanes.webp",
     "imageAlt": "Claude Code sends a request ID through a Grok Bot webhook, collects an outbox result, and keeps configuration and cached-chat reading separate.",
     "category": "Agent Engineering",
@@ -647,6 +648,7 @@ export const GUIDES_META: GuideMeta[] = [
     "lead": "Claude Code can hand a task to Grok Bot through a routine's webhook. Send a request ID, collect the bot's result through a separate outbox, and keep an ambiguous send unresolved instead of retrying it. HTTP 200 confirms acceptance; it does not confirm completion.",
     "readingMinutes": 19,
     "formatLabels": [
+      "Video",
       "Code + Diagrams"
     ]
   },

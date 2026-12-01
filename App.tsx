@@ -19,6 +19,7 @@ import { EngineeringFigure, summarizeEvidenceTiers } from './components/Engineer
 import EcosystemMap from './components/EcosystemMap';
 import { DiagramPreview } from './components/DiagramPreview';
 import { SpeakingResources } from './components/SpeakingResources';
+import SpeakingView from './components/SpeakingView';
 import { NotesPage, NoteDetailView } from './components/NotesViews';
 import { useCorpus } from './corpusContext';
 import { estimateReadingMinutes, ReadingProgressBar, ShareStrip, RelatedContentShelf } from './components/ArticleEngagement';
@@ -2674,6 +2675,11 @@ const DiagramDetailPage = () => {
   );
 };
 
+const SpeakingPage = () => {
+  usePageMeta();
+  return <SpeakingView />;
+};
+
 const ConnectPage = () => {
   usePageMeta();
   const [copiedEmail, setCopiedEmail] = useState(false);
@@ -2997,6 +3003,7 @@ const App: React.FC = () => {
             <Route path="/diagrams/:slug" element={<DiagramDetailPage />} />
             <Route path="/notes" element={<NotesIndexPage />} />
             <Route path="/notes/:slug" element={<NoteDetailPage />} />
+            <Route path="/speaking" element={<SpeakingPage />} />
             <Route path="/connect" element={<ConnectPage />} />
             <Route path="/legal" element={<LegalPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />

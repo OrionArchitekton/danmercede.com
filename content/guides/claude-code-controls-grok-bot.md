@@ -2,8 +2,9 @@
 title: "How to Connect Claude Code to Grok Bot with a Webhook"
 slug: claude-code-controls-grok-bot
 date: 2026-10-07
-reviewed: 2026-11-17
-modified: 2026-11-17
+reviewed: 2026-12-01
+modified: 2026-12-01
+youtube: HytRSllxX1Y
 image: /assets/guides/claude-code-grok-bot/four-lanes.webp
 image_alt: "Claude Code sends a request ID through a Grok Bot webhook, collects an outbox result, and keeps configuration and cached-chat reading separate."
 category: Agent Engineering
@@ -25,8 +26,14 @@ The important limit is the return path: unattended file writes require a local-e
 | Original integration observations | September 27 to October 7, 2026, on a Windows desktop with a WSL caller. The first trivial outbox response took about 30 seconds; a later task took about three and a half minutes. These are individual observations, not a latency benchmark. |
 | Public implementation | [`grokbot-send`, `grokbot-read`, and the skill](https://github.com/OrionArchitekton/orion-skills/tree/e8474511988d3103f226619d5765961537cb9c21/skills/grokbot), pinned to the source reviewed here. |
 | Reproduced on November 17 | All 56 public protocol tests passed locally at that commit. The tests use temporary files, mocks, and loopback HTTP, without a Grok Bot account. They do not validate the live service. |
-| Current documentation | Routine-webhook and approval docs were reread on November 17. The current docs add routine rate limits and say background approval cards expire after 30 minutes. |
+| Current documentation | Routine-webhook and approval docs were reread on December 1, 2026. The current docs add routine rate limits and say background approval cards expire after 30 minutes. |
 | Not rerun in this review | The signed-in desktop integration, undocumented cache format, UI debug port, and original latency observations. Check these against your installed app before relying on them. |
+
+## Watch the protocol walkthrough
+
+[Watch the 3-minute walkthrough: Grok Bot Late? I Don't Send the Job Twice](https://www.youtube.com/watch?v=HytRSllxX1Y)
+
+If your agent cannot confirm whether a webhook run started, treating an ambiguous timeout as an unknown state (exit `6`) stops duplicate runs before they mutate external state.
 
 **Start here:** [run the local protocol checks](#run-the-local-protocol-checks), then [set up the webhook](#how-do-you-set-up-the-webhook-side). If your concern is the usage cost of keeping a coordinator and subagents alive, read [where Claude Code usage goes](/guides/where-claude-code-usage-goes). Delegating to another product moves work; it does not by itself demonstrate lower total cost.
 
@@ -268,3 +275,12 @@ Send one low-impact task with a known result. Record its request ID, acceptance,
 Before expanding the workflow, [measure the coordinator's Claude Code cache and subagent usage](/guides/where-claude-code-usage-goes). Count the bot's usage separately and compare completed work and rework as well as tokens. This bridge supplies a handoff protocol, not evidence of savings.
 
 For the next failure-oriented exercise, [regression-test an agent after a prompt or model change](/guides/regression-test-ai-agent-prompt-model-change). The test should describe the behavior you need to retain, such as refusing an ambiguous retry, rather than requiring the agent to produce identical prose.
+
+## Related guides and open-source tools
+
+- [The fail-closed harness](/guides/the-fail-closed-harness): why gate decisions fail closed when a reviewer or bridge times out.
+- [failclosed (GitHub)](https://github.com/OrionArchitekton/failclosed) and [`/works/failclosed/`](/works/failclosed/): local-first MIT review gate (`0.2.0`) that refuses ambiguous merges.
+- [schemafit (PyPI v0.5.1)](https://pypi.org/project/schemafit/) and [`/works/schemafit/`](/works/schemafit/): static LLM schema compatibility checks across OpenAI, Anthropic, and Gemini.
+- [mcp-context-budget (PyPI v0.4.0)](https://pypi.org/project/mcp-context-budget/) and [`/works/mcp-context-budget/`](/works/mcp-context-budget/): static CI guardrails for MCP tool schema bloat.
+
+Need fail-closed gates and handoff contracts wired into your engineering pipeline? Scope one workflow through [Orion Intelligence Agency Readiness Scan](https://www.orionintelligenceagency.com/readiness-scan?utm_source=danmercede.com&utm_medium=guide_cta&utm_campaign=claude_code_controls_grok_bot) or [start on /connect](/connect).

@@ -28,6 +28,7 @@ export const IDENTITY_ROLE = "Operator and systems builder";
 export const IDENTITY_LINE = "Operator and systems builder. I turn AI experiments into workflows teams can actually run.";
 
 export const FOOTER_LINKS: { label: string; href: string }[] = [
+  { label: 'Speaking', href: '/speaking' },
   { label: 'Ecosystem', href: '/ecosystem' },
   { label: 'Notes', href: '/notes' },
   { label: 'Diagrams', href: '/diagrams' },
@@ -448,7 +449,7 @@ export const RESOURCES: Resource[] = [
     enforcementPoint: "Physical isolation at execution substrate, capability removal over restriction",
     artifactType: "one-sheet",
     fileType: "pdf",
-    fileSize: "4 KB",
+    fileSize: "103 KB",
   },
 ];
 

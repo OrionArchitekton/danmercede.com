@@ -46,9 +46,9 @@ const REVIEWED_UNSCANNED: Record<string, { sha256: string; review: string; rende
     review: '2026-09-29: blank template. Field labels only (e.g. ROI Scorecard, Baseline KPI) with no figures, percentages, or currency. The case-study scanner is not applied because it bans those labels as claim shapes.',
   },
   'Speaking_One_Sheet.pdf': {
-    sha256: '278cf57814e461ca47a3aa2da741d76ffe72dce8c032af5233551c4f79cc705b',
-    review: '2026-11-12: re-rendered after NODES 2026 was delivered. Upcoming is OpsWorld 2027 (February 9, 2027, 50-minute hands-on workshop in Santa Clara, co-located with DeveloperWeek 2027); NODES 2026 moved to Past speaking with its speaker page. Bio unchanged (Apple via Mosaic Sales Solutions), UiPath finalist, four talk topics, direct speaking email. No outcome figures.',
-    renderedFrom: { path: 'docs/one-sheets/speaking-one-sheet.html', sha256: 'eda3ff636cf27b1af28b581e1363a8371cc0e27a3dcab84b4a91edebdbe32de5' },
+    sha256: '71c1fcca67189cffdabcbb7468f3a1bbfa472441817937d211ab2ddba828330c',
+    review: '2026-12-01: refreshed with canonical V2 typography/tokens, $3M+ P&L parity, Chagrin Falls OH commercial address, delivered Neo4j NODES 2026 video + upcoming OpsWorld 2027 workshop, verified OSS links (failclosed GitHub, schemafit/mcp-context-budget PyPI). Zero outcome figures.',
+    renderedFrom: { path: 'docs/one-sheets/speaking-one-sheet.html', sha256: 'ae7ba39b538a169f211cf480786e8a5ee0f87c97a9680aa23af217bac013ea35' },
   },
 };
 
