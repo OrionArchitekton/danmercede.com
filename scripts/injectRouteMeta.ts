@@ -31,6 +31,9 @@ import {
   diagramMeta,
   diagramPaths,
   renderDiagramSitemapEntries,
+  noteMeta,
+  notePaths,
+  renderNoteSitemapEntries,
   renderSeoBlock,
   injectSeoBlock,
   renderRouteJsonLd,
@@ -113,20 +116,18 @@ export function collectRoutes(diagrams: Diagram[] = DIAGRAMS): Array<{ path: str
   for (const dPath of diagramPaths(diagrams)) {
     routes.push({ path: dPath, meta: diagramMeta(dPath.split('/').pop(), diagrams) });
   }
+  for (const nPath of notePaths()) {
+    routes.push({ path: nPath, meta: noteMeta(nPath.split('/').pop()) });
+  }
   return routes;
 }
 
-// The build-generated sitemap entries appended to the committed public/sitemap.xml
-// (which carries only static + case-study routes). Thought / guide / diagram corpora
-// are emitted here so a substrate-sync — which only commits constants.generated.ts —
-// stays in lockstep with ZERO sitemap hand-maintenance. Empty corpora contribute
-// nothing (the render* fns return '' and .filter(Boolean) drops them) so no orphan
-// <image:image> child is ever written. Diagram corpus injectable (see collectRoutes).
 export function buildSitemapExtraEntries(diagrams: Diagram[] = DIAGRAMS): string {
   return [
     renderThoughtSitemapEntries(),
     renderGuideSitemapEntries(),
     renderDiagramSitemapEntries(diagrams),
+    renderNoteSitemapEntries(),
   ]
     .filter(Boolean)
     .join('\n');
@@ -249,9 +250,9 @@ async function main() {
     `[injectRouteMeta] wrote ${written} per-route static HTML files ` +
       `(${routes.length} routes: ${Object.keys(ROUTE_META).length - 1} static + ` +
       `${caseStudyPaths().length} case studies + ${thoughtPaths().length} thoughts + ` +
-      `${guidePaths().length} guides + ${diagramPaths().length} diagrams) ` +
+      `${guidePaths().length} guides + ${diagramPaths().length} diagrams + ${notePaths().length} notes) ` +
       `+ injected ${thoughtPaths().length} thought + ${guidePaths().length} guide + ` +
-      `${diagramPaths().length} diagram entries into build/sitemap.xml`,
+      `${diagramPaths().length} diagram + ${notePaths().length} note entries into build/sitemap.xml`,
   );
 }
 

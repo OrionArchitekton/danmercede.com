@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { MeridianPolyhedronStage } from './MeridianPolyhedronStage';
 import {
   AuthorityGateIcon,
@@ -67,7 +66,6 @@ const LAYERS: readonly StackLayerSpec[] = [
 export const MeridianArtifactStage: React.FC<{ sectionId?: string }> = ({ sectionId = 'meridian-stage' }) => {
   const [selectedId, setSelectedId] = useState<StackLayerSpec['id']>('L1');
   const active = LAYERS.find((l) => l.id === selectedId) ?? LAYERS[0];
-  const reduceMotion = useReducedMotion();
 
   return (
     <section
@@ -152,14 +150,7 @@ export const MeridianArtifactStage: React.FC<{ sectionId?: string }> = ({ sectio
           </div>
 
           <div className="border-t border-white/15 pt-5" role="tabpanel" id={`panel-${active.id}`} aria-labelledby={`tab-${active.id}`}>
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={active.id}
-                initial={reduceMotion ? false : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
-                transition={{ duration: 0.18 }}
-              >
+            <div key={active.id} className="transition-opacity duration-200 motion-reduce:transition-none">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3 mb-4">
                   <div className="flex items-center gap-2.5">
                     <span className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-copper-500/40 bg-copper-500/10 text-copper-300">
@@ -209,8 +200,7 @@ export const MeridianArtifactStage: React.FC<{ sectionId?: string }> = ({ sectio
                     Open live gate simulator <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </Link>
                 </div>
-              </motion.div>
-            </AnimatePresence>
+            </div>
           </div>
         </div>
       </div>

@@ -10,13 +10,27 @@ import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom';
 import App from './App';
+import { CorpusProvider } from './corpusContext';
+import { THOUGHTS } from './constants.generated';
+import { GUIDES } from './constants.guides.generated';
+import { NOTES_META } from './constants.notes.index';
+import { NOTES } from './constants.notes.generated';
+
+const SSR_CORPUS = {
+  thoughts: THOUGHTS,
+  guides: GUIDES,
+  notesMeta: NOTES_META,
+  notes: NOTES,
+};
 
 export function render(url: string): string {
   return renderToString(
     <React.StrictMode>
-      <StaticRouter location={url}>
-        <App />
-      </StaticRouter>
+      <CorpusProvider initial={SSR_CORPUS}>
+        <StaticRouter location={url}>
+          <App />
+        </StaticRouter>
+      </CorpusProvider>
     </React.StrictMode>,
   );
 }

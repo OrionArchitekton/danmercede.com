@@ -129,6 +129,7 @@ export interface FeedItem {
 export function feedItems(
   thoughts: Thought[],
   guides: Guide[],
+  notes: Array<{ title: string; slug: string; date: string; claim: string; body?: string }> = [],
 ): FeedItem[] {
   const items: FeedItem[] = [
     ...thoughts
@@ -149,6 +150,15 @@ export function feedItems(
         summary: g.description,
         body: g.body,
       })),
+    ...notes
+      .filter((n) => n.slug)
+      .map((n) => ({
+        title: n.title,
+        link: `${SITE_ORIGIN}/notes/${n.slug}`,
+        date: n.date.slice(0, 10),
+        summary: n.claim,
+        body: n.body?.trim() ? `${n.claim}\n\n${n.body}` : n.claim,
+      })),
   ];
   // Newest first; same-date ties break by link for a deterministic order.
   items.sort((a, b) => b.date.localeCompare(a.date) || a.link.localeCompare(b.link));
@@ -162,8 +172,9 @@ export function feedItems(
 export function renderRss(
   thoughts: Thought[],
   guides: Guide[],
+  notes: Array<{ title: string; slug: string; date: string; claim: string; body?: string }> = [],
 ): string {
-  const items = feedItems(thoughts, guides);
+  const items = feedItems(thoughts, guides, notes);
   const newestMs = items.length ? dateUtcMs(items[0].date) : 0;
   const itemXml = items
     .map(
@@ -200,8 +211,9 @@ export function renderRss(
 export function renderAtom(
   thoughts: Thought[],
   guides: Guide[],
+  notes: Array<{ title: string; slug: string; date: string; claim: string; body?: string }> = [],
 ): string {
-  const items = feedItems(thoughts, guides);
+  const items = feedItems(thoughts, guides, notes);
   const newestMs = items.length ? dateUtcMs(items[0].date) : 0;
   const entryXml = items
     .map((item) => {

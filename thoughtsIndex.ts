@@ -11,22 +11,20 @@
 // Exercised at the existing `thoughtLanes` test seam, which also source-asserts the
 // ThoughtsPage call sites so the wiring itself cannot silently drift.
 
-import type { Thought } from './types';
+import type { ThoughtMeta } from './types';
 
 // Compiler dates are normalized YYYY-MM-DD display dates. A copied sort keeps
 // this presentation independent of lane curation and the source array order.
-export const selectLatestThoughts = (thoughts: readonly Thought[]): Thought[] =>
+export const selectLatestThoughts = <T extends ThoughtMeta>(thoughts: readonly T[]): T[] =>
   [...thoughts].sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug)).slice(0, 3);
 
 // Search corpus for one thought. Deliberately EXCLUDES `body`: every hit must be
 // explainable by text the card itself renders (title, category badge, preview), so a
-// reader is never shown a result whose match is invisible. Widening this to include
-// `body` costs no payload (bodies already ship in the bundle) but would need result
-// highlighting to stay honest.
-export const thoughtSearchText = (thought: Thought): string =>
+// reader is never shown a result whose match is invisible.
+export const thoughtSearchText = (thought: ThoughtMeta): string =>
   [thought.title, thought.category, thought.preview].join(' ').toLowerCase();
 
-export const thoughtMatchesQuery = (thought: Thought, rawQuery: string): boolean => {
+export const thoughtMatchesQuery = (thought: ThoughtMeta, rawQuery: string): boolean => {
   const needle = rawQuery.trim().toLowerCase();
   if (!needle) return true;
   return thoughtSearchText(thought).includes(needle);
@@ -35,11 +33,11 @@ export const thoughtMatchesQuery = (thought: Thought, rawQuery: string): boolean
 // The index result set: category AND query composed. Extracting the COMPOSITION
 // (not just the single-thought predicate) is what makes "neither filter is ignored"
 // assertable.
-export const selectThoughts = (
-  thoughts: readonly Thought[],
+export const selectThoughts = <T extends ThoughtMeta>(
+  thoughts: readonly T[],
   activeCategory: string,
   rawQuery: string,
-): Thought[] =>
+): T[] =>
   thoughts.filter(
     (thought) =>
       (activeCategory === 'all' || thought.category === activeCategory) &&

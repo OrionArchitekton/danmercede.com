@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
-import * as d3 from 'd3';
-import { motion, useReducedMotion } from 'motion/react';
+import { linkHorizontal } from 'd3-shape';
 import { VENTURES } from '../constants';
 
 interface EcosystemMapProps {
@@ -39,8 +38,7 @@ export const EcosystemMap: React.FC<EcosystemMapProps> = ({ selectedSlug, onSele
 
   const linkGenerator = useMemo(
     () =>
-      d3
-        .linkHorizontal<EdgeDef, NodePos>()
+      linkHorizontal<EdgeDef, NodePos>()
         .source((d) => bySlug.get(d.from)!)
         .target((d) => bySlug.get(d.to)!)
         .x((d) => d.x)
@@ -49,7 +47,6 @@ export const EcosystemMap: React.FC<EcosystemMapProps> = ({ selectedSlug, onSele
   );
 
   const activeNode = NODE_POSITIONS.find((n) => n.slug === selectedSlug) ?? null;
-  const reduceMotion = useReducedMotion();
 
   return (
     <section
@@ -222,16 +219,13 @@ export const EcosystemMap: React.FC<EcosystemMapProps> = ({ selectedSlug, onSele
       </div>
 
       {activeNode && (
-        <motion.p
+        <p
           key={activeNode.slug}
-          initial={reduceMotion ? false : { opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.16 }}
           className="mt-3 text-xs font-mono text-copper-300"
           aria-live="polite"
         >
           Selected: {activeNode.label} ({activeNode.role})
-        </motion.p>
+        </p>
       )}
     </section>
   );

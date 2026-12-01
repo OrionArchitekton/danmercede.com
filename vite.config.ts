@@ -15,6 +15,31 @@ export default defineConfig(({ isSsrBuild }) => {
       publicDir: isSsrBuild ? false : 'public',
       build: {
         outDir: isSsrBuild ? 'build-ssr' : 'build',
+        rollupOptions: isSsrBuild
+          ? undefined
+          : {
+              output: {
+                manualChunks(id) {
+                  if (
+                    id.includes('/node_modules/react/') ||
+                    id.includes('/node_modules/react-dom/') ||
+                    id.includes('/node_modules/react-router') ||
+                    id.includes('/node_modules/scheduler/')
+                  ) {
+                    return 'vendor-react';
+                  }
+                  if (id.includes('/node_modules/motion') || id.includes('/node_modules/framer-motion')) {
+                    return 'vendor-motion';
+                  }
+                  if (id.includes('/node_modules/d3-')) {
+                    return 'vendor-d3';
+                  }
+                  if (id.endsWith('/constants.meta.generated.ts')) {
+                    return 'meta-index';
+                  }
+                },
+              },
+            },
       },
       ssr: {
         noExternal: true,

@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Routes, Route, Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { motion } from 'motion/react';
 import { normalizePath } from './hydration';
 import { syncRouteJsonLd } from './routeJsonLd';
 import { Menu, X, ExternalLink, Linkedin, Mail, Shield, CheckCircle2, ChevronDown, ChevronUp, ChevronRight, Download, Layers, ArrowRight, AlertTriangle, Search, Copy, Check, Terminal, BookOpen, Calendar, Maximize2, Clock } from 'lucide-react';
@@ -17,16 +16,18 @@ import GateSimulator from './components/GateSimulator';
 import MeridianStage from './components/monograph/MeridianStage';
 import MeridianArtifactStage from './components/monograph/MeridianArtifactStage';
 import { EngineeringFigure, summarizeEvidenceTiers } from './components/EngineeringFigure';
-import CommandPalette from './components/CommandPalette';
 import EcosystemMap from './components/EcosystemMap';
 import { DiagramPreview } from './components/DiagramPreview';
 import { SpeakingResources } from './components/SpeakingResources';
+import { NotesPage, NoteDetailView } from './components/NotesViews';
+import { useCorpus } from './corpusContext';
 import { estimateReadingMinutes, ReadingProgressBar, ShareStrip, RelatedContentShelf } from './components/ArticleEngagement';
 import { trackEvent } from './analytics/gaConfig';
-import { NAV_ITEMS, IDENTITY_LINE, UPCOMING_SPEAKING, BELIEFS, VENTURES, PRIMARY_VENTURES, READINESS_SCAN, AI_RELIABILITY_BRIDGE, THOUGHT_LANES, FOOTER_DATA, getImageMeta, RESOURCES, CASE_STUDIES, THOUGHTS, WORKS, worksByPriority, GUIDES, DIAGRAMS, featuredEssays, WORKS_HUB, WORKS_START_HERE, GUIDE_LENSES, guideMatchesLens, GuideLensId, PROOF_EVIDENCE, PRIVACY_SECTIONS, REFERENCE_ARCHITECTURE_NOTICE, ABOUT_BIO, CONTACT_INTENTS, CONTACT_EMAIL, SELECTED_WORK, PROCTOR_FINALIST, FOOTER_LINKS, START_HERE, proofGroupFor, contactHref, NEWSLETTER } from './constants';
+import { NAV_ITEMS, IDENTITY_LINE, UPCOMING_SPEAKING, BELIEFS, VENTURES, PRIMARY_VENTURES, READINESS_SCAN, AI_RELIABILITY_BRIDGE, THOUGHT_LANES, FOOTER_DATA, getImageMeta, RESOURCES, CASE_STUDIES, WORKS, worksByPriority, featuredEssays, WORKS_HUB, WORKS_START_HERE, GUIDE_LENSES, guideMatchesLens, GuideLensId, PROOF_EVIDENCE, PRIVACY_SECTIONS, REFERENCE_ARCHITECTURE_NOTICE, ABOUT_BIO, CONTACT_INTENTS, CONTACT_EMAIL, SELECTED_WORK, PROCTOR_FINALIST, FOOTER_LINKS, START_HERE, proofGroupFor, contactHref, NEWSLETTER } from './constants';
+import { THOUGHTS_META as THOUGHTS, GUIDES_META as GUIDES, DIAGRAMS_META as DIAGRAMS, NOTES_SEO } from './constants.meta.generated';
 import { selectThoughts, selectLatestThoughts, isLaneGroupedThoughtsView } from './thoughtsIndex';
 
-import { Venture, Resource, CaseStudy, Thought, Work, Guide, Diagram } from './types';
+import { Venture, Resource, CaseStudy, ThoughtMeta as Thought, Work, GuideMeta as Guide, Diagram } from './types';
 import { WorkCard, linkTargetProps } from './components/WorkCard';
 import {
   ROUTE_META,
@@ -34,6 +35,7 @@ import {
   thoughtMeta,
   guideMeta,
   diagramMeta,
+  noteMeta,
   typeScopedMetaTags,
   resolveMeta,
   routeMetaFor,
@@ -44,6 +46,8 @@ import {
   DEFAULT_META_DESCRIPTION,
   DEFAULT_TITLE,
 } from './seoMeta';
+
+const CommandPalette = React.lazy(() => import('./components/CommandPalette'));
 
 // --- Shared Components ---
 
@@ -429,7 +433,7 @@ const HomePage = () => {
             <Link to={entry.href} className="inline-flex min-h-[44px] items-center font-serif text-2xl font-medium leading-tight text-white hover:text-copper-300">
               {entry.article.title}
             </Link>
-            <p className={`hidden whitespace-nowrap tabular-nums sm:block ${META}`}>{estimateReadingMinutes(entry.article.body)} min read</p>
+            <p className={`hidden whitespace-nowrap tabular-nums sm:block ${META}`}>{entry.article.readingMinutes ?? 1} min read</p>
           </div>
         ))}
         <div className="mt-2 flex flex-wrap gap-x-6">
@@ -648,11 +652,8 @@ const EcosystemPage = () => {
   };
 
   const renderVentureDetail = (venture: Venture) => (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2 }}
-      className="col-span-1 md:col-span-2 bg-slate-950 border-y border-copper-500/30 relative overflow-hidden"
+    <div
+      className="col-span-1 md:col-span-2 bg-slate-950 border-y border-copper-500/30 relative overflow-hidden transition-opacity duration-200"
     >
       <div className="absolute top-0 left-0 w-1 h-full bg-copper-500"></div>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 p-8 md:p-12 items-start">
@@ -703,7 +704,7 @@ const EcosystemPage = () => {
           </div>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 
   return (
@@ -1938,7 +1939,7 @@ const ThoughtsPage = () => {
       <h3 className="text-lg font-semibold text-white mb-2 group-hover:text-copper-300 transition-colors max-w-[54ch]">{thought.title}</h3>
       <p className="text-slate-400 text-sm leading-relaxed grow max-w-[54ch]">{thought.preview}</p>
       <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between font-mono text-xs">
-        <span className="text-slate-400">{estimateReadingMinutes(thought.body)} min read</span>
+        <span className="text-slate-400">{thought.readingMinutes ?? 1} min read</span>
         <span className="text-copper-400 group-hover:text-copper-300">Read &rarr;</span>
       </div>
     </Link>
@@ -2138,10 +2139,18 @@ const ThoughtsPage = () => {
 
 const ThoughtDetailPage = () => {
   const { slug } = useParams<{ slug: string }>();
-  const thought = THOUGHTS.find((t: Thought) => t.slug === slug);
-  usePageMeta(thoughtMeta(slug), { noindex: !thought });
+  const { thoughts, ensureThoughts } = useCorpus();
+  const thoughtMetaEntry = THOUGHTS.find((t: Thought) => t.slug === slug);
+  const thought = thoughts?.find((t) => t.slug === slug);
+  usePageMeta(thoughtMeta(slug), { noindex: !thoughtMetaEntry });
 
-  if (!thought) {
+  useEffect(() => {
+    if (!thought && thoughtMetaEntry) {
+      void ensureThoughts();
+    }
+  }, [thought, thoughtMetaEntry, ensureThoughts]);
+
+  if (!thoughtMetaEntry) {
     return (
       <div className="pt-20 min-h-[60vh] flex items-center justify-center">
         <div className="text-center">
@@ -2154,14 +2163,15 @@ const ThoughtDetailPage = () => {
     );
   }
 
-  const readMinutes = estimateReadingMinutes(thought.body);
-  const { blocks, headings } = parseMarkdown(thought.body);
+  const body = thought?.body ?? thoughtMetaEntry.preview;
+  const readMinutes = estimateReadingMinutes(body);
+  const { blocks, headings } = parseMarkdown(body);
 
   return (
     <div className="pt-20">
       <ReadingProgressBar />
       <Section>
-        <ArticleLayout key={thought.slug} headings={thought.slug === KNOWLEDGE_GRAPH_SLUG ? [{ id: 'measurement-context', label: 'What the measurements cover', level: 2 }, ...headings] : headings} back={
+        <ArticleLayout key={thoughtMetaEntry.slug} headings={thoughtMetaEntry.slug === KNOWLEDGE_GRAPH_SLUG ? [{ id: 'measurement-context', label: 'What the measurements cover', level: 2 }, ...headings] : headings} back={
           <div className="mb-6">
             <Link to="/thoughts" className="text-copper-400 hover:text-copper-300 font-mono text-sm inline-flex items-center gap-1">
               ← Thoughts
@@ -2169,21 +2179,21 @@ const ThoughtDetailPage = () => {
           </div>
         }>
           <article className="border-l-2 border-copper-500 pl-6">
-            <h1 className="text-3xl md:text-4xl font-bold text-white mb-3">{thought.title}</h1>
+            <h1 className="text-3xl md:text-4xl font-bold text-white mb-3">{thoughtMetaEntry.title}</h1>
             <div className="flex flex-wrap items-center gap-4 mb-6">
-              <span className={META_ACCENT}>{thought.category}</span>
+              <span className={META_ACCENT}>{thoughtMetaEntry.category}</span>
               <Link to="/about" rel="author" className={`${META} hover:text-copper-300`}>By Dan Mercede</Link>
-              <span className={META}>{thought.date}</span>
+              <span className={META}>{thoughtMetaEntry.date}</span>
               <span className={`${META} inline-flex items-center gap-1`}>
                 <Clock className="w-3.5 h-3.5 text-copper-400" aria-hidden="true" />
                 {readMinutes} min read
               </span>
             </div>
-            <p className="text-slate-200 text-lg leading-relaxed mb-8 italic">{thought.preview}</p>
-            {thought.slug === KNOWLEDGE_GRAPH_SLUG && <KnowledgeGraphContext />}
+            <p className="text-slate-200 text-lg leading-relaxed mb-8 italic">{thoughtMetaEntry.preview}</p>
+            {thoughtMetaEntry.slug === KNOWLEDGE_GRAPH_SLUG && <KnowledgeGraphContext />}
             {blocks}
-            <ShareStrip title={thought.title} path={`/thoughts/${thought.slug}`} />
-            <RelatedContentShelf kind="essay" currentSlug={thought.slug} />
+            <ShareStrip title={thoughtMetaEntry.title} path={`/thoughts/${thoughtMetaEntry.slug}`} />
+            <RelatedContentShelf kind="essay" currentSlug={thoughtMetaEntry.slug} />
           </article>
         </ArticleLayout>
       </Section>
@@ -2411,10 +2421,18 @@ const GuidesPage = () => {
 
 const GuideDetailPage = () => {
   const { slug } = useParams<{ slug: string }>();
-  const guide = GUIDES.find((g: Guide) => g.slug === slug);
-  usePageMeta(guideMeta(slug), { noindex: !guide });
+  const { guides, ensureGuides } = useCorpus();
+  const guideMetaEntry = GUIDES.find((g: Guide) => g.slug === slug);
+  const guide = guides?.find((g) => g.slug === slug);
+  usePageMeta(guideMeta(slug), { noindex: !guideMetaEntry });
 
-  if (!guide) {
+  useEffect(() => {
+    if (!guide && guideMetaEntry) {
+      void ensureGuides();
+    }
+  }, [guide, guideMetaEntry, ensureGuides]);
+
+  if (!guideMetaEntry) {
     return (
       <div className="pt-20 min-h-[60vh] flex items-center justify-center">
         <div className="text-center">
@@ -2427,14 +2445,15 @@ const GuideDetailPage = () => {
     );
   }
 
-  const readMinutes = estimateReadingMinutes(guide.body);
-  const { blocks, headings } = parseMarkdown(guide.body);
+  const body = guide?.body ?? guideMetaEntry.lead;
+  const readMinutes = estimateReadingMinutes(body);
+  const { blocks, headings } = parseMarkdown(body);
 
   return (
     <div className="pt-20">
       <ReadingProgressBar />
       <Section>
-        <ArticleLayout key={guide.slug} headings={headings} back={
+        <ArticleLayout key={guideMetaEntry.slug} headings={headings} back={
           <div className="mb-6">
             <Link to="/guides" className="text-copper-400 hover:text-copper-300 font-mono text-sm inline-flex items-center gap-1">
               ← Guides
@@ -2442,30 +2461,44 @@ const GuideDetailPage = () => {
           </div>
         }>
           <article>
-            <h1 className="text-3xl md:text-5xl/none font-bold text-white mb-4 leading-tight">{guide.title}</h1>
+            <h1 className="text-3xl md:text-5xl/none font-bold text-white mb-4 leading-tight">{guideMetaEntry.title}</h1>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-6">
-              <span className={META_ACCENT}>{guide.category}</span>
+              <span className={META_ACCENT}>{guideMetaEntry.category}</span>
               <Link to="/about" rel="author" className={`${META} hover:text-copper-300`}>By Dan Mercede</Link>
-              <span className={META}>{guide.date}</span>
-              {guide.modified && <span className={META}>Updated {guide.modified}</span>}
-              {guide.reviewed && (
-                <span className={META}>Reviewed {guide.reviewed}</span>
+              <span className={META}>{guideMetaEntry.date}</span>
+              {guideMetaEntry.modified && <span className={META}>Updated {guideMetaEntry.modified}</span>}
+              {guideMetaEntry.reviewed && (
+                <span className={META}>Reviewed {guideMetaEntry.reviewed}</span>
               )}
               <span className={`${META} inline-flex items-center gap-1`}>
                 <Clock className="w-3.5 h-3.5 text-copper-400" aria-hidden="true" />
                 {readMinutes} min read
               </span>
             </div>
-            <p className="text-slate-200 text-lg md:text-xl/7 leading-relaxed mb-10 border-l-2 border-copper-500 pl-5">{guide.lead}</p>
-            {guide.youtube && <GuideVideo key={guide.slug} id={guide.youtube} title={guide.title} />}
+            <p className="text-slate-200 text-lg md:text-xl/7 leading-relaxed mb-10 border-l-2 border-copper-500 pl-5">{guideMetaEntry.lead}</p>
+            {(() => { const guide = guideMetaEntry; return guide.youtube ? <GuideVideo key={guide.slug} id={guide.youtube} title={guide.title} /> : null; })()}
             {blocks}
-            <ShareStrip title={guide.title} path={`/guides/${guide.slug}`} />
-            <RelatedContentShelf kind="guide" currentSlug={guide.slug} />
+            <ShareStrip title={guideMetaEntry.title} path={`/guides/${guideMetaEntry.slug}`} />
+            <RelatedContentShelf kind="guide" currentSlug={guideMetaEntry.slug} />
           </article>
         </ArticleLayout>
       </Section>
     </div>
   );
+};
+
+const NotesIndexPage = () => {
+  usePageMeta();
+  return <NotesPage />;
+};
+
+const NoteDetailPage = () => {
+  const { slug } = useParams<{ slug: string }>();
+  const { notes } = useCorpus();
+  const noteSeo = NOTES_SEO.find((n) => n.slug === slug);
+  const note = notes?.find((n) => n.slug === slug);
+  usePageMeta(noteMeta(slug), { noindex: !noteSeo });
+  return <NoteDetailView slug={slug} note={note} />;
 };
 
 const DiagramsPage = () => {
@@ -2916,7 +2949,11 @@ const App: React.FC = () => {
           className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[60] focus:px-4 focus:py-2 focus:bg-copper-500 focus:text-slate-950 focus:rounded-sm"
         >Skip to content</a>
         <Navigation onOpenSearch={() => setIsSearchOpen(true)} />
-        <CommandPalette isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
+        {isSearchOpen ? (
+          <React.Suspense fallback={null}>
+            <CommandPalette isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
+          </React.Suspense>
+        ) : null}
 
         <main id="main-content" tabIndex={-1} className="relative z-10 focus:outline-hidden">
           <Routes>
@@ -2932,6 +2969,8 @@ const App: React.FC = () => {
             <Route path="/guides/:slug" element={<GuideDetailPage />} />
             <Route path="/diagrams" element={<DiagramsPage />} />
             <Route path="/diagrams/:slug" element={<DiagramDetailPage />} />
+            <Route path="/notes" element={<NotesIndexPage />} />
+            <Route path="/notes/:slug" element={<NoteDetailPage />} />
             <Route path="/connect" element={<ConnectPage />} />
             <Route path="/legal" element={<LegalPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />

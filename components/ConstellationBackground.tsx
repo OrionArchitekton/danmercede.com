@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import * as d3 from 'd3';
+import { select } from 'd3-selection';
 import {
   CONNECTION_DISTANCE,
   NODE_COUNT,
@@ -22,7 +22,7 @@ const ConstellationBackground: React.FC = () => {
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const svg = d3.select(svgRef.current);
+    const svg = select(svgRef.current);
     // Mutable: the resize handler updates it and every frame reads it.
     const bounds: Bounds = { width: window.innerWidth, height: window.innerHeight };
     let pointer: { x: number; y: number } | null = null;

@@ -22,23 +22,57 @@
  * Run after injectRouteMeta.ts in `npm run build`.
  */
 
-import { writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { THOUGHTS } from '../constants.generated';
 import { GUIDES } from '../constants.guides.generated';
-import type { Thought, Guide } from '../types';
-import { FEED_LIMIT, feedItems as projectFeedItems, renderRss as projectRss, renderAtom as projectAtom } from './renderFeedCore';
+import { NOTES } from '../constants.notes.generated';
+import { SITE_ORIGIN } from '../siteOrigin';
+import type { Thought, Guide, Note } from '../types';
+import {
+  FEED_LIMIT,
+  dateUtcMs,
+  escapeXml,
+  feedItems as projectFeedItems,
+  renderRss as projectRss,
+  renderAtom as projectAtom,
+  sanitizeFeedHtml,
+} from './renderFeedCore';
 export { FEED_LIMIT, escapeXml, dateUtcMs, sanitizeFeedHtml, type FeedItem } from './renderFeedCore';
 
-export function feedItems(thoughts: Thought[] = THOUGHTS, guides: Guide[] = GUIDES) {
-  return projectFeedItems(thoughts, guides);
+export function feedItems(thoughts: Thought[] = THOUGHTS, guides: Guide[] = GUIDES, notes: Note[] = []) {
+  return projectFeedItems(thoughts, guides, notes);
 }
-export function renderRss(thoughts: Thought[] = THOUGHTS, guides: Guide[] = GUIDES): string {
-  return projectRss(thoughts, guides);
+export function renderRss(thoughts: Thought[] = THOUGHTS, guides: Guide[] = GUIDES, notes: Note[] = []): string {
+  return projectRss(thoughts, guides, notes);
 }
-export function renderAtom(thoughts: Thought[] = THOUGHTS, guides: Guide[] = GUIDES): string {
-  return projectAtom(thoughts, guides);
+export function renderAtom(thoughts: Thought[] = THOUGHTS, guides: Guide[] = GUIDES, notes: Note[] = []): string {
+  return projectAtom(thoughts, guides, notes);
+}
+
+export function renderNotesRss(notes: Note[] = NOTES): string {
+  return projectRss([], [], notes)
+    .replace('<title>Dan Mercede</title>', `<title>${escapeXml('Dan Mercede: Working Notes')}</title>`)
+    .replace(`<link>${SITE_ORIGIN}/</link>`, `<link>${SITE_ORIGIN}/notes</link>`)
+    .replace(
+      `<atom:link href="${SITE_ORIGIN}/feed.xml" rel="self" type="application/rss+xml"/>`,
+      `<atom:link href="${SITE_ORIGIN}/notes/feed.xml" rel="self" type="application/rss+xml"/>`,
+    );
+}
+
+export function renderNotesAtom(notes: Note[] = NOTES): string {
+  return projectAtom([], [], notes)
+    .replace(`<id>${SITE_ORIGIN}/</id>`, `<id>${SITE_ORIGIN}/notes</id>`)
+    .replace('<title>Dan Mercede</title>', `<title>${escapeXml('Dan Mercede: Working Notes')}</title>`)
+    .replace(
+      `<link href="${SITE_ORIGIN}/atom.xml" rel="self" type="application/atom+xml"/>`,
+      `<link href="${SITE_ORIGIN}/notes/atom.xml" rel="self" type="application/atom+xml"/>`,
+    )
+    .replace(
+      `<link href="${SITE_ORIGIN}/" rel="alternate" type="text/html"/>`,
+      `<link href="${SITE_ORIGIN}/notes" rel="alternate" type="text/html"/>`,
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -52,7 +86,10 @@ function main(): void {
   }
   writeFileSync(join(buildDir, 'feed.xml'), renderRss(), 'utf8');
   writeFileSync(join(buildDir, 'atom.xml'), renderAtom(), 'utf8');
-  console.log(`renderFeed: wrote build/feed.xml + build/atom.xml (limit ${FEED_LIMIT})`);
+  mkdirSync(join(buildDir, 'notes'), { recursive: true });
+  writeFileSync(join(buildDir, 'notes', 'feed.xml'), renderNotesRss(), 'utf8');
+  writeFileSync(join(buildDir, 'notes', 'atom.xml'), renderNotesAtom(), 'utf8');
+  console.log(`renderFeed: wrote build/feed.xml + build/atom.xml + build/notes/{feed,atom}.xml (limit ${FEED_LIMIT})`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

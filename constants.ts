@@ -1,12 +1,7 @@
 import { Venture, Belief, Resource, CaseStudy, Work, Guide, Diagram, EvidenceTier } from './types';
 import { THOUGHTS } from './constants.generated';
-// Namespace import so DIAGRAMS can default to [] when the (substrate-verified)
-// generated bundle does not yet export it, a NAMED import would hard-fail at
-// module load. DIAGRAMS enters the bundle via the substrate-sync regen after the
-// diagram canonicals add danmercede.com to surface_targets; until then the hub
-// builds cleanly with zero diagrams. (compiler-change / bundle-regen sequencing.)
-import * as generatedBundle from './constants.generated';
 import { GUIDES } from './constants.guides.generated';
+import { THOUGHTS_META, GUIDES_META, DIAGRAMS_META } from './constants.meta.generated';
 
 // Primary nav (2026-09-29 site audit): what a visitor came for, not the site's
 // internal categories. The logo is the home link. Secondary surfaces live in
@@ -32,6 +27,7 @@ export const IDENTITY_LINE = "Operator and systems builder. I turn AI experiment
 
 export const FOOTER_LINKS: { label: string; href: string }[] = [
   { label: 'Ecosystem', href: '/ecosystem' },
+  { label: 'Notes', href: '/notes' },
   { label: 'Diagrams', href: '/diagrams' },
   { label: 'RSS', href: '/feed.xml' },
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/danmercede/' },
@@ -208,8 +204,8 @@ export const THOUGHT_LANES: readonly ThoughtLane[] = [
     name: 'Public Signals',
     blurb: 'Shorter working notes and market observations, posted as they happen.',
     slugs: [],
-    emptyNote: 'Raw signals live on danmercede.online.',
-    externalHref: 'https://danmercede.online',
+    emptyNote: 'Short working notes live in the /notes archive.',
+    externalHref: '/notes',
   },
   {
     name: 'Archive',
@@ -865,9 +861,7 @@ export function worksByPriority(
 
 export { THOUGHTS };
 export { GUIDES };
-// Defensive: resolves to the generated DIAGRAMS array once present, else [].
-export const DIAGRAMS: Diagram[] =
-  (generatedBundle as { DIAGRAMS?: Diagram[] }).DIAGRAMS ?? [];
+export const DIAGRAMS: Diagram[] = DIAGRAMS_META;
 
 // --- /works dev-hub data (PR2) ---------------------------------------------
 // /thoughts "Start here" (2026-09-29 site audit): a short curated entry into the
@@ -919,7 +913,7 @@ export const FEATURED_ESSAY_SLUGS: readonly string[] = [
 export function featuredEssays(
   slugs: readonly string[] = FEATURED_ESSAY_SLUGS,
 ): { slug: string; title: string }[] {
-  const bySlug = new Map(THOUGHTS.map((t) => [t.slug, t]));
+  const bySlug = new Map(THOUGHTS_META.map((t) => [t.slug, t]));
   return slugs.map((slug) => {
     const t = bySlug.get(slug);
     if (!t) {
@@ -990,7 +984,7 @@ export const GUIDE_LENSES = [
 
 export type GuideLensId = (typeof GUIDE_LENSES)[number]['id'];
 
-export const guideMatchesLens = (guide: Guide, lensId: GuideLensId): boolean => {
+export const guideMatchesLens = (guide: { slug: string }, lensId: GuideLensId): boolean => {
   const lens = GUIDE_LENSES.find((candidate) => candidate.id === lensId);
   if (!lens || lens.id === 'all') return true;
   return lens.slugs.includes(guide.slug);
@@ -1008,7 +1002,7 @@ export const WORKS_HUB = {
   pilot: 'Running agents in production? I do a five-day readout on your own logs: cost per verified success, and what a quality floor would have caught.',
   contactHref: '/connect',
   githubUrl: 'https://github.com/OrionArchitekton',
-  signalUrl: 'https://danmercede.online',
+  signalUrl: 'https://www.danmercede.com/notes',
 } as const;
 
 // Evidence surface for /proof. EVERY claim here was independently re-verified by

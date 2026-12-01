@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Copy, Share2, ArrowRight } from 'lucide-react';
-import { GUIDES, THOUGHTS, WORKS, NEWSLETTER } from '../constants';
+import { WORKS, NEWSLETTER } from '../constants';
+import { GUIDES_META as GUIDES, THOUGHTS_META as THOUGHTS } from '../constants.meta.generated';
 import { SITE_ORIGIN } from '../seoMeta';
 import { guideJourney } from '../contentDiscovery';
 import { taggedShareUrl } from '../analytics/guideJourney';

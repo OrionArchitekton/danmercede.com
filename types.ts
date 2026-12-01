@@ -148,3 +148,45 @@ export interface EvidenceTier {
   note: string;
   claims: EvidenceClaim[];
 }
+
+export interface NoteExternalContext {
+  whyItMatters?: string;
+  plainTermsNote?: string;
+  guideUrl?: string;
+  guideLabel?: string;
+}
+
+export interface NoteImage {
+  src: string;
+  alt: string;
+  caption?: string;
+}
+
+export interface Note {
+  title: string;
+  slug: string;
+  date: string;
+  type: string;
+  context: string;
+  tags: string[];
+  claim: string;
+  implication?: string;
+  status?: string;
+  whatBroke?: string;
+  whatChanged?: string;
+  hypothesis?: string;
+  constraint?: string;
+  result?: string;
+  resultDetails?: string;
+  nextStep?: string;
+  openQuestion?: string;
+  archiveNotice?: string;
+  externalContext?: NoteExternalContext;
+  image?: NoteImage;
+  body: string;
+}
+
+export type ThoughtMeta = Omit<Thought, 'body'> & { readingMinutes?: number };
+export type GuideMeta = Omit<Guide, 'body'> & { readingMinutes?: number; formatLabels?: string[] };
+export type NoteMeta = Pick<Note, 'title' | 'slug' | 'date' | 'type' | 'context' | 'tags' | 'claim' | 'implication'>;
+export type NoteSeo = Pick<Note, 'slug' | 'title' | 'date' | 'claim'>;
