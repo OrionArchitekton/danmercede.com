@@ -92,6 +92,7 @@ jobs:
         run: |
           npm i -D sharp@0.34.4 --no-save --ignore-scripts --no-audit --no-fund
           node scripts/optimizeDiagrams.mjs --apply
+          npm run compile:meta
 
       - name: Diff against committed bundle
         id: diff
@@ -102,7 +103,7 @@ jobs:
           # public/assets/diagrams/ (a dir absent until the first diagram sync) and points
           # DIAGRAMS[].src at it, so an asset change must open a PR — else the deployed
           # /diagrams/<slug> page <img> and the sitemap <image:loc> 404.
-          if [ -z "$(git status --porcelain -- constants.generated.ts public/assets/diagrams public/assets/thoughts)" ]; then
+          if [ -z "$(git status --porcelain -- constants.generated.ts constants.meta.generated.ts public/assets/diagrams public/assets/thoughts)" ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "::notice::No drift detected; constants.generated.ts + diagram assets already match substrate."
           else
@@ -145,6 +146,7 @@ jobs:
           # compiler copies no binaries). Do not remove that .gitkeep.
           add-paths: |
             constants.generated.ts
+            constants.meta.generated.ts
             public/assets/diagrams
             public/assets/thoughts
           labels: |

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { JSDOM } from 'jsdom';
 
-import { ABOUT_BIO, CASE_STUDIES, CONTACT_EMAIL, CONTACT_INTENTS, DIAGRAMS, GUIDES, NEWSLETTER, PRIVACY_SECTIONS, PROOF_EVIDENCE, READINESS_SCAN, REFERENCE_ARCHITECTURE_NOTICE, SELECTED_WORK, SPEAKING, UPCOMING_SPEAKING, THOUGHT_LANES, THOUGHTS, WORKS, WORKS_HUB, WORKS_START_HERE, contactHref, featuredEssays } from '../constants';
+import { ABOUT_BIO, AI_RELIABILITY_BRIDGE, CASE_STUDIES, CONTACT_EMAIL, CONTACT_INTENTS, DIAGRAMS, GUIDES, NEWSLETTER, PRIVACY_SECTIONS, PROOF_EVIDENCE, READINESS_SCAN, REFERENCE_ARCHITECTURE_NOTICE, SELECTED_WORK, SPEAKING, UPCOMING_SPEAKING, THOUGHT_LANES, THOUGHTS, WORKS, WORKS_HUB, WORKS_START_HERE, contactHref, featuredEssays } from '../constants';
 import { FORBIDDEN_NEEDLES } from './contentBoundaryNeedles';
 import { lintExtractability } from '../extractability';
 import { RENDERED_ROUTES, collectRoutes } from '../scripts/injectRouteMeta';
@@ -503,4 +503,30 @@ test('the rendered navigation marks the current page or its parent section', asy
     assert.equal(links[0].getAttribute('href'), href);
     assert.equal(links[0].getAttribute('aria-current'), current);
   }
+});
+
+test('built route HTML files satisfy Datadog aeo_structured_data_check.py invariants and emit UTM-tagged /ai-reliability bridges', () => {
+  for (const route of ['/', '/proof', '/connect', '/about', '/thoughts/2026-03-10-extraction-without-a-frozen-contract']) {
+    const html = fs.readFileSync(fileFor(route), 'utf8');
+    const doc = new JSDOM(html).window.document;
+    const h1 = doc.querySelector('h1')?.textContent?.trim() ?? '';
+    assert.ok(h1.length > 0, `${route}: built HTML must contain non-empty <h1>`);
+    const hasNonEmptyP = [...doc.querySelectorAll('p')].some((p) => (p.textContent?.trim().length ?? 0) > 0);
+    assert.ok(hasNonEmptyP, `${route}: built HTML must contain non-empty <p>`);
+    const ldBlocks = [...doc.querySelectorAll('script[type="application/ld+json"]')];
+    assert.ok(ldBlocks.length >= 1, `${route}: built HTML must contain application/ld+json`);
+    for (const block of ldBlocks) {
+      const parsed = JSON.parse(block.textContent ?? '');
+      assert.ok(parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0, `${route}: non-empty JSON-LD`);
+    }
+    const bodyClone = doc.body.cloneNode(true) as HTMLElement;
+    bodyClone.querySelectorAll('script, style').forEach((el) => el.remove());
+    const visibleBodyLen = (bodyClone.textContent ?? '').replace(/\s+/g, ' ').trim().length;
+    assert.ok(visibleBodyLen >= 200, `${route}: visible body length ${visibleBodyLen} < 200 floor`);
+  }
+
+  const proofDoc = new JSDOM(fs.readFileSync(fileFor('/proof'), 'utf8')).window.document;
+  assert.ok(proofDoc.querySelector(`#runnable-proof a[href="${AI_RELIABILITY_BRIDGE.href}"]`), '/proof built HTML includes /ai-reliability bridge');
+  const connectDoc = new JSDOM(fs.readFileSync(fileFor('/connect'), 'utf8')).window.document;
+  assert.ok(connectDoc.querySelector(`a[href="${AI_RELIABILITY_BRIDGE.href}"]`), '/connect built HTML includes /ai-reliability bridge');
 });

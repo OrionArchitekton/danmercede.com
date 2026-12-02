@@ -1,4 +1,5 @@
-import { GUIDES, WORKS } from './constants';
+import { WORKS } from './constants';
+import { GUIDES_META as GUIDES } from './constants.meta.generated';
 
 export interface GuideJourney {
   read: string;

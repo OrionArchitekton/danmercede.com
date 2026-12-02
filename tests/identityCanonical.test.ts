@@ -93,17 +93,18 @@ test('canonical Person.sameAs covers the spokes, GitHub and the NODES speaker cr
     'https://www.danielmercede.com',
     'https://www.danmercede.info',
     'https://www.danielmercede.info',
-    'https://www.danmercede.online',
+    'https://www.danmercede.com/notes',
     'https://github.com/OrionArchitekton',
     // A4 — the dev.to author profile we actually publish to via /syndicate
     // (live: dev.to user 3923648 "Dan Mercede", github OrionArchitekton). Locking
     // it here keeps the Person emitter and this contract in lockstep so the live
     // syndication spoke cannot silently drop out of the canonical identity graph.
-    // Hashnode is DEFERRED (built but Pro-gated, not live-publishing per
-    // /syndicate); Wikipedia/Wikidata/Crunchbase are REJECTED (notability
-    // mismatch — a thin self-authored entity backfires).
+    // Hashnode is RETIRED (tier-4 Pro-gated surface excluded per Phase 0B);
+    // Wikipedia/Wikidata/Crunchbase are REJECTED (notability mismatch).
     'https://dev.to/danmercede',
     'https://neo4j.com/nodes/speakers/dan-mercede',
+    'https://pypi.org/project/schemafit',
+    'https://pypi.org/project/mcp-context-budget',
   ];
   for (const r of required) {
     assert.ok(sameAs.includes(r), `Person.sameAs must include ${r}`);
@@ -147,27 +148,18 @@ test('the Orion Intelligence Agency affiliation carries OIA’s canonical Organi
   );
 });
 
-test('operator identity omits company/platform positioning and preserves other canonical affiliations', () => {
-  // Spoke-cluster completion (follow-up to the OIA merge above): each org site
-  // that emits its own Organization node gets referenced here by that EXACT
-  // live-emitted @id so the graphs merge. Values verified against live JSON-LD
-  // 2026-07-09; note Apex AI Trading emits a NON-www @id. Orion AI Media emits
-  // no Organization @id, so its affiliation deliberately stays a bare name+url
-  // reference (a dangling @id is worse than none).
+test('operator identity omits company/platform positioning and enforces Tier-3/4 firewall on affiliations', () => {
   const EXPECTED: Record<string, string | null> = {
     'Orion Intelligence Agency': 'https://www.orionintelligenceagency.com/#organization',
-    'Orion AI Media': null,
-    'Apex AI Trading': 'https://apexaitrading.com/#organization',
-    // Estate canon names the venture ReplyBy (constants.ts VENTURES); the live
-    // replychatai.com node lists ReplyBy as alternateName, so the hub asserts
-    // the forward name and keeps the legacy name as the alias.
-    'ReplyBy': 'https://www.replychatai.com/#organization',
   };
   const person = allNodes().find((n) => n['@type'] === 'Person');
   assert.ok(person, 'Person node must be declared');
   assert.equal(person.jobTitle, 'Operator and systems builder');
   assert.equal(person.worksFor, undefined, 'shared identity must not position Dan through the holding company');
-  assert.doesNotMatch(JSON.stringify(person), /Orion Apex Capital|Cosmocrat|Governed AI Architect|Founder & Systems Architect/i);
+  assert.doesNotMatch(
+    JSON.stringify(person),
+    /Orion Apex Capital|Cosmocrat|Governed AI Architect|Founder & Systems Architect|ReplyBy|ReplyChatAI|replychatai\.com|Orion AI Media|orionaimedia\.com|Apex AI Trading|apexaitrading\.com|hashnode\.dev/i,
+  );
   const affiliations = (person.affiliation as Array<Record<string, unknown>>) || [];
   assert.equal(affiliations.length, Object.keys(EXPECTED).length, 'affiliation set drifted from the locked table');
   for (const [name, id] of Object.entries(EXPECTED)) {
@@ -179,10 +171,4 @@ test('operator identity omits company/platform positioning and preserves other c
       assert.equal(org['@id'], id, `${name} affiliation @id must equal its live-emitted Organization @id`);
     }
   }
-  const replyBy = affiliations.find((a) => a.name === 'ReplyBy');
-  assert.equal(
-    replyBy?.alternateName,
-    'ReplyChatAI',
-    'ReplyBy must keep the legacy ReplyChatAI name as alternateName until the rename fully lands',
-  );
 });

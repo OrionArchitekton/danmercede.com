@@ -39,8 +39,8 @@ export const MeridianStage: React.FC<MeridianStageProps> = ({ className = '', ch
         {/* Top plate telemetry strip */}
         <div className="relative z-10 mb-3 flex items-center justify-between gap-2 whitespace-nowrap border-b border-white/10 pb-2 text-[11px] sm:text-xs font-mono text-slate-300 tabular-nums">
           <span>PLATE 00 // PRINCIPAL</span>
-          <span className="sm:hidden text-copper-300">24HR · $6M P&amp;L</span>
-          <span className="hidden sm:inline text-copper-300">24HR FITNESS · $6M P&amp;L</span>
+          <span className="sm:hidden text-copper-300">24HR · $3M+ P&amp;L</span>
+          <span className="hidden sm:inline text-copper-300">24HR FITNESS · $3M+ P&amp;L</span>
         </div>
 
         {/* Portrait plate (AVIF srcset + guaranteed fallback) */}

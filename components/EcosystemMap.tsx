@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
-import * as d3 from 'd3';
-import { motion, useReducedMotion } from 'motion/react';
+import { linkHorizontal } from 'd3-shape';
 import { VENTURES } from '../constants';
 
 interface EcosystemMapProps {
@@ -24,21 +23,14 @@ interface EdgeDef {
 }
 
 const NODE_POSITIONS: readonly NodePos[] = [
-  { slug: 'orion-apex-capital', label: 'Orion Apex Capital', role: 'Ownership & Architecture', x: 160, y: 76, primary: false },
-  { slug: 'cosmocrat', label: 'Cosmocrat', role: 'Governed AI OS', x: 420, y: 155, primary: true },
-  { slug: 'orion-intelligence', label: 'Orion Intelligence Agency', role: 'SMB Consulting & Delivery', x: 680, y: 76, primary: true },
-  { slug: 'replyby', label: 'ReplyBy', role: 'Production SMB App', x: 680, y: 255, primary: false },
-  { slug: 'apex-trading', label: 'Apex Trading Systems', role: 'Internal Execution Proof', x: 420, y: 280, primary: false },
-  { slug: 'path-of-life', label: 'Path of Life Hub', role: 'Consumer Signal Edge', x: 160, y: 255, primary: false },
+  { slug: 'orion-apex-capital', label: 'Orion Apex Capital', role: 'Ownership & Architecture', x: 160, y: 110, primary: false },
+  { slug: 'cosmocrat', label: 'Cosmocrat', role: 'Governed AI OS', x: 420, y: 110, primary: true },
+  { slug: 'orion-intelligence', label: 'Orion Intelligence Agency', role: 'SMB Consulting & Delivery', x: 680, y: 110, primary: true },
 ];
 
 const EDGES: readonly EdgeDef[] = [
   { from: 'orion-apex-capital', to: 'cosmocrat', relation: 'Originates & owns' },
   { from: 'cosmocrat', to: 'orion-intelligence', relation: 'Commercial delivery lane' },
-  { from: 'cosmocrat', to: 'replyby', relation: 'Governed execution model' },
-  { from: 'cosmocrat', to: 'apex-trading', relation: 'Internal validation' },
-  { from: 'cosmocrat', to: 'path-of-life', relation: 'Exploratory edge' },
-  { from: 'orion-intelligence', to: 'replyby', relation: 'Validated through OIA' },
 ];
 
 export const EcosystemMap: React.FC<EcosystemMapProps> = ({ selectedSlug, onSelect }) => {
@@ -46,8 +38,7 @@ export const EcosystemMap: React.FC<EcosystemMapProps> = ({ selectedSlug, onSele
 
   const linkGenerator = useMemo(
     () =>
-      d3
-        .linkHorizontal<EdgeDef, NodePos>()
+      linkHorizontal<EdgeDef, NodePos>()
         .source((d) => bySlug.get(d.from)!)
         .target((d) => bySlug.get(d.to)!)
         .x((d) => d.x)
@@ -56,7 +47,6 @@ export const EcosystemMap: React.FC<EcosystemMapProps> = ({ selectedSlug, onSele
   );
 
   const activeNode = NODE_POSITIONS.find((n) => n.slug === selectedSlug) ?? null;
-  const reduceMotion = useReducedMotion();
 
   return (
     <section
@@ -146,7 +136,7 @@ export const EcosystemMap: React.FC<EcosystemMapProps> = ({ selectedSlug, onSele
       {/* Desktop architectural topology plate (pointer clicks mirror the semantic controls above) */}
       <div className="hidden sm:block w-full border-t border-white/10 pt-4">
         <svg
-          viewBox="0 0 840 340"
+          viewBox="0 0 840 220"
           className="w-full h-auto select-none"
           aria-hidden="true"
         >
@@ -161,7 +151,6 @@ export const EcosystemMap: React.FC<EcosystemMapProps> = ({ selectedSlug, onSele
                   fill="none"
                   stroke={highlighted ? '#FFC08B' : '#334155'}
                   strokeWidth={highlighted ? 2.4 : 1.3}
-                  strokeDasharray={edge.to === 'path-of-life' ? '4 4' : undefined}
                   opacity={selectedSlug && !highlighted ? 0.35 : 0.92}
                   style={{ transition: 'stroke 180ms ease, opacity 180ms ease' }}
                 />
@@ -230,16 +219,13 @@ export const EcosystemMap: React.FC<EcosystemMapProps> = ({ selectedSlug, onSele
       </div>
 
       {activeNode && (
-        <motion.p
+        <p
           key={activeNode.slug}
-          initial={reduceMotion ? false : { opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.16 }}
           className="mt-3 text-xs font-mono text-copper-300"
           aria-live="polite"
         >
           Selected: {activeNode.label} ({activeNode.role})
-        </motion.p>
+        </p>
       )}
     </section>
   );

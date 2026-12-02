@@ -190,7 +190,7 @@ function renderTable(rows: string[], key: string): React.ReactNode {
   const header = cells(rows[0]);
   const body = rows.slice(2).map(cells); // row 0 = header, row 1 = separator
   return (
-    <div key={key} className="my-6 overflow-x-auto">
+    <div key={key} tabIndex={0} className="my-6 overflow-x-auto">
       <table className="w-full border-collapse text-left text-sm">
         <thead>
           <tr className="border-b border-copper-500/30">
@@ -240,7 +240,7 @@ const CodeBlock: React.FC<{ lang: string; code: string }> = ({ lang, code }) => 
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
-      <pre className="overflow-x-auto p-4 text-sm leading-relaxed">
+      <pre tabIndex={0} className="overflow-x-auto p-4 text-sm leading-relaxed">
         <code className={`font-mono text-slate-300${lang ? ` language-${lang}` : ''}`}>{code}</code>
       </pre>
     </div>

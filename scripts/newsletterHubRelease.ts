@@ -308,7 +308,8 @@ async function contentPrPlan(binding: any, detail: any, facts: any, read: (path:
     const tree = await leafTree(read, commit.tree.sha), base = detail.admission.base_tree;
     insist(Array.isArray(detail.target_assets) && detail.target_assets.length <= MAX_TARGET_ASSETS, 'content-pr-assets-unverified');
     const assetPaths = new Set(detail.target_assets.map((asset: any) => asset.path));
-    const unaffected = (entries: any[]) => entries.filter(e => e.path !== 'constants.generated.ts' && !assetPaths.has(e.path));
+    const unaffected = (entries: any[]) =>
+        entries.filter(e => e.path !== 'constants.generated.ts' && e.path !== 'constants.meta.generated.ts' && !assetPaths.has(e.path));
     insist(JSON.stringify(unaffected(tree)) === JSON.stringify(unaffected(base)), 'content-pr-unrelated-files');
     await verifyTargetAssets(detail.target_assets, tree, read);
     for (const asset of detail.target_assets) {

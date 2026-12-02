@@ -1,5 +1,4 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import * as Plot from '@observablehq/plot';
 import type { EvidenceTier } from '../types';
 
 export interface EngineeringDatum {
@@ -72,56 +71,64 @@ export const EngineeringFigure: React.FC<EngineeringFigureProps> = ({
     const container = plotRef.current;
     if (!container || data.length === 0) return;
 
+    let cancelled = false;
+    let chart: (SVGSVGElement | HTMLElement) & { remove(): void } | undefined;
     container.replaceChildren();
-    const chart = Plot.plot({
-      width: 720,
-      height: Math.max(180, categories.length * 64 + 48),
-      marginLeft: 224,
-      marginRight: 28,
-      marginTop: 20,
-      marginBottom: 34,
-      style: {
-        background: 'transparent',
-        color: '#CBD5E1',
-        fontFamily: 'IBM Plex Sans, system-ui, sans-serif',
-        fontSize: '12px',
-        maxWidth: '100%',
-        height: 'auto',
-      },
-      x: {
-        label: valueLabel,
-        grid: true,
-        nice: true,
-        tickFormat: 'd',
-      },
-      y: {
-        label: null,
-        domain: categories,
-      },
-      color: {
-        domain: seriesList,
-        range: seriesList.map((s) => SERIES_COLORS[s] ?? '#F0975A'),
-      },
-      marks: [
-        Plot.barX(
-          data,
-          Plot.stackX({
-            x: 'count',
-            y: 'category',
-            fill: 'series',
-            title: (d: EngineeringDatum) => `${d.category}::${d.series}`,
-            fillOpacity: 1,
-            insetInline: 1,
-            rx: 2,
-          }),
-        ),
-        Plot.ruleX([0], { stroke: '#475569' }),
-      ],
+
+    void import('@observablehq/plot').then((Plot) => {
+      if (cancelled || !container) return;
+      chart = Plot.plot({
+        width: 720,
+        height: Math.max(180, categories.length * 64 + 48),
+        marginLeft: 224,
+        marginRight: 28,
+        marginTop: 20,
+        marginBottom: 34,
+        style: {
+          background: 'transparent',
+          color: '#CBD5E1',
+          fontFamily: 'IBM Plex Sans, system-ui, sans-serif',
+          fontSize: '12px',
+          maxWidth: '100%',
+          height: 'auto',
+        },
+        x: {
+          label: valueLabel,
+          grid: true,
+          nice: true,
+          tickFormat: 'd',
+        },
+        y: {
+          label: null,
+          domain: categories,
+        },
+        color: {
+          domain: seriesList,
+          range: seriesList.map((s) => SERIES_COLORS[s] ?? '#F0975A'),
+        },
+        marks: [
+          Plot.barX(
+            data,
+            Plot.stackX({
+              x: 'count',
+              y: 'category',
+              fill: 'series',
+              title: (d: EngineeringDatum) => `${d.category}::${d.series}`,
+              fillOpacity: 1,
+              insetInline: 1,
+              rx: 2,
+            }),
+          ),
+          Plot.ruleX([0], { stroke: '#475569' }),
+        ],
+      });
+
+      container.appendChild(chart);
     });
 
-    container.appendChild(chart);
     return () => {
-      chart.remove();
+      cancelled = true;
+      chart?.remove();
     };
   }, [categories, data, seriesList, valueLabel]);
 

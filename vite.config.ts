@@ -15,6 +15,46 @@ export default defineConfig(({ isSsrBuild }) => {
       publicDir: isSsrBuild ? false : 'public',
       build: {
         outDir: isSsrBuild ? 'build-ssr' : 'build',
+        rollupOptions: isSsrBuild
+          ? undefined
+          : {
+              output: {
+                manualChunks(id) {
+                  if (
+                    id.includes('/node_modules/react/') ||
+                    id.includes('/node_modules/react-dom/') ||
+                    id.includes('/node_modules/react-router') ||
+                    id.includes('/node_modules/scheduler/')
+                  ) {
+                    return 'vendor-react';
+                  }
+                  if (id.includes('/node_modules/motion') || id.includes('/node_modules/framer-motion')) {
+                    return 'vendor-motion';
+                  }
+                  if (id.includes('/node_modules/d3-')) {
+                    return 'vendor-d3';
+                  }
+                  if (id.endsWith('/constants.meta.generated.ts')) {
+                    return 'meta-index';
+                  }
+                  if (id.endsWith('/constants.generated.ts')) {
+                    return 'corpus-thoughts';
+                  }
+                  if (id.endsWith('/constants.guides.generated.ts')) {
+                    return 'corpus-guides';
+                  }
+                  if (id.endsWith('/components/WorkShowcasePage.tsx')) {
+                    return 'route-works-showcase';
+                  }
+                  if (id.endsWith('/components/SpeakingView.tsx') || id.endsWith('/speakingData.ts')) {
+                    return 'route-speaking';
+                  }
+                  if (id.endsWith('/components/NotesViews.tsx')) {
+                    return 'route-notes';
+                  }
+                },
+              },
+            },
       },
       ssr: {
         noExternal: true,

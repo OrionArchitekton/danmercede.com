@@ -1,15 +1,21 @@
 import type {
   Article,
+  BlogPosting,
   BreadcrumbList,
   CollectionPage,
+  Event,
   Graph,
   ImageObject,
   ListItem,
   ProfilePage,
   SoftwareSourceCode,
+  VideoObject,
 } from 'schema-dts';
-import { CASE_STUDIES, WORKS, THOUGHTS, GUIDES, DIAGRAMS, REFERENCE_ARCHITECTURE_NOTICE } from './constants';
-import type { Diagram, Guide } from './types';
+import { CASE_STUDIES, WORKS, REFERENCE_ARCHITECTURE_NOTICE } from './constants';
+import { SPEAKING_JSONLD } from './speakingData';
+import { workShowcaseMeta, workShowcasePaths } from './worksShowcaseIndex';
+import { THOUGHTS_META, GUIDES_META, DIAGRAMS_META, NOTES_SEO } from './constants.meta.generated';
+import type { Diagram, Guide, NoteSeo } from './types';
 import { KNOWLEDGE_GRAPH_CONTEXT } from './contentDiscovery';
 
 // Single source of truth for per-route <head> SEO meta. Consumed by BOTH the
@@ -58,8 +64,8 @@ export interface RouteMeta {
   // CollectionPage drives the /works surface: a portfolio collection whose items
   // are SoftwareSourceCode nodes, all backref-ing the canonical #person.
   // ImageObject drives the /diagrams/<slug> surface: a figure whose author/
-  // publisher backref the canonical #person.
-  schemaType?: 'Article' | 'ProfilePage' | 'CollectionPage' | 'ImageObject';
+  // publisher backref the canonical #person. BlogPosting drives /notes/<slug>.
+  schemaType?: 'Article' | 'BlogPosting' | 'ProfilePage' | 'CollectionPage' | 'ImageObject';
   // Diagram-route fields consumed by the ImageObject JSON-LD branch: the absolute
   // image contentUrl and the alt text (rendered as the ImageObject.description).
   diagramSrc?: string;
@@ -96,7 +102,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   '/about': {
     title: 'About: Dan Mercede',
     description:
-      'Dan Mercede: former General Manager ($6M P&L), now systems builder architecting owned AI workflows, private control planes, and open-source tools.',
+      'Dan Mercede: former General Manager ($3M+ annual P&L), now systems builder architecting owned AI workflows, private control planes, and open-source tools.',
     schemaType: 'ProfilePage',
   },
   '/ecosystem': {
@@ -140,6 +146,18 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     description:
       'Architecture and systems diagrams for operator-led AI, workflow ownership, and the patterns that keep reliability intact under load.',
     schemaType: 'Article',
+  },
+  '/notes': {
+    title: 'Notes: Working Log & Signals | Dan Mercede',
+    description:
+      'Short working notes, experiment logs, and operational checks from running owned AI workflows.',
+    schemaType: 'CollectionPage',
+  },
+  '/speaking': {
+    title: 'Speaking & Technical Workshops | Dan Mercede',
+    description:
+      'Conference talks, workshops, and organizer press kit for Dan Mercede covering fail-closed AI engineering gates, behavioral regression testing, and MCP budgets.',
+    schemaType: 'ProfilePage',
   },
   '/connect': {
     title: 'Contact: Roles, Speaking, and Collaboration | Dan Mercede',
@@ -193,28 +211,9 @@ export function caseStudyPaths(): string[] {
   return CASE_STUDIES.filter((cs) => cs.slug).map((cs) => `/case-studies/${cs.slug}`);
 }
 
-// The OSS microsites served under /works/<slug>/ (the hub Vercel-rewrites those paths
-// to each microsite's own deployment). They are real, indexable pages on this origin , 
-// derived from WORKS cards whose link is a same-origin /works/ path, so the committed
-// sitemap must list them. They are deliberately NOT in ROUTE_META: injectRouteMeta must
-// not emit a physical build/works/<slug>/index.html, which Vercel filesystem precedence
-// would serve INSTEAD of the rewrite proxy (shadowing the cutover).
+// The 24 native project showcase pages served under /works/<slug>/.
 export function worksMicrositePaths(): string[] {
-  return WORKS.map((w) => w.link)
-    .filter((l): l is string => !!l)
-    .map((l) => {
-      try {
-        const url = new URL(l, SITE_ORIGIN);
-        if (url.origin !== SITE_ORIGIN || !url.pathname.startsWith('/works/')) {
-          return null;
-        }
-        const slug = url.pathname.slice('/works/'.length);
-        return slug ? url.pathname : null;
-      } catch {
-        return null;
-      }
-    })
-    .filter((p): p is string => p !== null);
+  return workShowcasePaths();
 }
 
 // Dynamic per-thought meta (round-2 R1/R2). The title FORMAT lives here only so
@@ -222,7 +221,7 @@ export function worksMicrositePaths(): string[] {
 // strings. JSON-LD is an Article authored/published by the canonical #person
 // (never a competing Person node, never FAQPage).
 export function thoughtMeta(slug: string | undefined): RouteMeta {
-  const thought = THOUGHTS.find((t) => t.slug === slug);
+  const thought = THOUGHTS_META.find((t) => t.slug === slug);
   if (!thought) {
     return { title: 'Thought Not Found | Dan Mercede' };
   }
@@ -252,19 +251,11 @@ export function thoughtMeta(slug: string | undefined): RouteMeta {
 // with no hand-maintained slug list. Closes the round-1 gap where the corpus
 // was outside both the route set AND the sitemap.
 export function thoughtPaths(): string[] {
-  return THOUGHTS.filter((t) => t.slug).map((t) => `/thoughts/${t.slug}`);
+  return THOUGHTS_META.filter((t) => t.slug).map((t) => `/thoughts/${t.slug}`);
 }
 
-// Per-thought <url> sitemap blocks, GENERATED at build time (injectRouteMeta
-// writes them into build/sitemap.xml). The committed public/sitemap.xml carries
-// only the static + case-study routes; the thought entries are derived from the
-// THOUGHTS corpus here so a substrate-sync that adds/removes a thought stays in
-// lockstep with ZERO hand-maintenance (substrate-sync only commits
-// constants.generated.ts, it must not need to also edit the sitemap). lastmod =
-// each essay's publish date, or a dated substantive hub context addition.
-// No build-time freshness bump; substrate publication dates remain untouched.
 export function renderThoughtSitemapEntries(): string {
-  const blocks = THOUGHTS.filter((t) => t.slug).map((t) =>
+  const blocks = THOUGHTS_META.filter((t) => t.slug).map((t) =>
     [
       '  <url>',
       `    <loc>${SITE_ORIGIN}/thoughts/${t.slug}</loc>`,
@@ -282,7 +273,10 @@ export function renderThoughtSitemapEntries(): string {
 }
 
 // Dynamic per-guide meta (mirrors thoughtMeta). JSON-LD is an Article authored/published by the canonical #person.
-export function guideMeta(slug: string | undefined, corpus: Guide[] = GUIDES): RouteMeta {
+export function guideMeta(
+  slug: string | undefined,
+  corpus: Pick<Guide, 'slug' | 'title' | 'date' | 'modified' | 'description' | 'image' | 'imageAlt'>[] = GUIDES_META,
+): RouteMeta {
   const guide = corpus.find((g) => g.slug === slug);
   if (!guide) {
     return { title: 'Guide Not Found | Dan Mercede' };
@@ -306,13 +300,15 @@ export function guideMeta(slug: string | undefined, corpus: Guide[] = GUIDES): R
 // guide is prerendered + sitemap-covered automatically with no hand-maintained
 // slug list (mirrors thoughtPaths).
 export function guidePaths(): string[] {
-  return GUIDES.filter((g) => g.slug).map((g) => `/guides/${g.slug}`);
+  return GUIDES_META.filter((g) => g.slug).map((g) => `/guides/${g.slug}`);
 }
 
 // Per-guide <url> sitemap blocks, generated at build time (mirrors
 // renderThoughtSitemapEntries). A real content change may advance lastmod;
 // merely rereading a guide (`reviewed`) or rebuilding the site cannot.
-export function renderGuideSitemapEntries(corpus: Guide[] = GUIDES): string {
+export function renderGuideSitemapEntries(
+  corpus: Pick<Guide, 'slug' | 'date' | 'modified'>[] = GUIDES_META,
+): string {
   const blocks = corpus.filter((g) => g.slug).map((g) =>
     [
       '  <url>',
@@ -332,7 +328,7 @@ export function renderGuideSitemapEntries(corpus: Guide[] = GUIDES): string {
 
 // Dynamic per-diagram meta (mirrors guideMeta). schemaType ImageObject. Corpus is
 // injectable for testing; the in-repo DIAGRAMS is empty until the substrate-sync regen.
-export function diagramMeta(slug: string | undefined, corpus: Diagram[] = DIAGRAMS): RouteMeta {
+export function diagramMeta(slug: string | undefined, corpus: Diagram[] = DIAGRAMS_META): RouteMeta {
   const diagram = corpus.find((d) => d.slug === slug);
   if (!diagram) {
     return { title: 'Diagram Not Found | Dan Mercede' };
@@ -348,7 +344,7 @@ export function diagramMeta(slug: string | undefined, corpus: Diagram[] = DIAGRA
 
 // All per-diagram route paths, derived from the DIAGRAMS corpus (mirrors
 // guidePaths/thoughtPaths). Corpus injectable for testing.
-export function diagramPaths(corpus: Diagram[] = DIAGRAMS): string[] {
+export function diagramPaths(corpus: Diagram[] = DIAGRAMS_META): string[] {
   return corpus.filter((d) => d.slug).map((d) => `/diagrams/${d.slug}`);
 }
 
@@ -357,7 +353,7 @@ export function diagramPaths(corpus: Diagram[] = DIAGRAMS): string[] {
 // (mirrors renderGuideSitemapEntries); lastmod = the diagram's own date. The
 // <urlset> must declare xmlns:image for these children to validate (injectRouteMeta
 // adds it to the committed sitemap).
-export function renderDiagramSitemapEntries(corpus: Diagram[] = DIAGRAMS): string {
+export function renderDiagramSitemapEntries(corpus: Diagram[] = DIAGRAMS_META): string {
   const blocks = corpus.filter((d) => d.slug).map((d) =>
     [
       '  <url>',
@@ -375,6 +371,45 @@ export function renderDiagramSitemapEntries(corpus: Diagram[] = DIAGRAMS): strin
   if (blocks.length === 0) return '';
   return (
     '  <!-- Diagram corpus (per-diagram routes + image-sitemap; generated at build from DIAGRAMS) -->\n' +
+    blocks.join('\n')
+  );
+}
+
+export function noteMeta(slug: string | undefined, corpus: readonly NoteSeo[] = NOTES_SEO): RouteMeta {
+  const note = corpus.find((n) => n.slug === slug);
+  if (!note) {
+    return { title: 'Note Not Found | Dan Mercede' };
+  }
+  const isoDay = note.date.slice(0, 10);
+  return {
+    title: `${note.title} | Dan Mercede`,
+    description: truncateForMeta(note.claim),
+    articleDescription: note.claim,
+    headline: note.title,
+    ogType: 'article',
+    datePublished: isoDay,
+    schemaType: 'BlogPosting',
+  };
+}
+
+export function notePaths(corpus: readonly NoteSeo[] = NOTES_SEO): string[] {
+  return corpus.filter((n) => n.slug).map((n) => `/notes/${n.slug}`);
+}
+
+export function renderNoteSitemapEntries(corpus: readonly NoteSeo[] = NOTES_SEO): string {
+  const blocks = corpus.filter((n) => n.slug).map((n) =>
+    [
+      '  <url>',
+      `    <loc>${SITE_ORIGIN}/notes/${n.slug}</loc>`,
+      `    <lastmod>${n.date.slice(0, 10)}</lastmod>`,
+      '    <changefreq>monthly</changefreq>',
+      '    <priority>0.6</priority>',
+      '  </url>',
+    ].join('\n'),
+  );
+  if (blocks.length === 0) return '';
+  return (
+    '  <!-- Notes corpus (absorbed working logs; generated at build from NOTES) -->\n' +
     blocks.join('\n')
   );
 }
@@ -580,7 +615,7 @@ function escapeJsonForHtml(json: string): string {
 // navigation) both resolve paths through the same families, so a page is
 // described the same way however the visitor arrived. A trailing slash is the
 // same route.
-export function routeMetaFor(pathname: string, diagrams: Diagram[] = DIAGRAMS): RouteMeta | null {
+export function routeMetaFor(pathname: string, diagrams: Diagram[] = DIAGRAMS_META): RouteMeta | null {
   const route = pathname.replace(/\/+$/, '') || '/';
   if (Object.prototype.hasOwnProperty.call(ROUTE_META, route)) return ROUTE_META[route];
   const slug = route.split('/').pop();
@@ -588,6 +623,10 @@ export function routeMetaFor(pathname: string, diagrams: Diagram[] = DIAGRAMS): 
   if (thoughtPaths().includes(route)) return thoughtMeta(slug);
   if (guidePaths().includes(route)) return guideMeta(slug);
   if (diagramPaths(diagrams).includes(route)) return diagramMeta(slug, diagrams);
+  if (notePaths().includes(route)) return noteMeta(slug);
+  if (route.startsWith('/works/') && worksMicrositePaths().includes(`${route}/`)) {
+    return workShowcaseMeta(slug);
+  }
   return null;
 }
 
@@ -601,17 +640,26 @@ export function renderRouteJsonLd(path: string, m: RouteMeta): string {
   return `  <script type="application/ld+json">\n${routeJsonLdText(path, m)}\n  </script>`;
 }
 
-type RouteGraphNode = Article | ProfilePage | CollectionPage | ImageObject | BreadcrumbList;
+type RouteGraphNode =
+  | Article
+  | BlogPosting
+  | ProfilePage
+  | CollectionPage
+  | ImageObject
+  | Event
+  | VideoObject
+  | BreadcrumbList;
 
 function routeJsonLdDoc(path: string, m: RouteMeta): Graph {
   const r = resolveMeta(m);
   const canonical = new URL(path, SITE_ORIGIN).toString();
   const graph: RouteGraphNode[] = [];
 
-  if (m.schemaType === 'Article') {
-    const node: Article = {
-      '@type': 'Article',
-      '@id': `${canonical}#article`,
+  if (m.schemaType === 'Article' || m.schemaType === 'BlogPosting') {
+    const schemaKind = m.schemaType;
+    const node: Article | BlogPosting = {
+      '@type': schemaKind,
+      '@id': `${canonical}#${schemaKind === 'BlogPosting' ? 'blogposting' : 'article'}`,
       // Clean content headline, not the brand-suffixed SEO title.
       headline: m.headline ?? r.title,
       // Structured data keeps the full description even when the meta tag is capped.
@@ -638,33 +686,37 @@ function routeJsonLdDoc(path: string, m: RouteMeta): Graph {
       isPartOf: { '@id': WEBSITE_ID },
     };
     graph.push(node);
+    if (path === '/speaking') {
+      for (const extra of SPEAKING_JSONLD['@graph']) {
+        if (extra['@type'] === 'VideoObject' || extra['@type'] === 'Event') {
+          graph.push(extra as unknown as RouteGraphNode);
+        }
+      }
+    }
   } else if (m.schemaType === 'CollectionPage') {
-    // /works: a portfolio CollectionPage whose mainEntity is the canonical
-    // #person and whose hasPart lists SoftwareSourceCode works. Every node
-    // backrefs #person by @id (creator), NO second Person is introduced, so
-    // the single-Person identity invariant (tests/identityCanonical.test.ts)
-    // holds. NB: extending RouteMeta.schemaType WITHOUT this branch would emit
-    // only a BreadcrumbList (silent no-op); both edits are required.
-    const parts: SoftwareSourceCode[] = WORKS.map((w) => ({
-      '@type': 'SoftwareSourceCode',
-      '@id': `${canonical}#${w.slug}`,
-      name: w.title,
-      description: w.description,
-      url: w.link || w.repo,
-      codeRepository: w.repo,
-      creator: { '@id': PERSON_ID },
-      ...(w.license ? { license: w.license } : {}),
-      ...(w.date ? { datePublished: w.date } : {}),
-    }));
+    const isWorks = path === '/works';
+    const parts: SoftwareSourceCode[] = isWorks
+      ? WORKS.map((w) => ({
+          '@type': 'SoftwareSourceCode',
+          '@id': `${canonical}#${w.slug}`,
+          name: w.title,
+          description: w.description,
+          url: w.link || w.repo,
+          codeRepository: w.repo,
+          creator: { '@id': PERSON_ID },
+          ...(w.license ? { license: w.license } : {}),
+          ...(w.date ? { datePublished: w.date } : {}),
+        }))
+      : [];
     const node: CollectionPage = {
       '@type': 'CollectionPage',
-      '@id': `${canonical}#works-collection`,
+      '@id': `${canonical}#${isWorks ? 'works-collection' : 'collection'}`,
       name: r.title,
       description: r.description,
       url: canonical,
       mainEntity: { '@id': PERSON_ID },
       isPartOf: { '@id': WEBSITE_ID },
-      hasPart: parts,
+      ...(parts.length > 0 ? { hasPart: parts } : {}),
     };
     graph.push(node);
   } else if (m.schemaType === 'ImageObject') {
@@ -695,7 +747,7 @@ function routeJsonLdDoc(path: string, m: RouteMeta): Graph {
 // Concise breadcrumb leaf: strip the trailing brand suffix (", Dan Mercede" /
 // " | Dan Mercede") so the crumb is the page label, not the full SEO <title>.
 function breadcrumbLabel(title: string): string {
-  return title.replace(/\s*[, |]\s*Dan Mercede\s*$/, '').trim();
+  return title.replace(/\s*(?:[,|:]\s*)Dan Mercede\s*$/, '').trim();
 }
 
 // BreadcrumbList from the homepage down to the current route. Single-segment
@@ -716,6 +768,12 @@ function renderBreadcrumb(path: string, leafName: string): BreadcrumbList {
   }
   if (path.startsWith('/diagrams/')) {
     items.push({ name: 'Diagrams', url: new URL('/diagrams', SITE_ORIGIN).toString() });
+  }
+  if (path.startsWith('/notes/')) {
+    items.push({ name: 'Notes', url: new URL('/notes', SITE_ORIGIN).toString() });
+  }
+  if (path.startsWith('/works/')) {
+    items.push({ name: 'Works', url: new URL('/works', SITE_ORIGIN).toString() });
   }
   if (path !== '/') {
     items.push({ name: leafName, url: new URL(path, SITE_ORIGIN).toString() });

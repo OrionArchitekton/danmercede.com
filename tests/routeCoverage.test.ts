@@ -42,7 +42,7 @@ test('every static ROUTE_META route has a matching App.tsx <Route> (no split-bra
 test('every prerendered dynamic :slug family has a matching App.tsx detail <Route>', () => {
   const routes = new Set(appRoutePaths());
   // Families that injectRouteMeta prerenders + sitemaps (caseStudy/thought/guide/diagram).
-  const families = ['/case-studies/:slug', '/thoughts/:slug', '/guides/:slug', '/diagrams/:slug'];
+  const families = ['/case-studies/:slug', '/thoughts/:slug', '/guides/:slug', '/diagrams/:slug', '/notes/:slug', '/works/:slug'];
   const missing = families.filter((f) => !routes.has(f));
   assert.deepEqual(
     missing,

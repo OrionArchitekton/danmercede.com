@@ -2259,3 +2259,22 @@ require('node:fs').writeFileSync(${JSON.stringify(unexpected)},'unexpected',{mod
         assert.equal((await readdir(f.dir)).includes('unexpected-thread-reader'),false,'capability path never selects default GraphQL reader');
     });
 });
+
+test('substrate-sync PRs updating constants.meta.generated.ts alongside constants.generated.ts pass unaffected check', async (t) => {
+    const f = await fixture(t), native = nativeFixture(), options = { requestPath: f.path, jobDir: f.dir, now: '2026-11-09T15:05:00Z' }, authorize = async (context: any) => ({ admitted: true, ...context, checked_at: options.now, expires_at: '2026-11-09T17:00:00Z', stopped: false, grant_ref: 'fixture:scoped-authorizer' });
+    const original = await planHubRelease(options, native), first = JSON.parse(await readFile(join(f.dir, original.artifacts[0].ref), 'utf8'));
+    await advanceHubRelease({ ...options, action: 'prepare-admission', planSha256: original.artifacts[0].sha256, maxActions: 5 }, { ...native, authorize, clock: () => Date.parse(options.now) });
+    native.mergeAdmission();
+    const pr = native.openContent(first.expected);
+    const commit = native.commits.get(pr.head.sha), leaves = [...native.trees.get(commit.tree.sha)!];
+    const metaSha = sha('export const THOUGHTS_META = [];').slice(0, 40);
+    leaves.push({ path: 'constants.meta.generated.ts', mode: '100644', type: 'blob', sha: metaSha });
+    const tree = sha(JSON.stringify(leaves)).slice(0, 40);
+    native.trees.set(tree, leaves);
+    commit.tree = { sha: tree };
+    options.now = '2026-11-16T16:25:00Z';
+    const result = await planHubRelease(options, native);
+    const stage = JSON.parse(await readFile(join(f.dir, result.artifacts[0].ref), 'utf8'));
+    assert.equal(stage.stage, 'content-pr-awaiting-merge');
+    assert.deepEqual(result.holds, ['HUMAN_REQUIRED']);
+});

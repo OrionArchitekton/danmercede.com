@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, X, ArrowRight, FileText, BookOpen, Wrench, Layers, Compass } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { WORKS, THOUGHTS, GUIDES, DIAGRAMS } from '../constants';
+import { WORKS } from '../constants';
+import { THOUGHTS_META, GUIDES_META, DIAGRAMS_META } from '../constants.meta.generated';
 
 interface PaletteItem {
   id: string;
@@ -50,7 +51,7 @@ export const CommandPalette: React.FC<{ isOpen: boolean; onClose: () => void }> 
       external: Boolean(w.link ? !w.link.includes('danmercede.com') : true),
       searchText: `${w.title} ${w.category} ${w.description}`.toLowerCase(),
     }));
-    const guideItems: PaletteItem[] = GUIDES.map((g) => ({
+    const guideItems: PaletteItem[] = GUIDES_META.map((g) => ({
       id: `guide-${g.slug}`,
       kind: 'Guide',
       title: g.title,
@@ -58,7 +59,7 @@ export const CommandPalette: React.FC<{ isOpen: boolean; onClose: () => void }> 
       href: `/guides/${g.slug}`,
       searchText: `${g.title} ${g.category} ${g.description} ${g.lead}`.toLowerCase(),
     }));
-    const essayItems: PaletteItem[] = THOUGHTS.map((t) => ({
+    const essayItems: PaletteItem[] = THOUGHTS_META.map((t) => ({
       id: `essay-${t.slug}`,
       kind: 'Essay',
       title: t.title,
@@ -66,7 +67,7 @@ export const CommandPalette: React.FC<{ isOpen: boolean; onClose: () => void }> 
       href: `/thoughts/${t.slug}`,
       searchText: `${t.title} ${t.category} ${t.preview}`.toLowerCase(),
     }));
-    const diagramItems: PaletteItem[] = DIAGRAMS.map((d) => ({
+    const diagramItems: PaletteItem[] = DIAGRAMS_META.map((d) => ({
       id: `diagram-${d.slug}`,
       kind: 'Diagram',
       title: d.title,

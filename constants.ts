@@ -1,12 +1,9 @@
 import { Venture, Belief, Resource, CaseStudy, Work, Guide, Diagram, EvidenceTier } from './types';
 import { THOUGHTS } from './constants.generated';
-// Namespace import so DIAGRAMS can default to [] when the (substrate-verified)
-// generated bundle does not yet export it, a NAMED import would hard-fail at
-// module load. DIAGRAMS enters the bundle via the substrate-sync regen after the
-// diagram canonicals add danmercede.com to surface_targets; until then the hub
-// builds cleanly with zero diagrams. (compiler-change / bundle-regen sequencing.)
-import * as generatedBundle from './constants.generated';
 import { GUIDES } from './constants.guides.generated';
+import { THOUGHTS_META, GUIDES_META, DIAGRAMS_META } from './constants.meta.generated';
+import { PUBLIC_MAILING_ADDRESS } from './analytics/newsletterConfig';
+export { PUBLIC_MAILING_ADDRESS };
 
 // Primary nav (2026-09-29 site audit): what a visitor came for, not the site's
 // internal categories. The logo is the home link. Secondary surfaces live in
@@ -31,7 +28,9 @@ export const IDENTITY_ROLE = "Operator and systems builder";
 export const IDENTITY_LINE = "Operator and systems builder. I turn AI experiments into workflows teams can actually run.";
 
 export const FOOTER_LINKS: { label: string; href: string }[] = [
+  { label: 'Speaking', href: '/speaking' },
   { label: 'Ecosystem', href: '/ecosystem' },
+  { label: 'Notes', href: '/notes' },
   { label: 'Diagrams', href: '/diagrams' },
   { label: 'RSS', href: '/feed.xml' },
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/danmercede/' },
@@ -142,44 +141,21 @@ export const VENTURES: Venture[] = [
     logo: "/01-OAC-stacked_primary_white-transparent_sm.png",
     slug: "orion-apex-capital",
     link: "https://www.orionapexcapital.com"
-  },
-  {
-    name: "ReplyBy",
-    role: "Governed Communication Automation (SMB)",
-    description: "ReplyBy is a production communication automation system that recovers missed calls through governed execution and structured workflows.",
-    ecosystemRole: "ReplyBy is a production communication automation system that recovers missed opportunities through structured, governed execution.",
-    systemRelationship: "ReplyBy operates as a production-grade application running under governed execution principles derived from Cosmocrat, validated through Orion Intelligence Agency.",
-    operatingConstraints: "SMB-focused. Narrow scope. Production only. No autonomous decisioning.",
-    status: "PRODUCTION · SMB",
-    logo: "/header-icon - replyby.png",
-    slug: "replyby",
-    link: "https://www.replychatai.com"
-  },
-  {
-    name: "Apex Trading Systems",
-    role: "Internal Governed Execution Proof",
-    description: "Apex Trading Systems is an internal, regime-aware trading execution system demonstrating governed AI decision enforcement under real market conditions.",
-    ecosystemRole: "Apex Trading Systems (ATS) is an internal, regime-aware trading execution system used to demonstrate disciplined, risk-first governed execution.",
-    systemRelationship: "ATS serves as internal validation of Cosmocrat’s governance model under continuous, adversarial conditions.",
-    operatingConstraints: "Internal use only. Not offered publicly. No external capital or client access.",
-    status: "INTERNAL · GOVERNED EXECUTION",
-    logo: "/ats-logo.png",
-    slug: "apex-trading",
-    link: "https://www.apexaitrading.com"
-  },
-  {
-    name: "Path of Life Hub",
-    role: "Consumer Signal Exploration",
-    description: "Path of Life Hub explores how governed decision surfacing can improve everyday life through a daily consumer signal platform.",
-    ecosystemRole: "Path of Life Hub is a consumer signal platform exploring how governed decision surfacing can improve everyday life.",
-    systemRelationship: "It functions as an exploratory edge of the ecosystem, testing how governance principles translate to individual-level decision contexts.",
-    operatingConstraints: "Consumer-facing. Experimental by design. Not enterprise infrastructure.",
-    status: "SIGNAL · CONSUMER",
-    logo: "/Path-of-Light-Transparant.png",
-    slug: "path-of-life",
-    link: "https://pathoflifehub.com"
   }
 ];
+
+import {
+  OIA_TRACK_B_LIVE,
+  AI_RELIABILITY_TARGET_URL,
+  AI_RELIABILITY_FALLBACK_URL,
+  resolveTrackBBridgeHref,
+} from './analytics/oiaBridgeConfig';
+export {
+  OIA_TRACK_B_LIVE,
+  AI_RELIABILITY_TARGET_URL,
+  AI_RELIABILITY_FALLBACK_URL,
+  resolveTrackBBridgeHref,
+};
 
 export const READINESS_SCAN = {
   cta: "Work with OIA on one workflow",
@@ -191,6 +167,17 @@ export const READINESS_SCAN = {
   ],
   href: "https://www.orionintelligenceagency.com/readiness-scan?utm_source=danmercede.com&utm_medium=hub_cta&utm_campaign=readiness_scan",
 };
+
+// Track B /ai-reliability and /partners return 404 on live oia-web as of 2026-12-01;
+// gate direct Track B links behind VITE_OIA_TRACK_B_LIVE=true and route visitors to the live
+// Readiness Scan endpoint (HTTP 200) with preserved Track B attribution UTMs until deployed.
+export const AI_RELIABILITY_BRIDGE = {
+  cta: "AI reliability sprints via OIA",
+  targetHref: AI_RELIABILITY_TARGET_URL,
+  fallbackHref: AI_RELIABILITY_FALLBACK_URL,
+  live: OIA_TRACK_B_LIVE,
+  href: resolveTrackBBridgeHref(),
+} as const;
 
 // Hub-side /thoughts lane grouping (the authority-router 'operating journal' view).
 // Lanes are a HAND-AUTHORED curation, ORTHOGONAL to the substrate-derived `category`
@@ -239,8 +226,8 @@ export const THOUGHT_LANES: readonly ThoughtLane[] = [
     name: 'Public Signals',
     blurb: 'Shorter working notes and market observations, posted as they happen.',
     slugs: [],
-    emptyNote: 'Raw signals live on danmercede.online.',
-    externalHref: 'https://danmercede.online',
+    emptyNote: 'Short working notes live in the /notes archive.',
+    externalHref: '/notes',
   },
   {
     name: 'Archive',
@@ -309,7 +296,7 @@ export const ABOUT_BIO = {
     {
       heading: "Operating background",
       paragraphs: [
-        "From 2021 to 2025 I was General Manager at 24 Hour Fitness in Escondido, California, with full P&L ownership of a business doing more than $3M a year and a team of about 20. I built the KPI dashboards and CRM automation the club ran on, and it finished above target four years in a row. I received Sales and GM of the Year awards in 2022, 2023, and 2024.",
+        "From 2021 to 2025 I was General Manager at 24 Hour Fitness in Escondido, California, with full $3M+ annual P&L ownership and a team of about 20. I built the KPI dashboards and CRM automation the club ran on, and it finished above target four years in a row. I received Sales and GM of the Year awards in 2022, 2023, and 2024.",
         "Before that I spent fifteen years in sales and financial operations: representing Apple as a field sales rep with Mosaic Sales Solutions, quota-carrying field sales at Diageo, and financial reporting and analysis at Nestl\u00e9 USA. I hold a B.A. in Economics from Queen's University.",
       ],
     },
@@ -374,8 +361,8 @@ export const CONTACT_INTENTS: {
   {
     id: "implementation",
     label: "AI implementation for your business",
-    detail: "Scoped workflow projects run through Orion Intelligence Agency.",
-    href: "https://www.orionintelligenceagency.com",
+    detail: "Scoped AI reliability gates, offline evals, and workflow sprints run through Orion Intelligence Agency.",
+    href: AI_RELIABILITY_BRIDGE.href,
   },
 ];
 
@@ -392,30 +379,12 @@ export const FOOTER_DATA = {
 export type ImageMeta = { alt: string; description?: string };
 
 export const IMAGE_METADATA = {
-  // Executive / Authority Set
-  "dan-mercede-executive-authority.png": {
+  // Primary Spoken / Editorial / Studio Portraits
+  "dan-mercede-executive-relaxed.webp": {
     alt: `Dan Mercede. ${IDENTITY_LINE}`,
     description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
   },
-  "dan-mercede-executive-outdoor.png": {
-    alt: `Dan Mercede. ${IDENTITY_LINE}`,
-    description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
-  },
-  "dan-mercede-executive-relaxed.png": {
-    alt: `Dan Mercede. ${IDENTITY_LINE}`,
-    description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
-  },
-
-  // Founder / Working Headshots
   "dan-mercede-founder-headshot.png": {
-    alt: `Dan Mercede. ${IDENTITY_LINE}`,
-    description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
-  },
-  "dan-mercede-founder-headshot-sm.png": {
-    alt: `Dan Mercede. ${IDENTITY_LINE}`,
-    description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
-  },
-  "dan-mercede-founder-headshot-sm.webp": {
     alt: `Dan Mercede. ${IDENTITY_LINE}`,
     description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
   },
@@ -423,25 +392,7 @@ export const IMAGE_METADATA = {
     alt: `Dan Mercede. ${IDENTITY_LINE}`,
     description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
   },
-  "dan-mercede-founder-headshot-xs.png": {
-    alt: `Dan Mercede. ${IDENTITY_LINE}`,
-    description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
-  },
-
-  // Founder / Social & Working Context
-  "dan-mercede-founder-social-landscape.png": {
-    alt: `Dan Mercede. ${IDENTITY_LINE}`,
-    description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
-  },
-  "dan-mercede-founder-social-portrait.png": {
-    alt: `Dan Mercede. ${IDENTITY_LINE}`,
-    description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
-  },
-  "dan-mercede-founder-working-landscape.png": {
-    alt: `Dan Mercede. ${IDENTITY_LINE}`,
-    description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
-  },
-  "dan-mercede-founder-working-portrait.png": {
+  "dan-mercede-founder-working-landscape.webp": {
     alt: `Dan Mercede. ${IDENTITY_LINE}`,
     description: `Portrait of Dan Mercede. ${IDENTITY_LINE}`,
   },
@@ -497,7 +448,7 @@ export const RESOURCES: Resource[] = [
     enforcementPoint: "Physical isolation at execution substrate, capability removal over restriction",
     artifactType: "one-sheet",
     fileType: "pdf",
-    fileSize: "4 KB",
+    fileSize: "103 KB",
   },
 ];
 
@@ -660,16 +611,6 @@ export const WORKS: Work[] = [
     slug: 'reprise',
   },
   {
-    title: 'Rekindle',
-    description:
-      "Paste a dormant GitHub repo and get three things: an honest diagnosis of why the flame died, read from commit cadence and the gap between README ambition and reality; a three-step plan whose first step fits in fifteen minutes tonight; and a roughly ninety-word cornerman speech about your project by name, spoken out loud. Model output runs at temperature 0 and is parsed defensively and clamped server-side.",
-    category: 'Agent Project',
-    repo: 'https://github.com/OrionArchitekton/rekindle',
-    link: 'https://www.danmercede.com/works/rekindle/',
-    date: '2026-07-10',
-    slug: 'rekindle',
-  },
-  {
     title: 'agent-demo-video',
     description:
       'A headless pipeline that turns a Markdown DEMO_SCRIPT and a running web app into a finished, narrated, captioned MP4, and a Claude Code plugin that drives it. Audio-first: narration is generated first and paces both the screen recording and the captions, so audio, video, and captions stay in sync. Narrate with ElevenLabs or your own text-to-speech, check every render, and iterate keyless with FAKE_TTS.',
@@ -799,7 +740,7 @@ export const WORKS: Work[] = [
   {
     title: 'Engram',
     description:
-      'A memory engine for AI agents: typed memories with LLM-scored importance, recall greedily packed under a hard token budget, Ebbinghaus-style forgetting that retires stale memories without deleting them, and contradiction adjudication that supersedes old facts with an audit pointer. Pure TypeScript engine with 67 unit tests, an MCP server so any agent can adopt it as a memory backend, deployed on Alibaba Cloud Function Compute with Qwen Cloud models end to end. Built for the Qwen Cloud Global AI Hackathon (Track 1: MemoryAgent).',
+      'A memory engine for AI agents: typed memories with LLM-scored importance, recall greedily packed under a hard token budget, Ebbinghaus-style forgetting that retires stale memories without deleting them, and contradiction adjudication that supersedes old facts with an audit pointer. MIT-licensed TypeScript engine (67 unit tests) and an MCP server any agent can adopt locally as a memory backend; originally built and deployed on Alibaba Cloud Function Compute with Qwen Cloud models for the Qwen Cloud Global AI Hackathon (Track 1: MemoryAgent).',
     category: 'Agent Project',
     repo: 'https://github.com/OrionArchitekton/engram',
     link: 'https://www.danmercede.com/works/engram/',
@@ -807,18 +748,6 @@ export const WORKS: Work[] = [
     license: 'MIT',
     date: '2026-07-10',
     slug: 'engram',
-  },
-  {
-    title: 'Whisperways',
-    description:
-      "Noise-aware flight corridor planning for advanced air mobility: pick two Los Angeles vertiports and it returns the direct route and the quiet route, showing how many people can hear an eVTOL overhead under each, then has Claude draft the community impact brief a vertiport operator could hand a neighborhood council, grounded only in the engine's numbers. Real US Census population, published eVTOL flyover acoustics, and a population-noise Dijkstra router, with the first-order acoustic model honestly labeled a planning heuristic, not certification. Built for the HTCJ Aviation Futures Innovation Challenge.",
-    category: 'Agent Project',
-    repo: 'https://github.com/OrionArchitekton/whisperways',
-    link: 'https://www.danmercede.com/works/whisperways/',
-    video: 'https://youtu.be/pAYEz0GL6KQ',
-    license: 'MIT',
-    date: '2026-07-17',
-    slug: 'whisperways',
   },
   {
     title: 'Notary',
@@ -902,8 +831,6 @@ export const WORKS_PRIORITY: readonly string[] = [
   'reprise',
   'standing-questions',
   'plainspeak',
-  'rekindle',
-  'whisperways',
 ];
 
 // The /works sections, in page order. Every WORKS category must be one of these
@@ -932,9 +859,7 @@ export function worksByPriority(
 
 export { THOUGHTS };
 export { GUIDES };
-// Defensive: resolves to the generated DIAGRAMS array once present, else [].
-export const DIAGRAMS: Diagram[] =
-  (generatedBundle as { DIAGRAMS?: Diagram[] }).DIAGRAMS ?? [];
+export const DIAGRAMS: Diagram[] = DIAGRAMS_META;
 
 // --- /works dev-hub data (PR2) ---------------------------------------------
 // /thoughts "Start here" (2026-09-29 site audit): a short curated entry into the
@@ -986,7 +911,7 @@ export const FEATURED_ESSAY_SLUGS: readonly string[] = [
 export function featuredEssays(
   slugs: readonly string[] = FEATURED_ESSAY_SLUGS,
 ): { slug: string; title: string }[] {
-  const bySlug = new Map(THOUGHTS.map((t) => [t.slug, t]));
+  const bySlug = new Map(THOUGHTS_META.map((t) => [t.slug, t]));
   return slugs.map((slug) => {
     const t = bySlug.get(slug);
     if (!t) {
@@ -1057,7 +982,7 @@ export const GUIDE_LENSES = [
 
 export type GuideLensId = (typeof GUIDE_LENSES)[number]['id'];
 
-export const guideMatchesLens = (guide: Guide, lensId: GuideLensId): boolean => {
+export const guideMatchesLens = (guide: { slug: string }, lensId: GuideLensId): boolean => {
   const lens = GUIDE_LENSES.find((candidate) => candidate.id === lensId);
   if (!lens || lens.id === 'all') return true;
   return lens.slugs.includes(guide.slug);
@@ -1075,7 +1000,7 @@ export const WORKS_HUB = {
   pilot: 'Running agents in production? I do a five-day readout on your own logs: cost per verified success, and what a quality floor would have caught.',
   contactHref: '/connect',
   githubUrl: 'https://github.com/OrionArchitekton',
-  signalUrl: 'https://danmercede.online',
+  signalUrl: 'https://www.danmercede.com/notes',
 } as const;
 
 // Evidence surface for /proof. EVERY claim here was independently re-verified by
@@ -1151,7 +1076,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'schemafit publishes 5 released versions on PyPI, 0.1.0 through 0.5.0, MIT licensed.',
+          'schemafit publishes 6 released versions on PyPI, 0.1.0 through 0.5.1, MIT licensed, read 2026-12-01.',
         verify:
           'curl -s https://pypi.org/pypi/schemafit/json | python3 -c "import json,sys;d=json.load(sys.stdin);print(sorted(d[\'releases\']), d[\'info\'][\'license\'])"',
         verifyKind: 'command',
@@ -1207,7 +1132,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'The orion-skills library publicly catalogs 27 agent skills as individually readable SKILL.md files, read 2026-09-29.',
+          'The orion-skills library publicly catalogs 32 agent skills as individually readable SKILL.md files, read 2026-12-01.',
         verify:
           'curl -s "https://api.github.com/repos/OrionArchitekton/orion-skills/git/trees/main?recursive=1" | grep -oE \'"skills/[^"]*/SKILL.md"\' | wc -l',
         verifyKind: 'command',
@@ -1250,22 +1175,11 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
         // The command reproduces every number in the claim: the count, both
         // dates, and how many articles declare a hub canonical.
         claim:
-          '53 articles are published on dev.to under the danmercede account, dated 2026-06-20 through 2026-08-03, and 50 of the 53 declare a rel=canonical URL pointing back to danmercede.com or danmercede.online, read 2026-09-29.',
+          '60 articles are published on dev.to under the danmercede account, dated 2026-06-20 through 2026-10-23, and 56 of the 60 declare a rel=canonical URL pointing back to danmercede.com or danmercede.online, read 2026-12-01.',
         verify:
           'curl -s "https://dev.to/api/articles?username=danmercede&per_page=200" | python3 -c "import json,sys;a=json.load(sys.stdin);print(len(a),min(x[\'published_at\'][:10] for x in a),max(x[\'published_at\'][:10] for x in a),sum(1 for x in a if str(x.get(\'canonical_url\')).startswith((\'https://www.danmercede.com/\',\'https://www.danmercede.online/\'))))"',
         verifyKind: 'command',
         sources: ['https://dev.to/danmercede'],
-      },
-      {
-        kind: 'check',
-        // The homepage does not display a post count, so the check queries
-        // Hashnode's public GraphQL API, which needs no token for reads.
-        claim:
-          'The Hashnode publication danmercede.hashnode.dev carries 36 published posts, and all 36 declare a canonical URL pointing back to danmercede.com or danmercede.online, read 2026-09-29.',
-        verify:
-          'curl -s -X POST https://gql-beta.hashnode.com -H \'Content-Type: application/json\' -d \'{"query":"query{publication(host:\\"danmercede.hashnode.dev\\"){posts(first:50){totalDocuments edges{node{canonicalUrl}}}}}"}\' | python3 -c "import json,sys;p=json.load(sys.stdin)[\'data\'][\'publication\'][\'posts\'];print(p[\'totalDocuments\'],sum(1 for e in p[\'edges\'] if str(e[\'node\'][\'canonicalUrl\']).startswith((\'https://www.danmercede.com/\',\'https://www.danmercede.online/\'))))"',
-        verifyKind: 'command',
-        sources: ['https://danmercede.hashnode.dev/'],
       },
       {
         kind: 'check',
@@ -1280,27 +1194,27 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
         // Unknown /works paths also return 200 with the hub shell, so liveness
         // is established by each page's own title, never by status code.
         claim:
-          'Each of the 19 product pages under danmercede.com/works serves live with its own product title, asserted against an expected-title map rather than a status code.',
+          'All 24 active project showcase modules under /works/<slug>/ compile cleanly with unique canonicals, non-client provenance labels, and zero retired off-thesis prototypes (rekindle, whisperways).',
         verify:
-          "set -euo pipefail; while IFS='|' read -r s want; do got=$(curl -sL --fail --show-error https://www.danmercede.com/works/$s/ | grep -o 'title>[^<]*' | head -1); case \"$got\" in *\"$want\"*) echo \"OK $s\";; *) echo \"FAIL $s: $got\"; exit 1;; esac; done <<'EOF'\nagent-demo-video|automated, narrated, captioned demo videos\nalgorithm-reviews|a review whose reviewing is reviewable\ncodex-rule-ledger|evidence-bound audits for Codex runs\nengram|a memory engine for AI agents\nfailclosed|Fail-closed merge admission control\nfork-around-find-out|speculative execution for agent safety\ninvisible-hand|an agent economy where on-chain settlement\nlocalfiscal|Local-first private receipt\nmcp-context-budget|enforce MCP tool-surface budgets\nnotary|the context lie detector\norion-skills|skills for Claude Code\nplainspeak|AI that reads the fine print\nproctor|behavioral regression testing for AI agents\nquorum|the decision memory for your Slack workspace\nrekindle|your abandoned side project misses you\nreprise|check what you already generated\nschemafit|Lint LLM structured-output\nstanding-questions|ask a live stream once\nwhisperways|noise-aware eVTOL flight corridors\nEOF",
+          "node --import tsx --input-type=module -e \"import { WORKS_SHOWCASE_SUMMARIES, WORK_SHOWCASE_LOADERS, findRetiredWorkRedirect } from './worksShowcaseIndex.ts'; const mods = await Promise.all(Object.values(WORK_SHOWCASE_LOADERS).map((fn) => fn())); const cans = new Set(mods.map((m) => m.default.canonical)); if (mods.length !== 24 || cans.size !== 24 || mods.some((m) => m.default.classification === 'client') || WORKS_SHOWCASE_SUMMARIES.some((s) => s.slug === 'rekindle' || s.slug === 'whisperways') || !findRetiredWorkRedirect('rekindle') || !findRetiredWorkRedirect('whisperways')) process.exit(1); console.log('OK', mods.length, 'canonicals', cans.size);\"",
         verifyKind: 'command',
         sources: ['https://www.danmercede.com/works'],
       },
       {
         kind: 'check',
         claim:
-          'danmercede.online, the public raw working log, lists 149 dated entries in its sitemap, read 2026-09-29.',
+          'The consolidated /notes archive holds 145 dated working notes compiled from local markdown sources into constants.notes.generated.ts.',
         verify:
-          "curl -sL https://www.danmercede.online/sitemap.xml | grep -cE '/[0-9]{4}-[0-9]{2}-[0-9]{2}-'",
+          "ls -1 content/notes/*.md | wc -l",
         verifyKind: 'command',
-        sources: ['https://www.danmercede.online/sitemap.xml'],
+        sources: ['https://www.danmercede.com/notes'],
       },
       {
         kind: 'check',
         claim:
-          'Six of the shipped tools serve live public demos, read 2026-07-27: Reprise, Fork Around & Find Out, Standing Questions, Quorum, Notary, and Engram.',
+          'Five of the shipped tools serve live public demos, verified 2026-12-01 by HTTP 200 HTML <title> check: Reprise, Fork Around & Find Out, Standing Questions, Quorum, and Notary.',
         verify:
-          "set -euo pipefail; while IFS='|' read -r u want; do got=$(curl -sL --fail --show-error https://$u | grep -o 'title>[^<]*' | head -1); case \"$got\" in *\"$want\"*) echo \"OK $u\";; *) echo \"FAIL $u: $got\"; exit 1;; esac; done <<'EOF'\nreprise-murex.vercel.app|Reprise\nfork-around-find-out.vercel.app|speculative execution for agent safety\nstanding-questions.vercel.app|Standing Questions\nquorum-slack-agent.vercel.app|Quorum\nnotary-replay.vercel.app|Notary\nengram.orionbot.online|a memory engine for AI agents\nEOF",
+          "set -euo pipefail; while IFS='|' read -r u want; do got=$(curl -sL --fail --show-error https://$u | grep -o 'title>[^<]*' | head -1); case \"$got\" in *\"$want\"*) echo \"OK $u\";; *) echo \"FAIL $u: $got\"; exit 1;; esac; done <<'EOF'\nreprise-murex.vercel.app|Reprise\nfork-around-find-out.vercel.app|speculative execution for agent safety\nstanding-questions.vercel.app|Standing Questions\nquorum-slack-agent.vercel.app|Quorum\nnotary-replay.vercel.app|Notary\nEOF",
         verifyKind: 'command',
         sources: [
           'https://reprise-murex.vercel.app',
@@ -1308,7 +1222,6 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
           'https://standing-questions.vercel.app',
           'https://quorum-slack-agent.vercel.app',
           'https://notary-replay.vercel.app',
-          'https://engram.orionbot.online',
         ],
       },
       {
@@ -1398,7 +1311,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'limitation',
         claim:
-          'No third-party editorial placement exists to date. Every article above is self-published or syndicated under my own canonical URLs. Conference speaking to date consists of the November 2026 NODES panel, with the OpsWorld 2027 workshop scheduled for February 2027.',
+          'No third-party editorial placement exists to date. Every article above is self-published or syndicated under my own canonical URLs. Conference speaking to date consists of the delivered November 12, 2026 NODES 2026 talk by Neo4j, with the OpsWorld 2027 hands-on workshop accepted for February 9, 2027.',
       },
     ],
   },
@@ -1415,11 +1328,11 @@ export const PRIVACY_SECTIONS: { heading: string; body: string }[] = [
   },
   {
     heading: '2. Data Collection',
-    body: 'This site has no accounts or forms. If you contact us directly (for example by email), we receive what you choose to send. The site also measures how it is used, as described below.',
+    body: 'This site has no user accounts. Optional email newsletter subscriptions (when the hosted Buttondown embed is enabled) post directly to Buttondown rather than storing subscriber data on this site. If you contact us directly (for example by email), we receive what you choose to send. The site also measures how it is used, as described below.',
   },
   {
     heading: '3. Analytics and Cookies',
-    body: 'This site uses Google Analytics 4 to count page views and these interactions: clicking the email link, clicking the LinkedIn link, running the gate simulator, and following links from a guide to another guide, a project, an example, the simulator, the newsletter, or Contact. Guide link events record the guide identifier and destination category and path, without destination query strings or fragments. They measure clicks, not completed subscriptions or inquiries. If a page fails to start cleanly in your browser, it also sends a technical error report that carries only the page address. Google Analytics sets first-party cookies to tell visits apart. IP anonymization is on, and advertising storage, ad personalization, and ad user data are turned off. Page views record the page address and campaign tags only; any other part of the query string of a link is removed before it is sent. We do not use advertising cookies and do not sell or share analytics data for advertising.',
+    body: 'This site uses Google Analytics 4 to count page views and these interactions: clicking the email link, clicking the LinkedIn link, clicking Contact triage, Speaking inquiry links, or Orion Intelligence Agency Readiness Scan links, running the gate simulator, and following links from a guide to another guide, a project, an example, the simulator, the newsletter, or Contact. Guide and interaction click events record only non-personal routing context (such as guide identifier, destination category, path, or intent identifier) without destination query strings, fragments, or personal contact details. They measure clicks, not completed subscriptions or inquiries. If a page fails to start cleanly in your browser, it also sends a technical error report that carries only the page address. Google Analytics sets first-party cookies to tell visits apart. IP anonymization is on, and advertising storage, ad personalization, and ad user data are turned off. Page views record the page address and campaign tags only; any other part of the query string of a link is removed before it is sent. We do not use advertising cookies and do not sell or share analytics data for advertising.',
   },
   {
     heading: '4. Your Choices',
@@ -1428,5 +1341,9 @@ export const PRIVACY_SECTIONS: { heading: string; body: string }[] = [
   {
     heading: '5. Embedded Videos',
     body: "Some guide pages include a YouTube video. Until you press play, the page loads only a preview image from YouTube's image server (i.ytimg.com); like any image request, that shares your IP address and browser details with Google, but not the page address. Pressing play loads YouTube's player from youtube-nocookie.com, YouTube's privacy-enhanced mode. From then on, YouTube's privacy policy applies, and YouTube may store cookies or similar data in your browser. Pages without a video make no request to YouTube.",
+  },
+  {
+    heading: '6. Email Newsletter and Mailing Address',
+    body: `Email field-notes dispatches use Buttondown as a hosted newsletter service when enabled (this site runs no custom subscriber database). Buttondown handles opt-in confirmation when active and includes a one-click unsubscribe link in every dispatch; contact contact@danmercede.com to request subscriber data export or deletion. Subscriber addresses are never sold or shared for advertising. Public correspondence and CAN-SPAM mailing address: ${PUBLIC_MAILING_ADDRESS}.`,
   },
 ];

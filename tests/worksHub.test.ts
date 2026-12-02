@@ -44,7 +44,7 @@ test('WORKS_HUB carries the single CTA copy + contact/outbound rail', () => {
   assert.match(WORKS_HUB.availability, /Available for/);
   assert.equal(WORKS_HUB.contactHref, '/connect');
   assert.equal(WORKS_HUB.githubUrl, 'https://github.com/OrionArchitekton');
-  assert.equal(WORKS_HUB.signalUrl, 'https://danmercede.online');
+  assert.equal(WORKS_HUB.signalUrl, 'https://www.danmercede.com/notes');
 });
 
 // The pilot qualifier sits BESIDE the roles line, it does not replace it. The roles

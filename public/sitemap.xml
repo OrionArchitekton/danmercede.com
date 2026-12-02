@@ -78,6 +78,18 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://www.danmercede.com/notes</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.danmercede.com/speaking</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://www.danmercede.com/connect</loc>
     <lastmod>2026-11-17</lastmod>
     <changefreq>monthly</changefreq>
@@ -155,12 +167,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.danmercede.com/works/whisperways/</loc>
-    <lastmod>2026-07-24</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.danmercede.com/works/invisible-hand/</loc>
     <lastmod>2026-07-24</lastmod>
     <changefreq>monthly</changefreq>
@@ -211,12 +217,6 @@
   <url>
     <loc>https://www.danmercede.com/works/reprise/</loc>
     <lastmod>2026-07-26</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://www.danmercede.com/works/rekindle/</loc>
-    <lastmod>2026-07-10</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

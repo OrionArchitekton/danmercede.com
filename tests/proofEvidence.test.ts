@@ -28,11 +28,10 @@ const commandClaims = checks.filter((c) => c.verifyKind === 'command');
 // A verify a reader cannot literally run. `<repo>` / `<id>` style templates are
 // the specific shape that slipped through the first version of this test.
 const PLACEHOLDER = /<[a-z][a-z0-9_-]*>/i;
-// Re-pinned 2026-09-29 after re-running all 21 command checks against their
-// refreshed claims (counts read 2026-09-29). The digest makes any claim, command,
-// or source change fail until a person re-runs the checks; it does not run them.
+// Re-pinned 2026-12-01 after replacing the weak grep check on /works/<slug>/
+// with a deterministic tsx module check and clarifying the 5 live demo HTML <title> verification.
 const EXPECTED_COMMAND_CONTRACT_DIGEST =
-  '9e17f89d10120c84a2e42a5deddb98c229d1521765cd7e1b49192b0edc1c491e';
+  '15184594d6a2c40eff8a24e5f96516cfb6637ed96df9a19d09717ff397cf0e42';
 const commandContractDigest = (claims: typeof commandClaims): string => {
   const contract = claims
     .map((c) => ({

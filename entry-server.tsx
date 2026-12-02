@@ -10,13 +10,34 @@ import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom';
 import App from './App';
+import { CorpusProvider } from './corpusContext';
+import { WorkShowcaseProvider } from './components/WorkShowcaseContext';
+import { getWorkShowcaseSsr } from './worksShowcaseSsr';
+import { matchWorkShowcaseSlug } from './clientPreload';
+import { THOUGHTS } from './constants.generated';
+import { GUIDES } from './constants.guides.generated';
+import { NOTES_META } from './constants.notes.index';
+import { NOTES } from './constants.notes.generated';
+
+const SSR_CORPUS = {
+  thoughts: THOUGHTS,
+  guides: GUIDES,
+  notesMeta: NOTES_META,
+  notes: NOTES,
+};
 
 export function render(url: string): string {
+  const slug = matchWorkShowcaseSlug(url.split('?')[0]);
+  const initialShowcase = slug ? (getWorkShowcaseSsr(slug) ?? null) : null;
   return renderToString(
     <React.StrictMode>
-      <StaticRouter location={url}>
-        <App />
-      </StaticRouter>
+      <CorpusProvider initial={SSR_CORPUS}>
+        <WorkShowcaseProvider initialShowcase={initialShowcase}>
+          <StaticRouter location={url}>
+            <App />
+          </StaticRouter>
+        </WorkShowcaseProvider>
+      </CorpusProvider>
     </React.StrictMode>,
   );
 }

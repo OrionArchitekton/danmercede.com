@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Routes, Route, Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { motion } from 'motion/react';
+import { Routes, Route, Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { normalizePath } from './hydration';
 import { syncRouteJsonLd } from './routeJsonLd';
 import { Menu, X, ExternalLink, Linkedin, Mail, Shield, CheckCircle2, ChevronDown, ChevronUp, ChevronRight, Download, Layers, ArrowRight, AlertTriangle, Search, Copy, Check, Terminal, BookOpen, Calendar, Maximize2, Clock } from 'lucide-react';
@@ -17,16 +16,21 @@ import GateSimulator from './components/GateSimulator';
 import MeridianStage from './components/monograph/MeridianStage';
 import MeridianArtifactStage from './components/monograph/MeridianArtifactStage';
 import { EngineeringFigure, summarizeEvidenceTiers } from './components/EngineeringFigure';
-import CommandPalette from './components/CommandPalette';
 import EcosystemMap from './components/EcosystemMap';
 import { DiagramPreview } from './components/DiagramPreview';
 import { SpeakingResources } from './components/SpeakingResources';
+import SpeakingView from './components/SpeakingView';
+import WorkShowcasePage from './components/WorkShowcasePage';
+import { findRetiredWorkRedirect, findWorkShowcaseSummary, workShowcaseMeta } from './worksShowcaseIndex';
+import { NotesPage, NoteDetailView } from './components/NotesViews';
+import { useCorpus } from './corpusContext';
 import { estimateReadingMinutes, ReadingProgressBar, ShareStrip, RelatedContentShelf } from './components/ArticleEngagement';
 import { trackEvent } from './analytics/gaConfig';
-import { NAV_ITEMS, IDENTITY_LINE, UPCOMING_SPEAKING, BELIEFS, VENTURES, PRIMARY_VENTURES, READINESS_SCAN, THOUGHT_LANES, FOOTER_DATA, getImageMeta, RESOURCES, CASE_STUDIES, THOUGHTS, WORKS, worksByPriority, GUIDES, DIAGRAMS, featuredEssays, WORKS_HUB, WORKS_START_HERE, GUIDE_LENSES, guideMatchesLens, GuideLensId, PROOF_EVIDENCE, PRIVACY_SECTIONS, REFERENCE_ARCHITECTURE_NOTICE, ABOUT_BIO, CONTACT_INTENTS, CONTACT_EMAIL, SELECTED_WORK, PROCTOR_FINALIST, FOOTER_LINKS, START_HERE, proofGroupFor, contactHref, NEWSLETTER } from './constants';
+import { NAV_ITEMS, IDENTITY_LINE, UPCOMING_SPEAKING, BELIEFS, VENTURES, PRIMARY_VENTURES, READINESS_SCAN, AI_RELIABILITY_BRIDGE, THOUGHT_LANES, FOOTER_DATA, getImageMeta, RESOURCES, CASE_STUDIES, WORKS, worksByPriority, featuredEssays, WORKS_HUB, WORKS_START_HERE, GUIDE_LENSES, guideMatchesLens, GuideLensId, PROOF_EVIDENCE, PRIVACY_SECTIONS, PUBLIC_MAILING_ADDRESS, REFERENCE_ARCHITECTURE_NOTICE, ABOUT_BIO, CONTACT_INTENTS, CONTACT_EMAIL, SELECTED_WORK, PROCTOR_FINALIST, FOOTER_LINKS, START_HERE, proofGroupFor, contactHref, NEWSLETTER } from './constants';
+import { THOUGHTS_META as THOUGHTS, GUIDES_META as GUIDES, DIAGRAMS_META as DIAGRAMS, NOTES_SEO } from './constants.meta.generated';
 import { selectThoughts, selectLatestThoughts, isLaneGroupedThoughtsView } from './thoughtsIndex';
 
-import { Venture, Resource, CaseStudy, Thought, Work, Guide, Diagram } from './types';
+import { Venture, Resource, CaseStudy, ThoughtMeta as Thought, Work, GuideMeta as Guide, Diagram } from './types';
 import { WorkCard, linkTargetProps } from './components/WorkCard';
 import {
   ROUTE_META,
@@ -34,6 +38,7 @@ import {
   thoughtMeta,
   guideMeta,
   diagramMeta,
+  noteMeta,
   typeScopedMetaTags,
   resolveMeta,
   routeMetaFor,
@@ -44,6 +49,8 @@ import {
   DEFAULT_META_DESCRIPTION,
   DEFAULT_TITLE,
 } from './seoMeta';
+
+const CommandPalette = React.lazy(() => import('./components/CommandPalette'));
 
 // --- Shared Components ---
 
@@ -292,7 +299,7 @@ const HomePage = () => {
             {IDENTITY_LINE}
           </p>
           <p id="operator-thesis" className="mt-4 max-w-[56ch] scroll-mt-24 text-base leading-relaxed text-slate-300">
-            I ran a club with a <Link to="/about" className="underline decoration-copper-500/60 underline-offset-4 text-white hover:text-copper-300">$6M P&amp;L</Link>. Today I build deterministic gates and behavioral checks that tell a team when an AI workflow needs a human decision.
+            I ran a club with a <Link to="/about" className="underline decoration-copper-500/60 underline-offset-4 text-white hover:text-copper-300">$3M+ P&amp;L</Link>. Today I build deterministic gates and behavioral checks that tell a team when an AI workflow needs a human decision.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-4">
@@ -314,7 +321,7 @@ const HomePage = () => {
           <dl className="mt-6 sm:mt-8 grid grid-cols-2 sm:grid-cols-4 gap-4 border-t border-white/10 pt-5">
             <div>
               <dt className="font-mono text-xs text-slate-400">Operating P&amp;L</dt>
-              <dd className="mt-1 font-mono text-base font-semibold text-white tabular-nums">$6M / yr</dd>
+              <dd className="mt-1 font-mono text-base font-semibold text-white tabular-nums">$3M+ / yr</dd>
             </div>
             <div>
               <dt className="font-mono text-xs text-slate-400">Commercial Ops</dt>
@@ -429,7 +436,7 @@ const HomePage = () => {
             <Link to={entry.href} className="inline-flex min-h-[44px] items-center font-serif text-2xl font-medium leading-tight text-white hover:text-copper-300">
               {entry.article.title}
             </Link>
-            <p className={`hidden whitespace-nowrap tabular-nums sm:block ${META}`}>{estimateReadingMinutes(entry.article.body)} min read</p>
+            <p className={`hidden whitespace-nowrap tabular-nums sm:block ${META}`}>{entry.article.readingMinutes ?? 1} min read</p>
           </div>
         ))}
         <div className="mt-2 flex flex-wrap gap-x-6">
@@ -461,7 +468,7 @@ const OPERATING_MILESTONES = [
   {
     period: 'Operations & Field',
     role: 'General Manager, 24 Hour Fitness (Escondido) & Mosaic Sales Solutions',
-    detail: 'General Manager at 24 Hour Fitness Escondido (>$3M/yr club) with $6M commercial P&L scope, staffing, KPI dashboards, and CRM automation after frontline representation for Apple through Mosaic.',
+    detail: 'General Manager at 24 Hour Fitness Escondido with full $3M+ annual commercial P&L scope, staffing, KPI dashboards, and CRM automation after frontline representation for Apple through Mosaic.',
   },
   {
     period: 'Infrastructure & Systems',
@@ -648,11 +655,8 @@ const EcosystemPage = () => {
   };
 
   const renderVentureDetail = (venture: Venture) => (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2 }}
-      className="col-span-1 md:col-span-2 bg-slate-950 border-y border-copper-500/30 relative overflow-hidden"
+    <div
+      className="col-span-1 md:col-span-2 bg-slate-950 border-y border-copper-500/30 relative overflow-hidden transition-opacity duration-200"
     >
       <div className="absolute top-0 left-0 w-1 h-full bg-copper-500"></div>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 p-8 md:p-12 items-start">
@@ -703,7 +707,7 @@ const EcosystemPage = () => {
           </div>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 
   return (
@@ -972,6 +976,15 @@ const RunnableProofCallout = () => (
           Read the doctrine
           <ArrowRight className="w-4 h-4" aria-hidden="true" />
         </Link>
+        <a
+          href={AI_RELIABILITY_BRIDGE.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-[44px] items-center gap-2 px-2 text-sm text-copper-300 hover:text-copper-400 font-mono transition-colors"
+        >
+          {AI_RELIABILITY_BRIDGE.cta}
+          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+        </a>
       </div>
     </div>
   </div>
@@ -1252,8 +1265,9 @@ const usePageMeta = (override?: PageMetaOverride, opts?: { noindex?: boolean }) 
   useEffect(() => {
     // Normalize trailing slashes (except root) so /about and /about/ resolve the
     // same route meta and produce a stable canonical that matches the static head.
-    const normalizedPath = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
-    const base: Partial<RouteMeta> = ROUTE_META[normalizedPath] ?? {};
+    const trimmedPath = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
+    const normalizedPath = trimmedPath.startsWith("/works/") ? `${trimmedPath}/` : trimmedPath;
+    const base: Partial<RouteMeta> = ROUTE_META[trimmedPath] ?? {};
     const title = overrideTitle ?? base.title ?? DEFAULT_TITLE;
     const description = overrideDescription ?? base.description ?? DEFAULT_META_DESCRIPTION;
     const ogImagePath = overrideOgImage ?? base.ogImage ?? DEFAULT_OG_IMAGE_PATH;
@@ -1866,11 +1880,14 @@ const WorksPage = () => {
         <div id="signal">
           <h2 className="text-xl font-medium text-white mt-14 mb-4">Signal</h2>
           <div className="flex flex-wrap gap-4 max-w-3xl">
-            <a href={WORKS_HUB.signalUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center px-3 rounded-sm border border-white/10 bg-navy-deep/60 text-sm font-medium text-copper-300 hover:border-copper-500/45 hover:text-copper-400">
-              Live signal log <ExternalLink className="w-3.5 h-3.5 ml-1.5" aria-hidden="true" />
+            <a href={WORKS_HUB.signalUrl} {...linkTargetProps(WORKS_HUB.signalUrl)} className="inline-flex min-h-[44px] items-center px-3 rounded-sm border border-white/10 bg-navy-deep/60 text-sm font-medium text-copper-300 hover:border-copper-500/45 hover:text-copper-400">
+              Live signal log <ArrowRight className="w-3.5 h-3.5 ml-1.5" aria-hidden="true" />
             </a>
             <a href={WORKS_HUB.githubUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center px-3 rounded-sm border border-white/10 bg-navy-deep/60 text-sm font-medium text-copper-300 hover:border-copper-500/45 hover:text-copper-400">
               GitHub <ExternalLink className="w-3.5 h-3.5 ml-1.5" aria-hidden="true" />
+            </a>
+            <a href={AI_RELIABILITY_BRIDGE.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center px-3 rounded-sm border border-white/10 bg-navy-deep/60 text-sm font-medium text-copper-300 hover:border-copper-500/45 hover:text-copper-400">
+              {AI_RELIABILITY_BRIDGE.cta} <ExternalLink className="w-3.5 h-3.5 ml-1.5" aria-hidden="true" />
             </a>
           </div>
         </div>
@@ -1929,7 +1946,7 @@ const ThoughtsPage = () => {
       <h3 className="text-lg font-semibold text-white mb-2 group-hover:text-copper-300 transition-colors max-w-[54ch]">{thought.title}</h3>
       <p className="text-slate-400 text-sm leading-relaxed grow max-w-[54ch]">{thought.preview}</p>
       <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between font-mono text-xs">
-        <span className="text-slate-400">{estimateReadingMinutes(thought.body)} min read</span>
+        <span className="text-slate-400">{thought.readingMinutes ?? 1} min read</span>
         <span className="text-copper-400 group-hover:text-copper-300">Read &rarr;</span>
       </div>
     </Link>
@@ -2129,10 +2146,18 @@ const ThoughtsPage = () => {
 
 const ThoughtDetailPage = () => {
   const { slug } = useParams<{ slug: string }>();
-  const thought = THOUGHTS.find((t: Thought) => t.slug === slug);
-  usePageMeta(thoughtMeta(slug), { noindex: !thought });
+  const { thoughts, ensureThoughts } = useCorpus();
+  const thoughtMetaEntry = THOUGHTS.find((t: Thought) => t.slug === slug);
+  const thought = thoughts?.find((t) => t.slug === slug);
+  usePageMeta(thoughtMeta(slug), { noindex: !thoughtMetaEntry });
 
-  if (!thought) {
+  useEffect(() => {
+    if (!thought && thoughtMetaEntry) {
+      void ensureThoughts();
+    }
+  }, [thought, thoughtMetaEntry, ensureThoughts]);
+
+  if (!thoughtMetaEntry) {
     return (
       <div className="pt-20 min-h-[60vh] flex items-center justify-center">
         <div className="text-center">
@@ -2145,14 +2170,15 @@ const ThoughtDetailPage = () => {
     );
   }
 
-  const readMinutes = estimateReadingMinutes(thought.body);
-  const { blocks, headings } = parseMarkdown(thought.body);
+  const body = thought?.body ?? thoughtMetaEntry.preview;
+  const readMinutes = estimateReadingMinutes(body);
+  const { blocks, headings } = parseMarkdown(body);
 
   return (
     <div className="pt-20">
       <ReadingProgressBar />
       <Section>
-        <ArticleLayout key={thought.slug} headings={thought.slug === KNOWLEDGE_GRAPH_SLUG ? [{ id: 'measurement-context', label: 'What the measurements cover', level: 2 }, ...headings] : headings} back={
+        <ArticleLayout key={thoughtMetaEntry.slug} headings={thoughtMetaEntry.slug === KNOWLEDGE_GRAPH_SLUG ? [{ id: 'measurement-context', label: 'What the measurements cover', level: 2 }, ...headings] : headings} back={
           <div className="mb-6">
             <Link to="/thoughts" className="text-copper-400 hover:text-copper-300 font-mono text-sm inline-flex items-center gap-1">
               ← Thoughts
@@ -2160,21 +2186,21 @@ const ThoughtDetailPage = () => {
           </div>
         }>
           <article className="border-l-2 border-copper-500 pl-6">
-            <h1 className="text-3xl md:text-4xl font-bold text-white mb-3">{thought.title}</h1>
+            <h1 className="text-3xl md:text-4xl font-bold text-white mb-3">{thoughtMetaEntry.title}</h1>
             <div className="flex flex-wrap items-center gap-4 mb-6">
-              <span className={META_ACCENT}>{thought.category}</span>
+              <span className={META_ACCENT}>{thoughtMetaEntry.category}</span>
               <Link to="/about" rel="author" className={`${META} hover:text-copper-300`}>By Dan Mercede</Link>
-              <span className={META}>{thought.date}</span>
+              <span className={META}>{thoughtMetaEntry.date}</span>
               <span className={`${META} inline-flex items-center gap-1`}>
                 <Clock className="w-3.5 h-3.5 text-copper-400" aria-hidden="true" />
                 {readMinutes} min read
               </span>
             </div>
-            <p className="text-slate-200 text-lg leading-relaxed mb-8 italic">{thought.preview}</p>
-            {thought.slug === KNOWLEDGE_GRAPH_SLUG && <KnowledgeGraphContext />}
+            <p className="text-slate-200 text-lg leading-relaxed mb-8 italic">{thoughtMetaEntry.preview}</p>
+            {thoughtMetaEntry.slug === KNOWLEDGE_GRAPH_SLUG && <KnowledgeGraphContext />}
             {blocks}
-            <ShareStrip title={thought.title} path={`/thoughts/${thought.slug}`} />
-            <RelatedContentShelf kind="essay" currentSlug={thought.slug} />
+            <ShareStrip title={thoughtMetaEntry.title} path={`/thoughts/${thoughtMetaEntry.slug}`} />
+            <RelatedContentShelf kind="essay" currentSlug={thoughtMetaEntry.slug} />
           </article>
         </ArticleLayout>
       </Section>
@@ -2402,10 +2428,18 @@ const GuidesPage = () => {
 
 const GuideDetailPage = () => {
   const { slug } = useParams<{ slug: string }>();
-  const guide = GUIDES.find((g: Guide) => g.slug === slug);
-  usePageMeta(guideMeta(slug), { noindex: !guide });
+  const { guides, ensureGuides } = useCorpus();
+  const guideMetaEntry = GUIDES.find((g: Guide) => g.slug === slug);
+  const guide = guides?.find((g) => g.slug === slug);
+  usePageMeta(guideMeta(slug), { noindex: !guideMetaEntry });
 
-  if (!guide) {
+  useEffect(() => {
+    if (!guide && guideMetaEntry) {
+      void ensureGuides();
+    }
+  }, [guide, guideMetaEntry, ensureGuides]);
+
+  if (!guideMetaEntry) {
     return (
       <div className="pt-20 min-h-[60vh] flex items-center justify-center">
         <div className="text-center">
@@ -2418,14 +2452,15 @@ const GuideDetailPage = () => {
     );
   }
 
-  const readMinutes = estimateReadingMinutes(guide.body);
-  const { blocks, headings } = parseMarkdown(guide.body);
+  const body = guide?.body ?? guideMetaEntry.lead;
+  const readMinutes = estimateReadingMinutes(body);
+  const { blocks, headings } = parseMarkdown(body);
 
   return (
     <div className="pt-20">
       <ReadingProgressBar />
       <Section>
-        <ArticleLayout key={guide.slug} headings={headings} back={
+        <ArticleLayout key={guideMetaEntry.slug} headings={headings} back={
           <div className="mb-6">
             <Link to="/guides" className="text-copper-400 hover:text-copper-300 font-mono text-sm inline-flex items-center gap-1">
               ← Guides
@@ -2433,30 +2468,44 @@ const GuideDetailPage = () => {
           </div>
         }>
           <article>
-            <h1 className="text-3xl md:text-5xl/none font-bold text-white mb-4 leading-tight">{guide.title}</h1>
+            <h1 className="text-3xl md:text-5xl/none font-bold text-white mb-4 leading-tight">{guideMetaEntry.title}</h1>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-6">
-              <span className={META_ACCENT}>{guide.category}</span>
+              <span className={META_ACCENT}>{guideMetaEntry.category}</span>
               <Link to="/about" rel="author" className={`${META} hover:text-copper-300`}>By Dan Mercede</Link>
-              <span className={META}>{guide.date}</span>
-              {guide.modified && <span className={META}>Updated {guide.modified}</span>}
-              {guide.reviewed && (
-                <span className={META}>Reviewed {guide.reviewed}</span>
+              <span className={META}>{guideMetaEntry.date}</span>
+              {guideMetaEntry.modified && <span className={META}>Updated {guideMetaEntry.modified}</span>}
+              {guideMetaEntry.reviewed && (
+                <span className={META}>Reviewed {guideMetaEntry.reviewed}</span>
               )}
               <span className={`${META} inline-flex items-center gap-1`}>
                 <Clock className="w-3.5 h-3.5 text-copper-400" aria-hidden="true" />
                 {readMinutes} min read
               </span>
             </div>
-            <p className="text-slate-200 text-lg md:text-xl/7 leading-relaxed mb-10 border-l-2 border-copper-500 pl-5">{guide.lead}</p>
-            {guide.youtube && <GuideVideo key={guide.slug} id={guide.youtube} title={guide.title} />}
+            <p className="text-slate-200 text-lg md:text-xl/7 leading-relaxed mb-10 border-l-2 border-copper-500 pl-5">{guideMetaEntry.lead}</p>
+            {(() => { const guide = guideMetaEntry; return guide.youtube ? <GuideVideo key={guide.slug} id={guide.youtube} title={guide.title} /> : null; })()}
             {blocks}
-            <ShareStrip title={guide.title} path={`/guides/${guide.slug}`} />
-            <RelatedContentShelf kind="guide" currentSlug={guide.slug} />
+            <ShareStrip title={guideMetaEntry.title} path={`/guides/${guideMetaEntry.slug}`} />
+            <RelatedContentShelf kind="guide" currentSlug={guideMetaEntry.slug} />
           </article>
         </ArticleLayout>
       </Section>
     </div>
   );
+};
+
+const NotesIndexPage = () => {
+  usePageMeta();
+  return <NotesPage />;
+};
+
+const NoteDetailPage = () => {
+  const { slug } = useParams<{ slug: string }>();
+  const { notes } = useCorpus();
+  const noteSeo = NOTES_SEO.find((n) => n.slug === slug);
+  const note = notes?.find((n) => n.slug === slug);
+  usePageMeta(noteMeta(slug), { noindex: !noteSeo });
+  return <NoteDetailView slug={slug} note={note} />;
 };
 
 const DiagramsPage = () => {
@@ -2629,6 +2678,22 @@ const DiagramDetailPage = () => {
   );
 };
 
+const WorkDetailPage = () => {
+  const { slug } = useParams<{ slug: string }>();
+  const summary = findWorkShowcaseSummary(slug);
+  const retired = findRetiredWorkRedirect(slug);
+  usePageMeta(workShowcaseMeta(slug), { noindex: !summary });
+  if (retired) {
+    return <Navigate to={retired.destination} replace />;
+  }
+  return <WorkShowcasePage />;
+};
+
+const SpeakingPage = () => {
+  usePageMeta();
+  return <SpeakingView />;
+};
+
 const ConnectPage = () => {
   usePageMeta();
   const [copiedEmail, setCopiedEmail] = useState(false);
@@ -2708,7 +2773,12 @@ const ConnectPage = () => {
                   onMouseEnter={() => setSelectedIntentId(intent.id)}
                   onFocus={() => setSelectedIntentId(intent.id)}
                   onTouchStart={() => setSelectedIntentId(intent.id)}
-                  onClick={external ? undefined : () => trackEvent(window, 'generate_lead', { method: 'email', intent: intent.id })}
+                  onClick={() =>
+                    trackEvent(window, 'generate_lead', {
+                      method: external ? 'oia_bridge' : 'email',
+                      intent: intent.id,
+                    })
+                  }
                   className={`flex min-h-[72px] items-start group p-5 rounded-lg border transition-colors ${
                     isSelected
                       ? 'border-copper-300/60 bg-navy-deep/90'
@@ -2730,6 +2800,19 @@ const ConnectPage = () => {
                 </a>
               );
             })}
+            <p className="text-xs leading-relaxed text-slate-400 pt-1">
+              Implementation routing preserves attribution tags to{' '}
+              <a
+                href={READINESS_SCAN.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackEvent(window, 'generate_lead', { method: 'oia_readiness_scan', intent: 'implementation' })}
+                className="text-copper-300 underline underline-offset-2 hover:text-copper-400"
+              >
+                Orion Intelligence Agency Readiness Scan
+              </a>
+              {' '}without passing email addresses or personal details in URLs.
+            </p>
           </div>
         </div>
         <div className="lg:col-span-7">
@@ -2810,6 +2893,11 @@ const ImprintPage = () => {
           <div>
             <h2 className="text-white text-sm font-semibold mb-1">Contact</h2>
             <p>contact@danmercede.com</p>
+          </div>
+
+          <div>
+            <h2 className="text-white text-sm font-semibold mb-1">Public Mailing Address</h2>
+            <p>{PUBLIC_MAILING_ADDRESS}</p>
           </div>
 
           <div>
@@ -2907,7 +2995,11 @@ const App: React.FC = () => {
           className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[60] focus:px-4 focus:py-2 focus:bg-copper-500 focus:text-slate-950 focus:rounded-sm"
         >Skip to content</a>
         <Navigation onOpenSearch={() => setIsSearchOpen(true)} />
-        <CommandPalette isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
+        {isSearchOpen ? (
+          <React.Suspense fallback={null}>
+            <CommandPalette isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
+          </React.Suspense>
+        ) : null}
 
         <main id="main-content" tabIndex={-1} className="relative z-10 focus:outline-hidden">
           <Routes>
@@ -2919,10 +3011,15 @@ const App: React.FC = () => {
             <Route path="/thoughts" element={<ThoughtsPage />} />
             <Route path="/thoughts/:slug" element={<ThoughtDetailPage />} />
             <Route path="/works" element={<WorksPage />} />
+            <Route path="/works/:slug" element={<WorkDetailPage />} />
+            <Route path="/works/:slug/*" element={<WorkDetailPage />} />
             <Route path="/guides" element={<GuidesPage />} />
             <Route path="/guides/:slug" element={<GuideDetailPage />} />
             <Route path="/diagrams" element={<DiagramsPage />} />
             <Route path="/diagrams/:slug" element={<DiagramDetailPage />} />
+            <Route path="/notes" element={<NotesIndexPage />} />
+            <Route path="/notes/:slug" element={<NoteDetailPage />} />
+            <Route path="/speaking" element={<SpeakingPage />} />
             <Route path="/connect" element={<ConnectPage />} />
             <Route path="/legal" element={<LegalPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />

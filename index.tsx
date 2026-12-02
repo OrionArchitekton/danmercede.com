@@ -2,6 +2,9 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
+import { CorpusProvider } from './corpusContext';
+import { WorkShowcaseProvider } from './components/WorkShowcaseContext';
+import { loadInitialRouteData } from './clientPreload';
 import { normalizePath, shouldHydrate } from './hydration';
 import { trackEvent } from './analytics/gaConfig';
 import './index.css';
@@ -10,14 +13,6 @@ const rootElement = document.getElementById('root');
 if (!rootElement) {
   throw new Error("Could not find root element to mount to");
 }
-
-const app = (
-  <React.StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
-  </React.StrictMode>
-);
 
 // React recovered from markup that did not match its client render. Report it
 // once per page load, as the page path only. gtag is installed by the Analytics
@@ -34,17 +29,34 @@ function reportHydrationError(attempt = 0): void {
   }
 }
 
-// Routes in the build's rendered-route set carry their page render in #root,
-// stamped with the path it was rendered for. Hydrate that markup only on that
-// path; anything else (another route's file, an unknown URL) renders fresh.
-if (shouldHydrate(rootElement.dataset.renderedPath, window.location.pathname)) {
-  ReactDOM.hydrateRoot(rootElement, app, {
-    onRecoverableError: (error) => {
-      console.error(error);
-      reportHydrationError();
-    },
-  });
-} else {
-  rootElement.textContent = '';
-  ReactDOM.createRoot(rootElement).render(app);
+async function mount(): Promise<void> {
+  const { initialCorpus, initialShowcase } = await loadInitialRouteData(window.location.pathname);
+  const app = (
+    <React.StrictMode>
+      <CorpusProvider initial={initialCorpus}>
+        <WorkShowcaseProvider initialShowcase={initialShowcase}>
+          <BrowserRouter>
+            <App />
+          </BrowserRouter>
+        </WorkShowcaseProvider>
+      </CorpusProvider>
+    </React.StrictMode>
+  );
+
+  // Routes in the build's rendered-route set carry their page render in #root,
+  // stamped with the path it was rendered for. Hydrate that markup only on that
+  // path; anything else (another route's file, an unknown URL) renders fresh.
+  if (shouldHydrate(rootElement.dataset.renderedPath, window.location.pathname)) {
+    ReactDOM.hydrateRoot(rootElement, app, {
+      onRecoverableError: (error) => {
+        console.error(error);
+        reportHydrationError();
+      },
+    });
+  } else {
+    rootElement.textContent = '';
+    ReactDOM.createRoot(rootElement).render(app);
+  }
 }
+
+void mount();

@@ -12,6 +12,8 @@ import {
   renderThoughtSitemapEntries,
   guidePaths,
   renderGuideSitemapEntries,
+  notePaths,
+  renderNoteSitemapEntries,
 } from '../seoMeta';
 import type { Guide } from '../types';
 
@@ -90,4 +92,14 @@ test('guide sitemap freshness uses substantive change, never the reread date', (
   assert.match(renderGuideSitemapEntries([guide]), /<lastmod>2026-09-01<\/lastmod>/);
   assert.match(renderGuideSitemapEntries([{ ...guide, modified: '2026-10-15' }]), /<lastmod>2026-10-15<\/lastmod>/);
   assert.doesNotMatch(renderGuideSitemapEntries([guide]), /2026-11-17/);
+});
+
+test('renderNoteSitemapEntries covers exactly the absorbed NOTES corpus', () => {
+  const xml = renderNoteSitemapEntries();
+  const locs = new Set([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => normalize(m[1].trim())));
+  const expected = notePaths().map(toLoc);
+  assert.ok(expected.length >= 145, `expected 145 absorbed notes, got ${expected.length}`);
+  const missing = expected.filter((u) => !locs.has(u));
+  const extra = [...locs].filter((u) => !expected.includes(u));
+  assert.deepEqual({ missing, extra }, { missing: [], extra: [] });
 });

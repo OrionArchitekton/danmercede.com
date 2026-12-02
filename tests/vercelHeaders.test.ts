@@ -37,21 +37,22 @@ function cacheControlOf(rule: HeaderRule): string | undefined {
   return rule.headers.find((h) => h.key.toLowerCase() === 'cache-control')?.value;
 }
 
-test('PM Works entry reaches the independent site through bare and stripped rewrites', () => {
+test('PM Works entry uses native route and trailing-slash redirect with zero proxy rewrites, and retired works redirect to /works', () => {
   const matches = WORKS.filter(work => work.slug === 'orion-pm');
   assert.equal(matches.length, 1);
   assert.equal(matches[0].link, 'https://www.danmercede.com/works/orion-pm/');
   assert.equal(matches[0].repo, 'https://github.com/OrionArchitekton/orion-pm-oss');
   assert.ok(config.redirects?.some(r => r.source === '/works/orion-pm' && r.destination === '/works/orion-pm/' && r.permanent));
-  for (const [source, destination] of [
-    ['/works/orion-pm/', 'https://orion-pm-site.vercel.app/'],
-    ['/works/orion-pm/:path*', 'https://orion-pm-site.vercel.app/:path*'],
-  ]) {
-    const index = config.rewrites?.findIndex(r => r.source === source) ?? -1;
-    assert.ok(index >= 0, source);
-    assert.equal(config.rewrites![index].destination, destination);
-    const catchAll = config.rewrites?.findIndex(r => r.source === '/(.*)') ?? -1;
-    assert.ok(catchAll < 0 || index < catchAll);
+  assert.equal(
+    config.rewrites?.some(r => r.source.startsWith('/works/')),
+    false,
+    'folded /works/<slug>/ showcases must not rely on external Vercel proxy rewrites',
+  );
+  for (const retired of ['/works/whisperways', '/works/whisperways/', '/works/rekindle', '/works/rekindle/']) {
+    assert.ok(
+      config.redirects?.some(r => r.source === retired && r.destination === '/works' && r.permanent),
+      `retired work ${retired} must permanently redirect to /works`,
+    );
   }
 });
 
@@ -103,4 +104,37 @@ test('office document assets rule exists and is short-cached', () => {
   );
   assert.ok(rule, 'missing the /assets documents Cache-Control rule');
   assert.equal(cacheControlOf(rule!), 'public, max-age=300, must-revalidate');
+});
+
+test('no source pattern uses invalid Vercel path-to-regexp "/?" suffix and security headers cover core routes', () => {
+  const offenders: string[] = [];
+  for (const section of ['headers', 'redirects', 'rewrites'] as const) {
+    for (const rule of config[section] ?? []) {
+      if (rule.source.endsWith('/?') || rule.source.includes('/?/')) {
+        offenders.push(`${section}: ${rule.source}`);
+      }
+    }
+  }
+  assert.deepEqual(
+    offenders,
+    [],
+    `source patterns containing "/?" are rejected by Vercel routing validator: ${offenders.join('; ')}`,
+  );
+
+  const cspSources = new Set(
+    (config.headers ?? [])
+      .filter((r) => r.headers.some((h) => h.key === 'Content-Security-Policy' && !h.value.includes("sandbox")))
+      .map((r) => r.source),
+  );
+  for (const required of [
+    '/',
+    '/(about|ecosystem|proof|works|thoughts|guides|diagrams|notes|speaking|connect|legal|privacy|imprint)',
+    '/(about|ecosystem|proof|works|thoughts|guides|diagrams|notes|speaking|connect|legal|privacy|imprint)/',
+    '/(case-studies|thoughts|guides|diagrams|notes)/([^/]+)',
+    '/(case-studies|thoughts|guides|diagrams|notes)/([^/]+)/',
+    '/works/([^/]+)',
+    '/works/([^/]+)/',
+  ]) {
+    assert.ok(cspSources.has(required), `missing security header rule for ${required}`);
+  }
 });
