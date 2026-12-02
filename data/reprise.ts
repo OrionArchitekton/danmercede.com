@@ -17,7 +17,7 @@ export const showcase: WorkShowcase = {
   "provenanceNote": "Solo hackathon prototype built by Dan Mercede to test a specific reliability or governance mechanism. Not a commissioned client engagement.",
   "hasRecordedDemo": false,
   "credibility": "A reuse-first gateway for generative media, in front of Backblaze B2 · Python · built for the Backblaze Generative Media Hackathon 2026.",
-  "notice": "Historical hackathon architecture prototype (Backblaze Generative Media Hackathon 2026). This page preserves the reference design and evaluation record; no hosted instance is running.",
+  "notice": "Hackathon architecture prototype (Backblaze Generative Media Hackathon 2026) with a live public demo preview. This page preserves the reference design, evaluation ledger, and companion repository.",
   "problem": {
     "heading": "The problem",
     "body": "Every generative-media team quietly regenerates assets it already paid for. The same product shot, the same jingle, the same hero image with the same prompt, weeks apart, by different people. The spend is invisible because nothing in the pipeline is looking for the repeat."

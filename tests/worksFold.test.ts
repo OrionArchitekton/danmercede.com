@@ -214,3 +214,32 @@ test('retired slugs resolve to /works redirect via WorkShowcasePage', () => {
     assert.equal(typeof markup, 'string');
   }
 });
+
+test('failclosed and orion-skills static social card, favicon, and webmanifest assets exist locally under public/works/', () => {
+  const sharedAssets = [
+    'og-card.png',
+    'site.webmanifest',
+    'favicon.ico',
+    'favicon.svg',
+    'favicon-16x16.png',
+    'favicon-32x32.png',
+    'apple-touch-icon.png',
+    'android-chrome-192x192.png',
+    'android-chrome-512x512.png',
+  ];
+  for (const slug of ['failclosed', 'orion-skills']) {
+    for (const rel of sharedAssets) {
+      const p = path.join(stagingRoot, 'public', 'works', slug, rel);
+      assert.ok(fs.existsSync(p), `missing ${p}`);
+    }
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(stagingRoot, 'public', 'works', slug, 'site.webmanifest'), 'utf8'),
+    );
+    assert.equal(manifest.start_url, `/works/${slug}/`);
+  }
+  assert.ok(
+    fs.existsSync(
+      path.join(stagingRoot, 'public', 'works', 'orion-skills', 'og-card-codex-starter-a8b71788adec.png'),
+    ),
+  );
+});

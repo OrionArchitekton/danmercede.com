@@ -8,7 +8,7 @@ export const showcase: WorkShowcase = {
   "classification": "hackathon-prototype",
   "classificationLabel": "Hackathon prototype (non-client)",
   "tagline": "A memory engine for AI agents: typed memories, budget-bounded recall, timely forgetting, and contradiction adjudication.",
-  "description": "A memory engine for AI agents: typed memories with LLM-scored importance, recall greedily packed under a hard token budget, Ebbinghaus-style forgetting that retires stale memories without deleting them, and contradiction adjudication that supersedes old facts with an audit pointer. Pure TypeScript engine with 67 unit tests, an MCP server so any agent can adopt it as a memory backend, deployed on Alibaba Cloud Function Compute with Qwen Cloud models end to end. Built for the Qwen Cloud Global AI Hackathon (Track 1: MemoryAgent).",
+  "description": "A memory engine for AI agents: typed memories with LLM-scored importance, recall greedily packed under a hard token budget, Ebbinghaus-style forgetting that retires stale memories without deleting them, and contradiction adjudication that supersedes old facts with an audit pointer. Pure TypeScript engine with 67 unit tests and an MCP server any agent can adopt as a memory backend, built end to end for Alibaba Cloud Function Compute with Qwen Cloud models for the Qwen Cloud Global AI Hackathon (Track 1: MemoryAgent).",
   "metaDescription": "A memory engine for AI agents: typed memories, budget-bounded recall under a hard token budget, timely forgetting, and contradiction adjudication. An MCP server any agent can adopt as its long-term memory backend. MIT.",
   "canonical": "https://www.danmercede.com/works/engram/",
   "repoUrl": "https://github.com/OrionArchitekton/engram",
@@ -18,7 +18,7 @@ export const showcase: WorkShowcase = {
   "provenanceNote": "Solo hackathon prototype built by Dan Mercede to test a specific reliability or governance mechanism. Not a commissioned client engagement.",
   "hasRecordedDemo": false,
   "credibility": "Open source (MIT) · TypeScript · 67 unit tests across 6 files, all green · submitted to the Qwen Cloud Global AI Hackathon 2026 (Track 1: MemoryAgent).",
-  "notice": "Example only. No hosted instance of Engram is running: the hackathon demo has been shut down. The code, tests and demo video are public, and you can run it yourself with your own Qwen Cloud key.",
+  "notice": "Solo hackathon prototype (Qwen Cloud Global AI Hackathon 2026). Review the public code, 67 unit tests, and demo video on GitHub, or run it locally with your own Qwen Cloud key.",
   "problem": {
     "heading": "The problem",
     "body": "Agents forget everything between sessions, or paper over it by stuffing the whole chat history into context. Cost then grows without bound, stale facts linger, and contradictory facts coexist silently. Engram treats memory as an engineering problem in the three parts most memory demos skip: selection (what is worth recalling this turn under a hard token budget), forgetting (what should stop being recalled, and when), and truth maintenance (what happens when new information conflicts with old)."

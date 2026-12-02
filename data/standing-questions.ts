@@ -18,7 +18,7 @@ export const showcase: WorkShowcase = {
   "provenanceNote": "Solo hackathon prototype built by Dan Mercede to test a specific reliability or governance mechanism. Not a commissioned client engagement.",
   "hasRecordedDemo": false,
   "credibility": "Open source (MIT) · TypeScript · 59 unit tests plus 3 live-proof tests, all green · ClickHouse x Trigger.dev Summer Hackathon 2026.",
-  "notice": "Source and architecture specimen. No public live query instance is currently running; review the repository, SQL gate tests, or 3-minute demo video below.",
+  "notice": "Source and architecture specimen with a live public demo preview; review the repository, SQL gate tests, or 3-minute demo video below.",
   "problem": {
     "heading": "The problem",
     "body": "If you watch a live data stream, you re-run the same question over and over and re-read paragraphs just to notice when something moved. You do not want another wall of text. You want to know when to look and when to act."

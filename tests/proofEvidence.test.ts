@@ -28,10 +28,10 @@ const commandClaims = checks.filter((c) => c.verifyKind === 'command');
 // A verify a reader cannot literally run. `<repo>` / `<id>` style templates are
 // the specific shape that slipped through the first version of this test.
 const PLACEHOLDER = /<[a-z][a-z0-9_-]*>/i;
-// Re-pinned 2026-12-01 after re-running schemafit, orion-skills (32), dev.to (60),
-// and the 5 live demo checks (removing dead engram.orionbot.online and Hashnode).
+// Re-pinned 2026-12-01 after replacing the weak grep check on /works/<slug>/
+// with a deterministic tsx module check and clarifying the 5 live demo HTML <title> verification.
 const EXPECTED_COMMAND_CONTRACT_DIGEST =
-  'a0dc4244a4b05793465106500079a7557437772bf008606711e8b4883cc62984';
+  '15184594d6a2c40eff8a24e5f96516cfb6637ed96df9a19d09717ff397cf0e42';
 const commandContractDigest = (claims: typeof commandClaims): string => {
   const contract = claims
     .map((c) => ({

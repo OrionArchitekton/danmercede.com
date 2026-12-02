@@ -115,8 +115,21 @@ export function renderNotesIndexBundle(): string {
 }
 
 async function main() {
+  const checkOnly = process.argv.includes('--check');
   const coreOut = renderCoreMetaIndexBundle();
   const notesOut = renderNotesIndexBundle();
+  if (checkOnly) {
+    const [committedMeta, committedNotes] = await Promise.all([
+      fs.readFile(OUT_META, 'utf8'),
+      fs.readFile(OUT_NOTES_INDEX, 'utf8'),
+    ]);
+    if (committedMeta !== coreOut || committedNotes !== notesOut) {
+      console.error('compileMetaIndex: committed meta index files are out of sync; run `npm run compile:meta`.');
+      process.exit(1);
+    }
+    console.log('compileMetaIndex: committed meta indices match fresh compile.');
+    return;
+  }
   await fs.writeFile(OUT_META, coreOut, 'utf8');
   await fs.writeFile(OUT_NOTES_INDEX, notesOut, 'utf8');
   console.log(

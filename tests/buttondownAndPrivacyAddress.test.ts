@@ -16,6 +16,22 @@ test('resolveButtondownConfig gates hosted Buttondown embed cleanly and avoids c
   assert.equal(resolveButtondownConfig(undefined), null);
   assert.equal(resolveButtondownConfig(''), null);
   assert.equal(resolveButtondownConfig('   '), null);
+  for (const sentinel of [
+    'false',
+    'FALSE',
+    'true',
+    'null',
+    'undefined',
+    'off',
+    'no',
+    'none',
+    'disabled',
+    'placeholder',
+    'changeme',
+    'unset',
+  ]) {
+    assert.equal(resolveButtondownConfig(sentinel), null, `sentinel "${sentinel}" must resolve to null`);
+  }
   assert.equal(resolveButtondownConfig('../evil'), null);
   assert.equal(resolveButtondownConfig('https://buttondown.com/evil'), null);
 
@@ -43,6 +59,7 @@ test('public mailing address uses confirmed Ohio commercial address with zero Ca
 
   const followSrc = fs.readFileSync(path.join(root, 'components', 'FollowFieldNotes.tsx'), 'utf8');
   assert.ok(followSrc.includes('PUBLIC_MAILING_ADDRESS'));
+  assert.doesNotMatch(followSrc, /free tier up to 100/i);
   assert.doesNotMatch(followSrc, /\bCA\s+9\d{4}\b|\bCalifornia\b|\bSan Diego\b|\bEscondido\b|\bPMB\b/i);
 
   // Verify no California ZIP code or PMB postal address appears anywhere in constants, components, or index.html.

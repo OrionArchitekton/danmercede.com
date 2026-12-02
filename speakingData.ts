@@ -291,7 +291,7 @@ export const SPEAKING_JSONLD = {
       name: "Don't Flatten the Tree: Ingesting Branched Conversations into a Knowledge Graph",
       description:
         'Neo4j NODES 2026 conference talk by Dan Mercede on ingesting branched LLM conversations into a Neo4j knowledge graph without losing branch identity.',
-      uploadDate: '2026-11-12',
+      uploadDate: '2026-11-23',
       embedUrl: 'https://www.youtube.com/embed/UNQyEG5QIO0',
       contentUrl: 'https://www.youtube.com/watch?v=UNQyEG5QIO0',
       author: { '@id': 'https://www.danmercede.com/#person' },

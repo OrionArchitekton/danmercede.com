@@ -17,7 +17,7 @@ export const showcase: WorkShowcase = {
   "provenanceNote": "Solo hackathon prototype built by Dan Mercede to test a specific reliability or governance mechanism. Not a commissioned client engagement.",
   "hasRecordedDemo": false,
   "credibility": "A fail-closed decision gateway for agent tool-calls · TypeScript · built solo at Daytona HackSprint #5.",
-  "notice": "Source and hackathon archive. No public hosted sandbox is currently running; inspect the repository, architecture, and Daytona HackSprint #5 submission below.",
+  "notice": "Source and hackathon specimen with a live public demo preview; inspect the repository, architecture, and Daytona HackSprint #5 submission below.",
   "problem": {
     "heading": "The problem",
     "body": "Autonomous agents are getting write access to real systems: shells, repos, cloud accounts, payment APIs. The moment an agent can act, one bad tool-call is irreversible. A prompt injection, a hallucinated rm -rf, a secret quietly POSTed to a pastebin. Text-based guardrails try to guess whether an action is dangerous by reading it."

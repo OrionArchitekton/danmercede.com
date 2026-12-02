@@ -64,7 +64,7 @@ export default function FollowFieldNotes() {
       ) : (
         <div className="border-t border-white/10 pt-4 text-xs leading-relaxed text-slate-400 space-y-1">
           <p>
-            Direct email dispatch uses Buttondown&apos;s native hosted form when enabled (free tier up to 100 subscribers; one-click unsubscribe and export; zero custom form backend). Until enabled, read via RSS, Atom, or{' '}
+            Direct email dispatch uses Buttondown&apos;s native hosted form when enabled (one-click unsubscribe; zero custom subscriber database on this site). Until enabled, read via RSS, Atom, or{' '}
             <a href={NEWSLETTER.href} target="_blank" rel="noopener noreferrer" className="text-copper-300 underline underline-offset-2 hover:text-copper-400">
               Fail-Closed Notes on LinkedIn
             </a>.

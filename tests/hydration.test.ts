@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { normalizePath, shouldHydrate } from '../hydration';
+import { loadInitialRouteData } from '../clientPreload';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -64,4 +65,25 @@ test('the footer carries no heading element', () => {
   const footer = app.slice(start, app.indexOf('\nconst ', start + 1));
   assert.ok(footer.includes('Dan Mercede'), 'expected the footer component (positive control)');
   assert.doesNotMatch(footer, /<h[1-6]\b/, 'footer labels must not enter the page outline');
+});
+
+test('loadInitialRouteData recovers cleanly when corpus or showcase preloads fail so #root still mounts', async () => {
+  const errors: Array<{ kind: string; err: unknown }> = [];
+  const res = await loadInitialRouteData('/works/failclosed/', {
+    loadCorpus: async () => {
+      throw new Error('corpus chunk failed');
+    },
+    loadShowcase: async () => {
+      throw new Error('showcase chunk failed');
+    },
+    onError: (kind, err) => errors.push({ kind, err }),
+  });
+  assert.equal(res.initialCorpus, undefined);
+  assert.equal(res.initialShowcase, null);
+  assert.deepEqual(
+    errors.map((e) => e.kind).sort(),
+    ['corpus', 'showcase'],
+  );
+  const entry = read('index.tsx');
+  assert.match(entry, /loadInitialRouteData\(window\.location\.pathname\)/);
 });

@@ -468,7 +468,7 @@ const OPERATING_MILESTONES = [
   {
     period: 'Operations & Field',
     role: 'General Manager, 24 Hour Fitness (Escondido) & Mosaic Sales Solutions',
-    detail: 'General Manager at 24 Hour Fitness Escondido (>$3M/yr club) with full $3M+ annual commercial P&L scope, staffing, KPI dashboards, and CRM automation after frontline representation for Apple through Mosaic.',
+    detail: 'General Manager at 24 Hour Fitness Escondido with full $3M+ annual commercial P&L scope, staffing, KPI dashboards, and CRM automation after frontline representation for Apple through Mosaic.',
   },
   {
     period: 'Infrastructure & Systems',

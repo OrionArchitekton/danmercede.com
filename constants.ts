@@ -296,7 +296,7 @@ export const ABOUT_BIO = {
     {
       heading: "Operating background",
       paragraphs: [
-        "From 2021 to 2025 I was General Manager at 24 Hour Fitness in Escondido, California, with full P&L ownership of a business doing more than $3M a year and a team of about 20. I built the KPI dashboards and CRM automation the club ran on, and it finished above target four years in a row. I received Sales and GM of the Year awards in 2022, 2023, and 2024.",
+        "From 2021 to 2025 I was General Manager at 24 Hour Fitness in Escondido, California, with full $3M+ annual P&L ownership and a team of about 20. I built the KPI dashboards and CRM automation the club ran on, and it finished above target four years in a row. I received Sales and GM of the Year awards in 2022, 2023, and 2024.",
         "Before that I spent fifteen years in sales and financial operations: representing Apple as a field sales rep with Mosaic Sales Solutions, quota-carrying field sales at Diageo, and financial reporting and analysis at Nestl\u00e9 USA. I hold a B.A. in Economics from Queen's University.",
       ],
     },
@@ -1195,7 +1195,8 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
         // is established by each page's own title, never by status code.
         claim:
           'All 24 active project showcase modules under /works/<slug>/ compile cleanly with unique canonicals, non-client provenance labels, and zero retired off-thesis prototypes (rekindle, whisperways).',
-        verify: "grep -c '\"routePath\": \"/works/' worksShowcaseIndex.ts",
+        verify:
+          "node --import tsx --input-type=module -e \"import { WORKS_SHOWCASE_SUMMARIES, WORK_SHOWCASE_LOADERS, findRetiredWorkRedirect } from './worksShowcaseIndex.ts'; const mods = await Promise.all(Object.values(WORK_SHOWCASE_LOADERS).map((fn) => fn())); const cans = new Set(mods.map((m) => m.default.canonical)); if (mods.length !== 24 || cans.size !== 24 || mods.some((m) => m.default.classification === 'client') || WORKS_SHOWCASE_SUMMARIES.some((s) => s.slug === 'rekindle' || s.slug === 'whisperways') || !findRetiredWorkRedirect('rekindle') || !findRetiredWorkRedirect('whisperways')) process.exit(1); console.log('OK', mods.length, 'canonicals', cans.size);\"",
         verifyKind: 'command',
         sources: ['https://www.danmercede.com/works'],
       },
@@ -1211,7 +1212,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'Five of the shipped tools serve live public demos, read 2026-12-01: Reprise, Fork Around & Find Out, Standing Questions, Quorum, and Notary.',
+          'Five of the shipped tools serve live public demos, verified 2026-12-01 by HTTP 200 HTML <title> check: Reprise, Fork Around & Find Out, Standing Questions, Quorum, and Notary.',
         verify:
           "set -euo pipefail; while IFS='|' read -r u want; do got=$(curl -sL --fail --show-error https://$u | grep -o 'title>[^<]*' | head -1); case \"$got\" in *\"$want\"*) echo \"OK $u\";; *) echo \"FAIL $u: $got\"; exit 1;; esac; done <<'EOF'\nreprise-murex.vercel.app|Reprise\nfork-around-find-out.vercel.app|speculative execution for agent safety\nstanding-questions.vercel.app|Standing Questions\nquorum-slack-agent.vercel.app|Quorum\nnotary-replay.vercel.app|Notary\nEOF",
         verifyKind: 'command',
@@ -1331,7 +1332,7 @@ export const PRIVACY_SECTIONS: { heading: string; body: string }[] = [
   },
   {
     heading: '3. Analytics and Cookies',
-    body: 'This site uses Google Analytics 4 to count page views and these interactions: clicking the email link, clicking the LinkedIn link, running the gate simulator, and following links from a guide to another guide, a project, an example, the simulator, the newsletter, or Contact. Guide link events record the guide identifier and destination category and path, without destination query strings or fragments. They measure clicks, not completed subscriptions or inquiries. If a page fails to start cleanly in your browser, it also sends a technical error report that carries only the page address. Google Analytics sets first-party cookies to tell visits apart. IP anonymization is on, and advertising storage, ad personalization, and ad user data are turned off. Page views record the page address and campaign tags only; any other part of the query string of a link is removed before it is sent. We do not use advertising cookies and do not sell or share analytics data for advertising.',
+    body: 'This site uses Google Analytics 4 to count page views and these interactions: clicking the email link, clicking the LinkedIn link, clicking Contact triage, Speaking inquiry or workshop links, or Orion Intelligence Agency Readiness Scan links, running the gate simulator, and following links from a guide to another guide, a project, an example, the simulator, the newsletter, or Contact. Guide and interaction click events record only non-personal routing context (such as guide identifier, destination category, path, or intent identifier) without destination query strings, fragments, or personal contact details. They measure clicks, not completed subscriptions or inquiries. If a page fails to start cleanly in your browser, it also sends a technical error report that carries only the page address. Google Analytics sets first-party cookies to tell visits apart. IP anonymization is on, and advertising storage, ad personalization, and ad user data are turned off. Page views record the page address and campaign tags only; any other part of the query string of a link is removed before it is sent. We do not use advertising cookies and do not sell or share analytics data for advertising.',
   },
   {
     heading: '4. Your Choices',
@@ -1343,6 +1344,6 @@ export const PRIVACY_SECTIONS: { heading: string; body: string }[] = [
   },
   {
     heading: '6. Email Newsletter and Mailing Address',
-    body: `Email field-notes dispatches use Buttondown as a hosted newsletter service (native embed only, zero custom subscriber endpoints). Subscribing requires explicit confirmation and includes one-click unsubscribe and list export rights; subscriber addresses are never sold or shared for advertising. Public correspondence and CAN-SPAM mailing address: ${PUBLIC_MAILING_ADDRESS}.`,
+    body: `Email field-notes dispatches use Buttondown as a hosted newsletter service when enabled (this site runs no custom subscriber database). Buttondown handles opt-in confirmation when active and includes a one-click unsubscribe link in every dispatch; contact contact@danmercede.com to request subscriber data export or deletion. Subscriber addresses are never sold or shared for advertising. Public correspondence and CAN-SPAM mailing address: ${PUBLIC_MAILING_ADDRESS}.`,
   },
 ];

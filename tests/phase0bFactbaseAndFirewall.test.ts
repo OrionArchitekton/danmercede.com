@@ -92,6 +92,22 @@ test('P&L parity ($3M+ everywhere, zero $6M) and Tier-3/4 cross-brand firewall h
   }
 
   assert.deepEqual(sixHits, [], `$6M P&L claim found in: ${sixHits.join(', ')}`);
+  const altThreeMillionHits: string[] = [];
+  for (const rel of ['App.tsx', 'constants.ts', 'speakingData.ts', 'seoMeta.ts']) {
+    if (fs.existsSync(path.join(root, rel))) {
+      const raw = fs.readFileSync(path.join(root, rel), 'utf8');
+      if (/\(>\$3M|\$3M\/yr\b|\bmore than \$3\s*M\b/i.test(raw)) altThreeMillionHits.push(rel);
+    }
+  }
+  assert.deepEqual(altThreeMillionHits, [], `Non-canonical $3M+ phrasing found in: ${altThreeMillionHits.join(', ')}`);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, 'data', 'engram.ts'), 'utf8'), /has been shut down/i);
+  for (const liveDemoSlug of ['reprise', 'standing-questions', 'fork-around-find-out']) {
+    assert.doesNotMatch(
+      fs.readFileSync(path.join(root, 'data', `${liveDemoSlug}.ts`), 'utf8'),
+      /no hosted instance|no public (?:live query|hosted sandbox)/i,
+      `${liveDemoSlug} must agree with PROOF_EVIDENCE live demo claim`,
+    );
+  }
   assert.deepEqual(leakHits, [], `Tier-3/4 or dead-URL leak found in: ${leakHits.join(', ')}`);
   assert.deepEqual(aiShareHits, [], `Unverified AI-search share % found in: ${aiShareHits.join(', ')}`);
   assert.deepEqual(shawnLucasHits, [], `Shawn/Lucas reference found in: ${shawnLucasHits.join(', ')}`);

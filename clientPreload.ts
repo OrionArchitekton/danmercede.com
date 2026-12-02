@@ -1,3 +1,5 @@
+import type { CorpusState } from './corpusContext';
+import { preloadCorpusForPath } from './corpusContext';
 import type { WorkShowcase } from './types';
 import { WORK_SHOWCASE_LOADERS, normalizeWorkSlug } from './worksShowcaseIndex';
 
@@ -15,4 +17,36 @@ export async function preloadWorkShowcase(pathname: string): Promise<WorkShowcas
   if (!slug) return null;
   const mod = await WORK_SHOWCASE_LOADERS[slug]();
   return mod.default;
+}
+
+export interface InitialRouteLoaders {
+  loadCorpus?: (pathname: string) => Promise<Partial<CorpusState>>;
+  loadShowcase?: (pathname: string) => Promise<WorkShowcase | null>;
+  onError?: (kind: 'corpus' | 'showcase', err: unknown) => void;
+}
+
+export async function loadInitialRouteData(
+  pathname: string,
+  loaders: InitialRouteLoaders = {},
+): Promise<{ initialCorpus?: Partial<CorpusState>; initialShowcase: WorkShowcase | null }> {
+  const loadCorpus = loaders.loadCorpus ?? preloadCorpusForPath;
+  const loadShowcase = loaders.loadShowcase ?? preloadWorkShowcase;
+  const onError =
+    loaders.onError ??
+    ((kind, err) => {
+      console.error(`Initial ${kind} preload failed; continuing mount`, err);
+    });
+
+  const [initialCorpus, initialShowcase] = await Promise.all([
+    loadCorpus(pathname).catch((err) => {
+      onError('corpus', err);
+      return undefined;
+    }),
+    loadShowcase(pathname).catch((err) => {
+      onError('showcase', err);
+      return null;
+    }),
+  ]);
+
+  return { initialCorpus, initialShowcase };
 }
