@@ -4,7 +4,7 @@
 // --check: exit 1 if the committed bundle differs from a fresh compile; never writes.
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import yaml from 'js-yaml';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -142,7 +142,7 @@ async function main() {
   console.log(`compileNotes: wrote ${notes.length} note(s) -> ${path.relative(ROOT, OUT_FILE)}`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((err) => {
     console.error(err);
     process.exit(1);

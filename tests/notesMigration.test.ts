@@ -175,3 +175,52 @@ test('compile:notes --check exits non-zero and leaves the bundle untouched when 
     fs.rmSync(sb.dir, { recursive: true, force: true });
   }
 });
+
+// Entry-point guard regression: a checkout path containing a space must still run
+// main(), so a stale bundle fails --check instead of silently exiting 0.
+test('compile:notes --check fails on a stale bundle when the checkout path contains a space', () => {
+  const sb = makeNotesSandbox();
+  try {
+    const spaced = path.join(sb.dir, 'checkout with space');
+    fs.mkdirSync(path.join(spaced, 'scripts'), { recursive: true });
+    fs.cpSync(path.join(sb.dir, 'content'), path.join(spaced, 'content'), { recursive: true });
+    fs.copyFileSync(path.join(root, 'scripts', 'compileNotes.mjs'), path.join(spaced, 'scripts', 'compileNotes.mjs'));
+    fs.symlinkSync(path.join(root, 'node_modules'), path.join(spaced, 'node_modules'), 'dir');
+    fs.writeFileSync(path.join(spaced, 'constants.notes.generated.ts'), '// stale\n', 'utf8');
+    const res = spawnSync(process.execPath, [path.join(spaced, 'scripts', 'compileNotes.mjs'), '--check'], {
+      cwd: spaced,
+      encoding: 'utf8',
+    });
+    assert.equal(res.status, 1, `stale bundle passed --check under a spaced path: ${res.stdout}${res.stderr}`);
+  } finally {
+    fs.rmSync(sb.dir, { recursive: true, force: true });
+  }
+});
+
+test('compile:meta --check fails on a stale index when the checkout path contains a space', () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'compile-meta-check-'));
+  try {
+    const spaced = path.join(base, 'checkout with space');
+    fs.mkdirSync(path.join(spaced, 'scripts'), { recursive: true });
+    fs.copyFileSync(path.join(root, 'scripts', 'compileMetaIndex.ts'), path.join(spaced, 'scripts', 'compileMetaIndex.ts'));
+    for (const f of [
+      'constants.generated.ts',
+      'constants.guides.generated.ts',
+      'constants.notes.generated.ts',
+      'constants.meta.generated.ts',
+      'types.ts',
+    ]) {
+      fs.copyFileSync(path.join(root, f), path.join(spaced, f));
+    }
+    fs.symlinkSync(path.join(root, 'node_modules'), path.join(spaced, 'node_modules'), 'dir');
+    fs.writeFileSync(path.join(spaced, 'constants.notes.index.ts'), '// stale\n', 'utf8');
+    const tsxCli = path.join(root, 'node_modules', 'tsx', 'dist', 'cli.mjs');
+    const res = spawnSync(process.execPath, [tsxCli, path.join(spaced, 'scripts', 'compileMetaIndex.ts'), '--check'], {
+      cwd: spaced,
+      encoding: 'utf8',
+    });
+    assert.equal(res.status, 1, `stale index passed --check under a spaced path: ${res.stdout}${res.stderr}`);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
