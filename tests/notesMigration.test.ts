@@ -41,6 +41,12 @@ test('notes markdown directory contains 145 source notes with zero long dashes',
     const raw = fs.readFileSync(path.join(dir, file), 'utf8');
     assert.ok(!LONG_DASH_RE.test(raw), `long dash in content/notes/${file}`);
   }
+  const greenGatesRaw = fs.readFileSync(path.join(dir, '2026-07-17-green-gates-that-never-fired.md'), 'utf8');
+  assert.doesNotMatch(greenGatesRaw, /client site/i, 'B4 generalization: zero client-site phrase in 2026-07-17-green-gates-that-never-fired.md');
+  assert.match(greenGatesRaw, /web application's build log/);
+  const greenGatesCompiled = NOTES.find((n) => n.slug === '2026-07-17-green-gates-that-never-fired');
+  assert.ok(greenGatesCompiled);
+  assert.doesNotMatch(JSON.stringify(greenGatesCompiled), /client site/i);
 });
 
 test('notes routes emit canonical CollectionPage / BlogPosting metadata without legacy online links', () => {

@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
+import SpeakingView from '../components/SpeakingView';
 import { GUIDES } from '../constants.guides.generated';
 import { routeJsonLdText, routeMetaFor } from '../seoMeta';
 import {
@@ -30,7 +34,7 @@ test('flagship grok-bot guide carries verified HytRSllxX1Y video, updated review
   assert.ok(!LONG_DASH_RE.test(grok.body));
 });
 
-test('/speaking separates delivered NODES 2026 from accepted OpsWorld 2027, gates Track B, and emits valid JSON-LD without FAQPage', () => {
+test('/speaking separates delivered NODES 2026 from accepted OpsWorld 2027, removes workshop pricing/booking buttons, links single CTA to /connect, and emits valid JSON-LD without FAQPage', () => {
   const meta = routeMetaFor('/speaking');
   assert.ok(meta && meta.title.includes('Speaking'));
   const jsonLd = routeJsonLdText('/speaking', meta);
@@ -49,13 +53,34 @@ test('/speaking separates delivered NODES 2026 from accepted OpsWorld 2027, gate
   assert.match(SPEAKING_IDENTITY.businessAddress, /46 Shopping Plaza, Chagrin Falls, OH 44022/);
   assert.doesNotMatch(JSON.stringify(SPEAKING_IDENTITY), /\$6M|pypi\.org\/project\/failclosed|\b(?:shawn|lucas|simplilearn)\b/i);
 
+  // W1 ruling: zero workshop dollar pricing, zero Book/Stripe booking buttons, single /connect inquiry CTA.
+  const workshopsJson = JSON.stringify(CORPORATE_WORKSHOPS);
+  assert.doesNotMatch(workshopsJson, /\$\d/, 'workshops data must not publish dollar prices');
+  assert.doesNotMatch(workshopsJson, /\b(?:Book Workshop|stripe)\b/i);
   for (const ws of CORPORATE_WORKSHOPS) {
-    assert.doesNotMatch(ws.ctaHref, /\/ai-reliability\b/, 'live Track B 404 target must be gated behind OIA_TRACK_B_LIVE');
-    assert.match(ws.ctaHref, /\/readiness-scan\?/);
+    const record = ws as unknown as Record<string, unknown>;
+    assert.equal('priceUsd' in record, false, 'priceUsd property must be removed');
+    assert.equal('creditPolicy' in record, false, 'creditPolicy property must be removed');
+    assert.equal('ctaLabel' in record, false, 'ctaLabel property must be removed');
+    assert.equal('ctaHref' in record, false, 'ctaHref property must be removed');
   }
+
+  const speakingSrc = fs.readFileSync(path.join(root, 'components', 'SpeakingView.tsx'), 'utf8');
+  assert.doesNotMatch(speakingSrc, /oia_workshop|priceUsd|creditPolicy|ctaLabel|ctaHref|Book Workshop|stripe/i);
+  assert.match(speakingSrc, /<Link[\s\S]*?to="\/connect"[\s\S]*?min-h-\[44px\][\s\S]*?>[\s\S]*?Workshops and talks/);
+
+  const html = renderToStaticMarkup(
+    React.createElement(MemoryRouter, { initialEntries: ['/speaking'] }, React.createElement(SpeakingView)),
+  );
+  const htmlWithoutPnl = html.replace(/\$3M\+/g, '');
+  assert.doesNotMatch(htmlWithoutPnl, /\$\d/, '/speaking must render zero dollar prices');
+  assert.doesNotMatch(html, /\bBook Workshop\b|stripe|\/ai-reliability|\/readiness-scan/i);
+  const ctaMatches = html.match(/<a[^>]*href="\/connect"[^>]*>Workshops and talks\b/g) ?? [];
+  assert.equal(ctaMatches.length, 1, '/speaking must render exactly one "Workshops and talks" CTA linking to /connect');
+  assert.match(ctaMatches[0], /min-h-\[44px\]/);
 
   assert.ok(fs.existsSync(path.join(root, 'public', 'assets', ORGANIZER_PRESS_KIT.pressKitZipFilename)));
   assert.ok(fs.existsSync(path.join(root, 'public', 'assets', 'Speaking_One_Sheet.pdf')));
   assert.ok(!LONG_DASH_RE.test(fs.readFileSync(path.join(root, 'speakingData.ts'), 'utf8')));
-  assert.ok(!LONG_DASH_RE.test(fs.readFileSync(path.join(root, 'components', 'SpeakingView.tsx'), 'utf8')));
+  assert.ok(!LONG_DASH_RE.test(speakingSrc));
 });

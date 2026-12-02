@@ -6,6 +6,14 @@ import type { Diagram, GuideMeta, NoteSeo, ThoughtMeta } from './types';
 
 export const THOUGHTS_META: ThoughtMeta[] = [
   {
+    "title": "Did the Check Look at the Right Work?",
+    "preview": "A passing check is evidence only about the work it actually inspected, so the check should be bound to its intended target, report that target in its result and stop when the target cannot be established.",
+    "date": "2026-11-23",
+    "category": "Architecture",
+    "slug": "2026-11-23-did-the-check-look-at-the-right-work",
+    "readingMinutes": 7
+  },
+  {
     "title": "Is Your AI Memory Still Earning Its Keep?",
     "preview": "An AI memory dependency should be reviewed against the current work that needs its result, with use, freshness and failure behavior kept distinct.",
     "date": "2026-11-16",

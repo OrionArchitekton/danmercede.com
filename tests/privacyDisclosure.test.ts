@@ -84,7 +84,7 @@ test('the privacy claims about GA4 settings match gaConfig.ts', () => {
 // Each GA event the site sends, and the phrase that discloses it.
 const EVENT_DISCLOSURES: Record<string, RegExp> = {
   page_view: /page views/,
-  generate_lead: /clicking Contact triage, Speaking inquiry or workshop links, or Orion Intelligence Agency Readiness Scan links/,
+  generate_lead: /clicking Contact triage, Speaking inquiry links, or Orion Intelligence Agency Readiness Scan links/,
   connect_click: /clicking the LinkedIn link/,
   gate_simulator_run: /running the gate simulator/,
   hydration_error: /technical error report/,

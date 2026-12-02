@@ -18,7 +18,7 @@ The site presents Dan Mercede's professional identity ("Systems & Intelligence")
 - Tailwind CSS - built locally at build time via the `@tailwindcss/vite` plugin
 - Hosted on Vercel
 
-There is no backend and no live API. All content is defined statically in `constants.ts`.
+There is no backend and no live API. Site copy lives in `constants.ts`, while compiled content and metadata modules (`constants.generated.ts`, `constants.guides.generated.ts`, `constants.notes.generated.ts`, `constants.notes.index.ts`, and `constants.meta.generated.ts`) are generated from source content by `scripts/compileContent.ts`, `scripts/compileGuides.mjs`, `scripts/compileNotes.mjs`, and `scripts/compileMetaIndex.ts`.
 
 ---
 

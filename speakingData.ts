@@ -1,13 +1,11 @@
-import { OIA_TRACK_B_LIVE } from './analytics/oiaBridgeConfig';
-
 /**
  * Structured data payload for www.danmercede.com/speaking.
  * Rules enforced:
  * - Strict separation between delivered past talks and accepted upcoming talks.
  * - Zero long dashes, zero unverified metrics or unattributed finalist ratios,
  *   zero undelivered conference citations, and "$3M+" P&L parity.
- * - Fixed-scope engineering workshops only; direct organizer speaking inquiries
- *   use mailto:contact@danmercede.com?subject=Speaking%20inquiry.
+ * - Workshops carry zero listed pricing and route inquiries to /connect; direct
+ *   organizer speaking inquiries use mailto:contact@danmercede.com?subject=Speaking%20inquiry.
  */
 
 export const SPEAKING_IDENTITY = {
@@ -177,15 +175,11 @@ export interface CorporateWorkshop {
   id: string;
   name: string;
   duration: string;
-  priceUsd: string;
   audience: string;
   capacity: string;
   summary: string;
   curriculum: string[];
   deliverables: string[];
-  creditPolicy: string;
-  ctaLabel: string;
-  ctaHref: string;
   availabilityNote: string;
 }
 
@@ -194,7 +188,6 @@ export const CORPORATE_WORKSHOPS: readonly CorporateWorkshop[] = [
     id: 'WORKSHOP-A',
     name: 'AI Merge Gates, Behavioral Contracts, and MCP Cost Budgets in 90 Minutes',
     duration: '90 minutes (live remote or onsite)',
-    priceUsd: '$3,500 flat',
     audience: 'Engineering Leads, Staff/Principal Engineers, Platform and DevSecOps teams',
     capacity: 'Up to 25 engineers',
     summary:
@@ -210,18 +203,12 @@ export const CORPORATE_WORKSHOPS: readonly CorporateWorkshop[] = [
       'Negative-canary verification script proving each gate blocks synthetic drift',
       'Team CI rollout checklist',
     ],
-    creditPolicy:
-      '100% creditable within 30 days toward a 14-Day Production AI Reliability Sprint ($5,500-$12,500).',
-    ctaLabel: 'Book Workshop A via Orion Intelligence Agency',
-    ctaHref:
-      (OIA_TRACK_B_LIVE ? 'https://www.orionintelligenceagency.com/ai-reliability?utm_source=danmercede.com&utm_medium=speaking_workshop&utm_campaign=workshop_a' : 'https://www.orionintelligenceagency.com/readiness-scan?utm_source=danmercede.com&utm_medium=speaking_workshop&utm_campaign=workshop_a'),
     availabilityNote: 'Available for remote and onsite engineering team bookings.',
   },
   {
     id: 'WORKSHOP-B',
     name: 'Production Agent Hardening: Incident Closure, Runbook Freshness, and Governed Handoffs',
     duration: 'Half-day (3 hours)',
-    priceUsd: '$7,500 flat',
     audience: 'Engineering Managers, SRE, and AI Platform/Ops teams',
     capacity: 'Up to 20 engineers',
     summary:
@@ -237,11 +224,6 @@ export const CORPORATE_WORKSHOPS: readonly CorporateWorkshop[] = [
       'Fail-closed review gate + receipt ledger reference repo',
       'Written architecture review notes for participant workflows',
     ],
-    creditPolicy:
-      'Feeds directly into the 14-Day Production AI Reliability Sprint ($5,500-$12,500) or quarterly alumni governance refresh ($2,500/qtr).',
-    ctaLabel: 'Book Workshop B via Orion Intelligence Agency',
-    ctaHref:
-      (OIA_TRACK_B_LIVE ? 'https://www.orionintelligenceagency.com/ai-reliability?utm_source=danmercede.com&utm_medium=speaking_workshop&utm_campaign=workshop_b' : 'https://www.orionintelligenceagency.com/readiness-scan?utm_source=danmercede.com&utm_medium=speaking_workshop&utm_campaign=workshop_b'),
     availabilityNote: 'Q1 2027 engineering lab scheduling open by direct inquiry.',
   },
 ] as const;

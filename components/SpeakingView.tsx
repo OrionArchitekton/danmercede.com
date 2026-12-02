@@ -240,24 +240,21 @@ export const SpeakingView: React.FC = () => {
           </div>
         </section>
 
-        {/* Corporate Workshops (Track B safely gated) */}
+        {/* Private Team Workshops (inquiry routed to /connect) */}
         <section aria-labelledby="workshops-heading" className="space-y-6">
           <div>
             <h2 id="workshops-heading" className="text-2xl sm:text-3xl font-semibold text-white">
               Private team workshops
             </h2>
             <p className="mt-1 text-sm text-slate-300">
-              Fixed-scope engineering workshops delivered through Orion Intelligence Agency.
+              Engineering workshops delivered through Orion Intelligence Agency.
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {CORPORATE_WORKSHOPS.map((ws) => (
               <article key={ws.id} className="meridian-plate rounded-lg p-6 space-y-4 flex flex-col justify-between">
                 <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
-                    <span className="text-copper-300">{ws.duration}</span>
-                    <span className="text-slate-200">{ws.priceUsd}</span>
-                  </div>
+                  <div className="font-mono text-xs text-copper-300">{ws.duration}</div>
                   <h3 className="text-xl font-semibold text-white">{ws.name}</h3>
                   <p className="text-xs font-mono text-slate-400">{ws.audience} · {ws.capacity}</p>
                   <p className="text-sm leading-relaxed text-slate-300">{ws.summary}</p>
@@ -266,21 +263,18 @@ export const SpeakingView: React.FC = () => {
                       <li key={row}>{row}</li>
                     ))}
                   </ul>
-                  <p className="text-xs text-slate-400 pt-1">{ws.creditPolicy}</p>
-                </div>
-                <div className="pt-4 border-t border-white/10">
-                  <a
-                    href={ws.ctaHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => trackEvent(window, 'generate_lead', { method: 'oia_workshop', intent: ws.id })}
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-sm bg-copper-300 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-copper-400 transition-colors"
-                  >
-                    {ws.ctaLabel} <ExternalLink className="w-4 h-4" aria-hidden="true" />
-                  </a>
+                  <p className="text-xs text-slate-400 pt-1">{ws.availabilityNote}</p>
                 </div>
               </article>
             ))}
+          </div>
+          <div className="pt-2">
+            <Link
+              to="/connect"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-sm bg-copper-300 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-copper-400 transition-colors"
+            >
+              Workshops and talks <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
           </div>
         </section>
 
