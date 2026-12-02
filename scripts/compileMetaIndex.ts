@@ -4,7 +4,7 @@
 // Run: tsx scripts/compileMetaIndex.ts
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as generatedBundle from '../constants.generated';
 import { GUIDES } from '../constants.guides.generated';
 import { NOTES } from '../constants.notes.generated';
@@ -138,7 +138,7 @@ async function main() {
   );
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((err) => {
     console.error(err);
     process.exit(1);

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NOTES } from '../constants.notes.generated';
@@ -8,14 +10,35 @@ import { NOTES_SEO } from '../constants.meta.generated';
 import { NOTES_META } from '../constants.notes.index';
 import { noteMeta, renderRouteJsonLd, renderSeoBlock, routeMetaFor } from '../seoMeta';
 import { renderNotesAtom, renderNotesRss } from '../scripts/renderFeed';
+import migratedNoteSlugs from './fixtures/migratedNoteSlugs.json';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LONG_DASH_RE = /[\u2013\u2014\u2015]/;
 
-test('all 145 working notes compiled cleanly with valid slugs, dates, claims, and zero long dashes', () => {
-  assert.equal(NOTES.length, 145);
-  assert.equal(NOTES_META.length, 145);
-  assert.equal(NOTES_SEO.length, 145);
+// Notes migrated on 2026-12-01 (#271). New notes add to this set; each migrated slug
+// must stay present, so a deletion fails even after the count grows.
+const MIGRATED_NOTE_FLOOR = 145;
+
+test('every migrated note slug is still present in the source folder and all three bundles', () => {
+  assert.equal(migratedNoteSlugs.length, MIGRATED_NOTE_FLOOR);
+  assert.equal(new Set(migratedNoteSlugs).size, MIGRATED_NOTE_FLOOR);
+  const dir = path.join(root, 'content', 'notes');
+  const sources = new Set(fs.readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => f.replace(/\.md$/, '')));
+  const compiled = new Set(NOTES.map((n) => n.slug));
+  const meta = new Set(NOTES_META.map((n) => n.slug));
+  const seo = new Set(NOTES_SEO.map((n) => n.slug));
+  for (const slug of migratedNoteSlugs) {
+    assert.ok(sources.has(slug), `migrated note source deleted: content/notes/${slug}.md`);
+    assert.ok(compiled.has(slug), `migrated note missing from NOTES: ${slug}`);
+    assert.ok(meta.has(slug), `migrated note missing from NOTES_META: ${slug}`);
+    assert.ok(seo.has(slug), `migrated note missing from NOTES_SEO: ${slug}`);
+  }
+});
+
+test('all working notes compiled cleanly with valid slugs, dates, claims, and zero long dashes', () => {
+  assert.ok(NOTES.length >= MIGRATED_NOTE_FLOOR, `notes dropped below ${MIGRATED_NOTE_FLOOR}: ${NOTES.length}`);
+  assert.equal(NOTES_META.length, NOTES.length);
+  assert.equal(NOTES_SEO.length, NOTES.length);
 
   const seen = new Set<string>();
   for (const note of NOTES) {
@@ -33,10 +56,11 @@ test('all 145 working notes compiled cleanly with valid slugs, dates, claims, an
   }
 });
 
-test('notes markdown directory contains 145 source notes with zero long dashes', () => {
+test('notes markdown directory matches the compiled bundle with zero long dashes', () => {
   const dir = path.join(root, 'content', 'notes');
   const files = fs.readdirSync(dir).filter((f) => f.endsWith('.md'));
-  assert.equal(files.length, 145);
+  assert.ok(files.length >= MIGRATED_NOTE_FLOOR);
+  assert.equal(files.length, NOTES.length);
   for (const file of files) {
     const raw = fs.readFileSync(path.join(dir, file), 'utf8');
     assert.ok(!LONG_DASH_RE.test(raw), `long dash in content/notes/${file}`);
@@ -92,4 +116,111 @@ test('vercel.json hardens CSP, headers, and GLB caching', () => {
   const csp = notesRule.headers.find((h: { key: string }) => h.key === 'Content-Security-Policy')?.value ?? '';
   assert.match(csp, /object-src 'none'/);
   assert.match(csp, /frame-ancestors 'none'/);
+});
+
+// Bundle-to-source fidelity: `compile:notes -- --check` must fail closed when the
+// committed bundle differs from content/notes, and must never write in check mode.
+// Runs the real script from a temp copy (ROOT is derived from the script location).
+function makeNotesSandbox(): { dir: string; bundle: string; note: string; run: (args: string[]) => ReturnType<typeof spawnSync> } {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'compile-notes-check-'));
+  fs.mkdirSync(path.join(dir, 'scripts'));
+  fs.mkdirSync(path.join(dir, 'content', 'notes'), { recursive: true });
+  fs.copyFileSync(path.join(root, 'scripts', 'compileNotes.mjs'), path.join(dir, 'scripts', 'compileNotes.mjs'));
+  fs.symlinkSync(path.join(root, 'node_modules'), path.join(dir, 'node_modules'), 'dir');
+  const noteName = '2026-11-21-the-default-picked-the-gpu.md';
+  const note = path.join(dir, 'content', 'notes', noteName);
+  fs.copyFileSync(path.join(root, 'content', 'notes', noteName), note);
+  const script = path.join(dir, 'scripts', 'compileNotes.mjs');
+  const run = (args: string[]) => spawnSync(process.execPath, [script, ...args], { cwd: dir, encoding: 'utf8' });
+  return { dir, bundle: path.join(dir, 'constants.notes.generated.ts'), note, run };
+}
+
+test('compile:notes --check exits zero when the committed bundle matches the sources', () => {
+  const sb = makeNotesSandbox();
+  try {
+    assert.equal(sb.run([]).status, 0, 'initial compile failed');
+    const before = fs.readFileSync(sb.bundle, 'utf8');
+    const res = sb.run(['--check']);
+    assert.equal(res.status, 0, `--check failed on a fresh bundle: ${res.stderr}`);
+    assert.equal(fs.readFileSync(sb.bundle, 'utf8'), before);
+  } finally {
+    fs.rmSync(sb.dir, { recursive: true, force: true });
+  }
+});
+
+test('compile:notes --check exits non-zero and leaves the bundle untouched when it differs from the sources', () => {
+  const sb = makeNotesSandbox();
+  try {
+    assert.equal(sb.run([]).status, 0, 'initial compile failed');
+    // (a) hand-edited bundle
+    const fresh = fs.readFileSync(sb.bundle, 'utf8');
+    const tampered = fresh.replace(/"title": "([^"]*)"/, '"title": "$1 (edited)"');
+    assert.notEqual(tampered, fresh);
+    fs.writeFileSync(sb.bundle, tampered, 'utf8');
+    const resA = sb.run(['--check']);
+    assert.notEqual(resA.status, 0, 'hand-edited bundle passed --check');
+    assert.equal(fs.readFileSync(sb.bundle, 'utf8'), tampered, '--check must not write the bundle');
+    // (b) source edited without recompiling
+    fs.writeFileSync(sb.bundle, fresh, 'utf8');
+    const raw = fs.readFileSync(sb.note, 'utf8');
+    fs.writeFileSync(sb.note, raw.replace(/^title: (.*)$/m, 'title: $1 edited'), 'utf8');
+    assert.notEqual(fs.readFileSync(sb.note, 'utf8'), raw);
+    const resB = sb.run(['--check']);
+    assert.notEqual(resB.status, 0, 'unrecompiled note edit passed --check');
+    // (c) missing bundle
+    fs.rmSync(sb.bundle);
+    assert.notEqual(sb.run(['--check']).status, 0, 'missing bundle passed --check');
+    assert.ok(!fs.existsSync(sb.bundle), '--check must not create the bundle');
+  } finally {
+    fs.rmSync(sb.dir, { recursive: true, force: true });
+  }
+});
+
+// Entry-point guard regression: a checkout path containing a space must still run
+// main(), so a stale bundle fails --check instead of silently exiting 0.
+test('compile:notes --check fails on a stale bundle when the checkout path contains a space', () => {
+  const sb = makeNotesSandbox();
+  try {
+    const spaced = path.join(sb.dir, 'checkout with space');
+    fs.mkdirSync(path.join(spaced, 'scripts'), { recursive: true });
+    fs.cpSync(path.join(sb.dir, 'content'), path.join(spaced, 'content'), { recursive: true });
+    fs.copyFileSync(path.join(root, 'scripts', 'compileNotes.mjs'), path.join(spaced, 'scripts', 'compileNotes.mjs'));
+    fs.symlinkSync(path.join(root, 'node_modules'), path.join(spaced, 'node_modules'), 'dir');
+    fs.writeFileSync(path.join(spaced, 'constants.notes.generated.ts'), '// stale\n', 'utf8');
+    const res = spawnSync(process.execPath, [path.join(spaced, 'scripts', 'compileNotes.mjs'), '--check'], {
+      cwd: spaced,
+      encoding: 'utf8',
+    });
+    assert.equal(res.status, 1, `stale bundle passed --check under a spaced path: ${res.stdout}${res.stderr}`);
+  } finally {
+    fs.rmSync(sb.dir, { recursive: true, force: true });
+  }
+});
+
+test('compile:meta --check fails on a stale index when the checkout path contains a space', () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'compile-meta-check-'));
+  try {
+    const spaced = path.join(base, 'checkout with space');
+    fs.mkdirSync(path.join(spaced, 'scripts'), { recursive: true });
+    fs.copyFileSync(path.join(root, 'scripts', 'compileMetaIndex.ts'), path.join(spaced, 'scripts', 'compileMetaIndex.ts'));
+    for (const f of [
+      'constants.generated.ts',
+      'constants.guides.generated.ts',
+      'constants.notes.generated.ts',
+      'constants.meta.generated.ts',
+      'types.ts',
+    ]) {
+      fs.copyFileSync(path.join(root, f), path.join(spaced, f));
+    }
+    fs.symlinkSync(path.join(root, 'node_modules'), path.join(spaced, 'node_modules'), 'dir');
+    fs.writeFileSync(path.join(spaced, 'constants.notes.index.ts'), '// stale\n', 'utf8');
+    const tsxCli = path.join(root, 'node_modules', 'tsx', 'dist', 'cli.mjs');
+    const res = spawnSync(process.execPath, [tsxCli, path.join(spaced, 'scripts', 'compileMetaIndex.ts'), '--check'], {
+      cwd: spaced,
+      encoding: 'utf8',
+    });
+    assert.equal(res.status, 1, `stale index passed --check under a spaced path: ${res.stdout}${res.stderr}`);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
 });

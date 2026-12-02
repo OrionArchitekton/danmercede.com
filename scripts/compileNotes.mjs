@@ -1,9 +1,10 @@
 // Compile content/notes/*.md (YAML frontmatter + optional markdown body)
 // into a committed constants.notes.generated.ts bundle exporting NOTES: Note[].
-// Run: node scripts/compileNotes.mjs
+// Run: node scripts/compileNotes.mjs [--check]
+// --check: exit 1 if the committed bundle differs from a fresh compile; never writes.
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import yaml from 'js-yaml';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -125,11 +126,23 @@ export function renderNotesBundle(notes) {
 
 async function main() {
   const notes = await compileNotes();
-  await fs.writeFile(OUT_FILE, renderNotesBundle(notes), 'utf8');
+  const out = renderNotesBundle(notes);
+  if (process.argv.includes('--check')) {
+    const committed = await fs.readFile(OUT_FILE, 'utf8').catch(() => '');
+    if (committed !== out) {
+      console.error(
+        'compileNotes: constants.notes.generated.ts does not match content/notes; run `npm run compile:notes` and commit.',
+      );
+      process.exit(1);
+    }
+    console.log(`compileNotes: committed bundle matches ${notes.length} note(s).`);
+    return;
+  }
+  await fs.writeFile(OUT_FILE, out, 'utf8');
   console.log(`compileNotes: wrote ${notes.length} note(s) -> ${path.relative(ROOT, OUT_FILE)}`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((err) => {
     console.error(err);
     process.exit(1);
