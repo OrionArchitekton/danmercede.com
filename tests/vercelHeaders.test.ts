@@ -105,3 +105,36 @@ test('office document assets rule exists and is short-cached', () => {
   assert.ok(rule, 'missing the /assets documents Cache-Control rule');
   assert.equal(cacheControlOf(rule!), 'public, max-age=300, must-revalidate');
 });
+
+test('no source pattern uses invalid Vercel path-to-regexp "/?" suffix and security headers cover core routes', () => {
+  const offenders: string[] = [];
+  for (const section of ['headers', 'redirects', 'rewrites'] as const) {
+    for (const rule of config[section] ?? []) {
+      if (rule.source.endsWith('/?') || rule.source.includes('/?/')) {
+        offenders.push(`${section}: ${rule.source}`);
+      }
+    }
+  }
+  assert.deepEqual(
+    offenders,
+    [],
+    `source patterns containing "/?" are rejected by Vercel routing validator: ${offenders.join('; ')}`,
+  );
+
+  const cspSources = new Set(
+    (config.headers ?? [])
+      .filter((r) => r.headers.some((h) => h.key === 'Content-Security-Policy' && !h.value.includes("sandbox")))
+      .map((r) => r.source),
+  );
+  for (const required of [
+    '/',
+    '/(about|ecosystem|proof|works|thoughts|guides|diagrams|notes|speaking|connect|legal|privacy|imprint)',
+    '/(about|ecosystem|proof|works|thoughts|guides|diagrams|notes|speaking|connect|legal|privacy|imprint)/',
+    '/(case-studies|thoughts|guides|diagrams|notes)/([^/]+)',
+    '/(case-studies|thoughts|guides|diagrams|notes)/([^/]+)/',
+    '/works/([^/]+)',
+    '/works/([^/]+)/',
+  ]) {
+    assert.ok(cspSources.has(required), `missing security header rule for ${required}`);
+  }
+});
