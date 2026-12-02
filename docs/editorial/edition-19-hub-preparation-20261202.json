@@ -1,0 +1,20 @@
+{
+  "observed_at_utc": "2026-12-02T01:24:31.280Z",
+  "scope": "Read-only admission and actual Markdown renderer comparison; no generated bundle written",
+  "canonical_sha256": "e6e836e803cd09a8c81c78ec938b1335adc82c039e49c074be57c7ddeff31292",
+  "public_date_published_utc": "2026-11-23T15:05:44Z",
+  "eligible_from_utc": "2026-11-30T15:05:44Z",
+  "prior_entries_unchanged": 51,
+  "added_slug": "2026-11-23-did-the-check-look-at-the-right-work",
+  "proposed_entries": 52,
+  "committed_thoughts": 51,
+  "committed_diagrams": 23,
+  "approved_blocks": 32,
+  "h2": 5,
+  "anchors": 0,
+  "inline_images": 0,
+  "literal_identifiers": [],
+  "closing_question_fully_bold": true,
+  "exact_closing_question": true,
+  "all_blocks_styles_exact": true
+}
