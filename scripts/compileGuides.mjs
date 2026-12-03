@@ -21,7 +21,9 @@ const CONTENT_DIR = path.join(ROOT, 'content', 'guides');
 const OUT_FILE = path.join(ROOT, 'constants.guides.generated.ts');
 
 const FRONTMATTER_KEYS = ['title', 'slug', 'date', 'category', 'description', 'lead'];
-const STRICT_OPTIONAL_KEYS = ['youtube', 'modified', 'image', 'image_alt', 'automated'];
+// `reviewed` is strict too: a second (or empty) line would otherwise silently replace
+// or erase a real review date.
+const STRICT_OPTIONAL_KEYS = ['youtube', 'modified', 'image', 'image_alt', 'automated', 'reviewed'];
 const GUIDE_IMAGE_PATH = /^\/assets\/guides\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.(?:webp|png|jpe?g)$/;
 
 function isCalendarDate(value) {
@@ -45,6 +47,7 @@ function parse(raw, file) {
   const [, fm, body] = m;
   const meta = {};
   const optionalCounts = new Map();
+  let rawAutomated;
   for (const line of fm.split(/\r?\n/)) {
     // `youtube :`, an indented `youtube:` or `YouTube:` would otherwise be skipped
     // or stored under another key, shipping the guide with no player. Fail loud.
@@ -56,6 +59,9 @@ function parse(raw, file) {
     const mm = line.match(/^([A-Za-z_]+):\s*(.*)$/);
     if (!mm) continue;
     let [, key, value] = mm;
+    // The automated marker is validated as written, before quote stripping, so a
+    // quoted "true" cannot pass as the literal.
+    if (key === 'automated') rawAutomated = value.trim();
     value = value.trim();
     // Strip matching surrounding quotes (double or single).
     if (
@@ -85,8 +91,8 @@ function parse(raw, file) {
   }
   // `automated: true` marks a guide from the automated guides pipeline that no human
   // reread. The only accepted value is the literal true; anything else fails loud.
-  if ('automated' in meta && meta.automated !== 'true') {
-    throw new Error(`${file}: frontmatter "automated" must be exactly "automated: true", got ${JSON.stringify(meta.automated)}`);
+  if ('automated' in meta && rawAutomated !== 'true') {
+    throw new Error(`${file}: frontmatter "automated" must be exactly "automated: true", got ${JSON.stringify(rawAutomated)}`);
   }
   // A review means a reread, not a content change. Only an explicit, real
   // modified date may advance sitemap lastmod and Article.dateModified.

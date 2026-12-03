@@ -66,9 +66,14 @@ function reviewStampProblems(
     return [`${slug}: automated must be exactly true when present (got ${JSON.stringify(automated)})`];
   }
   if (automated === true) {
-    return reviewed === undefined
-      ? []
-      : [`${slug}: has both "reviewed:" and "automated: true"; a guide is either human-reread or automated, never both`];
+    if (reviewed !== undefined) {
+      return [`${slug}: has both "reviewed:" and "automated: true"; a guide is either human-reread or automated, never both`];
+    }
+    // No reread date bounds an automated guide's publish date, so bound it directly:
+    // a real day, at most MAX_FUTURE_DAYS ahead (it drives sort order and the feed).
+    if (!isRealCalendarDay(published)) return [`${slug}: date "${published}" is not a real YYYY-MM-DD calendar day`];
+    const latestPublish = new Date(today.getTime() + MAX_FUTURE_DAYS * 86_400_000).toISOString().slice(0, 10);
+    return published > latestPublish ? [`${slug}: date ${published} is in the future (latest allowed ${latestPublish})`] : [];
   }
   if (!reviewed) {
     return [`${slug}: no "reviewed:" or "automated: true" frontmatter (set reviewed to the publish date for a new human guide)`];
@@ -107,6 +112,9 @@ test('the review-stamp checker accepts automated: true alone and refuses both, n
   assert.deepEqual(reviewStampProblems('f', undefined, true, '2026-09-01', today), [], 'automated alone');
   assert.equal(reviewStampProblems('f', '2026-09-01', true, '2026-09-01', today).length, 1, 'both');
   assert.equal(reviewStampProblems('f', undefined, undefined, '2026-09-01', today).length, 1, 'neither');
+  assert.equal(reviewStampProblems('f', undefined, true, '2099-12-03', today).length, 1, 'automated far-future publish date');
+  assert.equal(reviewStampProblems('f', undefined, true, '2026-02-30', today).length, 1, 'automated rollover publish date');
+  assert.deepEqual(reviewStampProblems('f', undefined, true, '2026-10-01', today), [], 'automated within the two-day tolerance');
   for (const bad of [false, 'true', 1, null]) {
     assert.equal(reviewStampProblems('f', undefined, bad, '2026-09-01', today).length, 1, `automated ${JSON.stringify(bad)}`);
     assert.equal(reviewStampProblems('f', '2026-09-01', bad, '2026-09-01', today).length, 1, `reviewed + automated ${JSON.stringify(bad)}`);

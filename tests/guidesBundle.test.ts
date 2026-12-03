@@ -96,12 +96,18 @@ test('guide compiler carries automated: true as a boolean in the reviewed positi
 });
 
 test('guide compiler refuses an automated value other than true, a repeat, or a misspelled line', async () => {
-  for (const stamp of ['automated: false', 'automated: yes', 'automated: True', 'automated: 1', 'automated:']) {
+  for (const stamp of ['automated: false', 'automated: yes', 'automated: True', 'automated: 1', 'automated:', 'automated: "true"', "automated: 'true'"]) {
     await assert.rejects(compileAutomated(stamp), /fixture\.md:.*automated/, stamp);
   }
   await assert.rejects(compileAutomated('automated: true\nautomated: true'), /automated.*appears 2 times/);
   await assert.rejects(compileAutomated('automated : true'), /fixture\.md:.*automated/);
   await assert.rejects(compileAutomated('Automated: true'), /fixture\.md:.*automated/);
+});
+
+test('guide compiler refuses a repeated or misspelled reviewed line, so a later line cannot erase a review date', async () => {
+  await assert.rejects(compileMetadata('reviewed:'), /reviewed.*appears 2 times/);
+  await assert.rejects(compileMetadata('reviewed: 2026-11-18'), /reviewed.*appears 2 times/);
+  await assert.rejects(compileMetadata('Reviewed: 2026-11-18'), /fixture\.md:.*reviewed/);
 });
 
 test('guide compiler rejects missing alt text, unsafe or remote image URLs and ambiguous optional fields', async () => {
