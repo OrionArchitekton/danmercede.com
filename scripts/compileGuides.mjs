@@ -21,7 +21,9 @@ const CONTENT_DIR = path.join(ROOT, 'content', 'guides');
 const OUT_FILE = path.join(ROOT, 'constants.guides.generated.ts');
 
 const FRONTMATTER_KEYS = ['title', 'slug', 'date', 'category', 'description', 'lead'];
-const STRICT_OPTIONAL_KEYS = ['youtube', 'modified', 'image', 'image_alt'];
+// `reviewed` is strict too: a second (or empty) line would otherwise silently replace
+// or erase a real review date.
+const STRICT_OPTIONAL_KEYS = ['youtube', 'modified', 'image', 'image_alt', 'automated', 'reviewed'];
 const GUIDE_IMAGE_PATH = /^\/assets\/guides\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.(?:webp|png|jpe?g)$/;
 
 function isCalendarDate(value) {
@@ -45,6 +47,7 @@ function parse(raw, file) {
   const [, fm, body] = m;
   const meta = {};
   const optionalCounts = new Map();
+  let rawAutomated;
   for (const line of fm.split(/\r?\n/)) {
     // `youtube :`, an indented `youtube:` or `YouTube:` would otherwise be skipped
     // or stored under another key, shipping the guide with no player. Fail loud.
@@ -56,6 +59,9 @@ function parse(raw, file) {
     const mm = line.match(/^([A-Za-z_]+):\s*(.*)$/);
     if (!mm) continue;
     let [, key, value] = mm;
+    // The automated marker is validated as written, before quote stripping, so a
+    // quoted "true" cannot pass as the literal.
+    if (key === 'automated') rawAutomated = value.trim();
     value = value.trim();
     // Strip matching surrounding quotes (double or single).
     if (
@@ -83,6 +89,17 @@ function parse(raw, file) {
         `(the v= value of the watch URL: letters, digits, - and _), got ${JSON.stringify(meta.youtube)}`,
     );
   }
+  // `automated: true` marks a guide from the automated guides pipeline that no human
+  // reread. The only accepted value is the literal true; anything else fails loud.
+  if ('automated' in meta && rawAutomated !== 'true') {
+    throw new Error(`${file}: frontmatter "automated" must be exactly "automated: true", got ${JSON.stringify(rawAutomated)}`);
+  }
+  // The two stamps are mutually exclusive: a guide is either human-reread (`reviewed`)
+  // or automated, never both. Any `reviewed` key, even empty, beside `automated` fails
+  // loud so the page can never hide a real reread date behind the automated label.
+  if ('automated' in meta && 'reviewed' in meta) {
+    throw new Error(`${file}: frontmatter has both "automated" and "reviewed"; a guide carries exactly one stamp`);
+  }
   // A review means a reread, not a content change. Only an explicit, real
   // modified date may advance sitemap lastmod and Article.dateModified.
   if ('modified' in meta && (!isCalendarDate(meta.modified) || !isCalendarDate(meta.date) || meta.modified < meta.date)) {
@@ -102,6 +119,10 @@ function parse(raw, file) {
     // bundle carries no empty key; tests/guidesPrecision.test.ts requires it on every
     // published guide and checks it is a real day on or after `date`.
     ...(meta.reviewed ? { reviewed: meta.reviewed } : {}),
+    // Optional automated marker (no human reread). Emitted only when present, as a
+    // boolean; tests/guidesPrecision.test.ts requires exactly one of reviewed or
+    // automated on every published guide.
+    ...(meta.automated === 'true' ? { automated: true } : {}),
     // Optional guide video id. Emitted only when present, so a guide without a
     // video keeps a byte-identical bundle entry.
     ...(meta.youtube ? { youtube: meta.youtube } : {}),

@@ -29,6 +29,7 @@ import { trackEvent } from './analytics/gaConfig';
 import { NAV_ITEMS, IDENTITY_LINE, UPCOMING_SPEAKING, BELIEFS, VENTURES, PRIMARY_VENTURES, READINESS_SCAN, AI_RELIABILITY_BRIDGE, THOUGHT_LANES, FOOTER_DATA, getImageMeta, RESOURCES, CASE_STUDIES, WORKS, worksByPriority, featuredEssays, WORKS_HUB, WORKS_START_HERE, GUIDE_LENSES, guideMatchesLens, GuideLensId, PROOF_EVIDENCE, PRIVACY_SECTIONS, PUBLIC_MAILING_ADDRESS, REFERENCE_ARCHITECTURE_NOTICE, ABOUT_BIO, CONTACT_INTENTS, CONTACT_EMAIL, SELECTED_WORK, PROCTOR_FINALIST, FOOTER_LINKS, START_HERE, proofGroupFor, contactHref, NEWSLETTER } from './constants';
 import { THOUGHTS_META as THOUGHTS, GUIDES_META as GUIDES, DIAGRAMS_META as DIAGRAMS, NOTES_SEO } from './constants.meta.generated';
 import { selectThoughts, selectLatestThoughts, isLaneGroupedThoughtsView } from './thoughtsIndex';
+import { guideReviewStamp } from './guideStamp';
 
 import { Venture, Resource, CaseStudy, ThoughtMeta as Thought, Work, GuideMeta as Guide, Diagram } from './types';
 import { WorkCard, linkTargetProps } from './components/WorkCard';
@@ -2455,6 +2456,7 @@ const GuideDetailPage = () => {
   const body = guide?.body ?? guideMetaEntry.lead;
   const readMinutes = estimateReadingMinutes(body);
   const { blocks, headings } = parseMarkdown(body);
+  const reviewStamp = guideReviewStamp(guideMetaEntry);
 
   return (
     <div className="pt-20">
@@ -2474,9 +2476,7 @@ const GuideDetailPage = () => {
               <Link to="/about" rel="author" className={`${META} hover:text-copper-300`}>By Dan Mercede</Link>
               <span className={META}>{guideMetaEntry.date}</span>
               {guideMetaEntry.modified && <span className={META}>Updated {guideMetaEntry.modified}</span>}
-              {guideMetaEntry.reviewed && (
-                <span className={META}>Reviewed {guideMetaEntry.reviewed}</span>
-              )}
+              {reviewStamp && <span className={META}>{reviewStamp}</span>}
               <span className={`${META} inline-flex items-center gap-1`}>
                 <Clock className="w-3.5 h-3.5 text-copper-400" aria-hidden="true" />
                 {readMinutes} min read

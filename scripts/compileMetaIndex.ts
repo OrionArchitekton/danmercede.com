@@ -58,12 +58,13 @@ export function renderCoreMetaIndexBundle(): string {
   }));
 
   const guidesMeta: GuideMeta[] = GUIDES.map(
-    ({ title, slug, date, modified, reviewed, youtube, image, imageAlt, category, description, lead, body }) => ({
+    ({ title, slug, date, modified, reviewed, automated, youtube, image, imageAlt, category, description, lead, body }) => ({
       title,
       slug,
       date,
       ...(modified ? { modified } : {}),
       ...(reviewed ? { reviewed } : {}),
+      ...(automated ? { automated } : {}),
       ...(youtube ? { youtube } : {}),
       ...(image ? { image, imageAlt } : {}),
       category,
