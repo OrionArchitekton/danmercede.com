@@ -50,12 +50,19 @@ tutorials), dev-lane — distinct from `/thoughts` (terse substrate doctrine) an
 `/works` (link-out index). STATIC + in-repo, **NOT** substrate-sourced.
 
 - **Source of truth:** `content/guides/<slug>.md` (frontmatter: `title`, `slug`,
-  `date`, `reviewed`, `category`, `description`, `lead`, then the markdown body).
+  `date`, `reviewed` or `automated`, `category`, `description`, `lead`, then the
+  markdown body).
   `reviewed` (YYYY-MM-DD) is the day of the last full reread for accuracy, shown as
   "Reviewed <date>" beside the publish date; set it to `date` on a new guide and move
   it forward only after rereading the whole guide. It is a reread stamp, never a
-  "last tested" claim. `tests/guidesPrecision.test.ts` requires it on every guide and
-  also rejects an unqualified "exactly once" delivery claim.
+  "last tested" claim. A guide from the automated guides pipeline (brand-publish
+  `guides_weekly`) carries `automated: true` INSTEAD, because no human rereads it; the
+  page then shows "Written and checked by my software factory" with no date claim
+  (`guideStamp.ts`). The compiler accepts only the literal `automated: true`, once.
+  A human reread of an automated guide replaces `automated: true` with `reviewed`.
+  `tests/guidesPrecision.test.ts` requires exactly one of `reviewed` or
+  `automated: true` on every guide (never both, never neither) and also rejects an
+  unqualified "exactly once" delivery claim.
 - **Compile:** `npm run compile:guides` (`scripts/compileGuides.mjs`) regenerates
   the COMMITTED `constants.guides.generated.ts` (`GUIDES: Guide[]`, body embedded as
   a JSON-safe string so backticks/`${}` survive). **Edit the `.md`, then regenerate

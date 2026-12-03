@@ -21,17 +21,25 @@ test('PM tutorial is bound to its installed-artifact walkthrough receipt', () =>
 });
 
 // ---------------------------------------------------------------------------
-// Review stamp: every guide says when it was last reread in full
+// Review stamp: every guide says either when a human last reread it in full, or
+// that no human reread it
 // ---------------------------------------------------------------------------
-// `reviewed` is an optional frontmatter field at the compiler and type level, so an
-// old checkout or a draft still compiles. This test is what makes it mandatory for
-// every published guide: a reader sees "Reviewed <date>" and should be able to trust
-// that someone reread the whole guide for accuracy on that day. It is a reread stamp
-// and nothing more. It does not claim the guide's code was executed against any
-// provider; do not turn it into a "last tested" field.
+// `reviewed` and `automated` are optional frontmatter fields at the compiler and type
+// level, so an old checkout or a draft still compiles. This test is what makes ONE of
+// them mandatory for every published guide, and never both:
 //
-// A new guide sets `reviewed` to its publish date. A later full reread moves it
-// forward. It can never predate the publish date.
+//   reviewed: YYYY-MM-DD   a human reread the whole guide for accuracy that day. The
+//                          reader sees "Reviewed <date>". It is a reread stamp and
+//                          nothing more; it does not claim the guide's code was
+//                          executed against any provider. Do not turn it into a
+//                          "last tested" field.
+//   automated: true        the guide came from the automated guides pipeline and no
+//                          human reread it. The reader sees "Written and checked by my
+//                          software factory" and no date claim.
+//
+// A new human guide sets `reviewed` to its publish date. A later full reread moves it
+// forward. It can never predate the publish date. A human reread of an automated guide
+// replaces `automated: true` with a `reviewed` stamp.
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -47,8 +55,24 @@ function isRealCalendarDay(s: string): boolean {
 // (same tolerance tests/headHygiene.test.ts gives sitemap lastmod values).
 const MAX_FUTURE_DAYS = 2;
 
-function reviewStampProblems(slug: string, reviewed: string | undefined, published: string, today: Date): string[] {
-  if (!reviewed) return [`${slug}: no "reviewed:" frontmatter (set it to the publish date for a new guide)`];
+function reviewStampProblems(
+  slug: string,
+  reviewed: string | undefined,
+  automated: unknown,
+  published: string,
+  today: Date,
+): string[] {
+  if (automated !== undefined && automated !== true) {
+    return [`${slug}: automated must be exactly true when present (got ${JSON.stringify(automated)})`];
+  }
+  if (automated === true) {
+    return reviewed === undefined
+      ? []
+      : [`${slug}: has both "reviewed:" and "automated: true"; a guide is either human-reread or automated, never both`];
+  }
+  if (!reviewed) {
+    return [`${slug}: no "reviewed:" or "automated: true" frontmatter (set reviewed to the publish date for a new human guide)`];
+  }
   if (!isRealCalendarDay(reviewed)) return [`${slug}: reviewed "${reviewed}" is not a real YYYY-MM-DD calendar day`];
   const problems: string[] = [];
   // Same-length YYYY-MM-DD strings compare correctly as text.
@@ -58,23 +82,35 @@ function reviewStampProblems(slug: string, reviewed: string | undefined, publish
   return problems;
 }
 
-test('every guide carries a well-formed reviewed date between its publish date and today', () => {
+test('every guide carries exactly one of a well-formed reviewed date or automated: true', () => {
   assert.ok(GUIDES.length > 0, 'guards against a vacuous pass: the guides corpus is empty');
   const today = new Date();
-  const problems = GUIDES.flatMap((g) =>
-    reviewStampProblems(g.slug, (g as { reviewed?: string }).reviewed, g.date, today),
-  );
+  const problems = GUIDES.flatMap((g) => {
+    const stamp = g as { reviewed?: string; automated?: unknown };
+    return reviewStampProblems(g.slug, stamp.reviewed, stamp.automated, g.date, today);
+  });
   assert.deepEqual(problems, [], `guide review stamps are missing or invalid:\n  ${problems.join('\n  ')}`);
 });
 
 test('the review-stamp checker flags each bad case and accepts a new guide', () => {
   const today = new Date('2026-09-29T12:00:00Z');
-  assert.equal(reviewStampProblems('f', undefined, '2026-09-01', today).length, 1, 'missing');
-  assert.equal(reviewStampProblems('f', '2026-02-30', '2026-01-01', today).length, 1, 'rollover date');
-  assert.equal(reviewStampProblems('f', '2026-08-31', '2026-09-01', today).length, 1, 'predates publish');
-  assert.equal(reviewStampProblems('f', '2099-01-01', '2026-09-01', today).length, 1, 'far future');
-  assert.deepEqual(reviewStampProblems('f', '2026-09-01', '2026-09-01', today), [], 'a new guide stamps its publish date');
-  assert.deepEqual(reviewStampProblems('f', '2026-10-01', '2026-09-01', today), [], 'within the two-day tolerance');
+  assert.equal(reviewStampProblems('f', undefined, undefined, '2026-09-01', today).length, 1, 'missing');
+  assert.equal(reviewStampProblems('f', '2026-02-30', undefined, '2026-01-01', today).length, 1, 'rollover date');
+  assert.equal(reviewStampProblems('f', '2026-08-31', undefined, '2026-09-01', today).length, 1, 'predates publish');
+  assert.equal(reviewStampProblems('f', '2099-01-01', undefined, '2026-09-01', today).length, 1, 'far future');
+  assert.deepEqual(reviewStampProblems('f', '2026-09-01', undefined, '2026-09-01', today), [], 'a new guide stamps its publish date');
+  assert.deepEqual(reviewStampProblems('f', '2026-10-01', undefined, '2026-09-01', today), [], 'within the two-day tolerance');
+});
+
+test('the review-stamp checker accepts automated: true alone and refuses both, neither, or a non-true value', () => {
+  const today = new Date('2026-09-29T12:00:00Z');
+  assert.deepEqual(reviewStampProblems('f', undefined, true, '2026-09-01', today), [], 'automated alone');
+  assert.equal(reviewStampProblems('f', '2026-09-01', true, '2026-09-01', today).length, 1, 'both');
+  assert.equal(reviewStampProblems('f', undefined, undefined, '2026-09-01', today).length, 1, 'neither');
+  for (const bad of [false, 'true', 1, null]) {
+    assert.equal(reviewStampProblems('f', undefined, bad, '2026-09-01', today).length, 1, `automated ${JSON.stringify(bad)}`);
+    assert.equal(reviewStampProblems('f', '2026-09-01', bad, '2026-09-01', today).length, 1, `reviewed + automated ${JSON.stringify(bad)}`);
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -153,4 +189,26 @@ test('the exactly-once checker flags a bare claim and passes a qualified one', (
     ]),
     [],
   );
+});
+
+// ---------------------------------------------------------------------------
+// The stamp the reader sees beside the publish date
+// ---------------------------------------------------------------------------
+// GuideDetailPage renders guideReviewStamp(guide). An automated guide makes no date
+// claim at all: it says plainly that the software factory wrote and checked it.
+
+test('guideReviewStamp shows the reread date for a human guide and an honest label for an automated one', async () => {
+  const { guideReviewStamp, AUTOMATED_GUIDE_LABEL } = await import('../guideStamp');
+  assert.equal(AUTOMATED_GUIDE_LABEL, 'Written and checked by my software factory');
+  assert.equal(guideReviewStamp({ reviewed: '2026-11-17' }), 'Reviewed 2026-11-17');
+  assert.equal(guideReviewStamp({ automated: true }), AUTOMATED_GUIDE_LABEL);
+  assert.equal(guideReviewStamp({}), null);
+  assert.doesNotMatch(AUTOMATED_GUIDE_LABEL, /\d/, 'the automated label carries no date claim');
+  assert.doesNotMatch(AUTOMATED_GUIDE_LABEL, /[\u2013\u2014\u2015]/);
+});
+
+test('the guide page renders the stamp through guideReviewStamp, not a hard-coded "Reviewed"', () => {
+  const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  assert.match(app, /guideReviewStamp\(guideMetaEntry\)/);
+  assert.doesNotMatch(app, />Reviewed \{/, 'the reviewed label must come from guideReviewStamp');
 });

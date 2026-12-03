@@ -21,7 +21,7 @@ const CONTENT_DIR = path.join(ROOT, 'content', 'guides');
 const OUT_FILE = path.join(ROOT, 'constants.guides.generated.ts');
 
 const FRONTMATTER_KEYS = ['title', 'slug', 'date', 'category', 'description', 'lead'];
-const STRICT_OPTIONAL_KEYS = ['youtube', 'modified', 'image', 'image_alt'];
+const STRICT_OPTIONAL_KEYS = ['youtube', 'modified', 'image', 'image_alt', 'automated'];
 const GUIDE_IMAGE_PATH = /^\/assets\/guides\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.(?:webp|png|jpe?g)$/;
 
 function isCalendarDate(value) {
@@ -83,6 +83,11 @@ function parse(raw, file) {
         `(the v= value of the watch URL: letters, digits, - and _), got ${JSON.stringify(meta.youtube)}`,
     );
   }
+  // `automated: true` marks a guide from the automated guides pipeline that no human
+  // reread. The only accepted value is the literal true; anything else fails loud.
+  if ('automated' in meta && meta.automated !== 'true') {
+    throw new Error(`${file}: frontmatter "automated" must be exactly "automated: true", got ${JSON.stringify(meta.automated)}`);
+  }
   // A review means a reread, not a content change. Only an explicit, real
   // modified date may advance sitemap lastmod and Article.dateModified.
   if ('modified' in meta && (!isCalendarDate(meta.modified) || !isCalendarDate(meta.date) || meta.modified < meta.date)) {
@@ -102,6 +107,10 @@ function parse(raw, file) {
     // bundle carries no empty key; tests/guidesPrecision.test.ts requires it on every
     // published guide and checks it is a real day on or after `date`.
     ...(meta.reviewed ? { reviewed: meta.reviewed } : {}),
+    // Optional automated marker (no human reread). Emitted only when present, as a
+    // boolean; tests/guidesPrecision.test.ts requires exactly one of reviewed or
+    // automated on every published guide.
+    ...(meta.automated === 'true' ? { automated: true } : {}),
     // Optional guide video id. Emitted only when present, so a guide without a
     // video keeps a byte-identical bundle entry.
     ...(meta.youtube ? { youtube: meta.youtube } : {}),

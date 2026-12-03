@@ -73,6 +73,37 @@ test('guide compiler keeps modified and reviewed distinct and requires real modi
   await assert.rejects(compileMetadata('modified: 2026-11-10\nmodified: 2026-11-11'), /modified.*appears 2 times/);
 });
 
+async function compileAutomated(stamp: string) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'guide-automated-'));
+  try {
+    writeFileSync(path.join(dir, 'fixture.md'), [
+      '---', 'title: Fixture', 'slug: fixture', 'date: 2026-12-03', stamp,
+      'category: Testing', 'description: Fixture.', 'lead: Fixture.', '---', 'Body.',
+    ].join('\n'));
+    return (await compileGuides(dir))[0];
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('guide compiler carries automated: true as a boolean in the reviewed position', async () => {
+  const guide = await compileAutomated('automated: true');
+  assert.equal(guide.automated, true);
+  assert.ok(!('reviewed' in guide), 'an automated guide carries no reviewed key');
+  assert.deepEqual(Object.keys(guide), ['title', 'slug', 'date', 'automated', 'category', 'description', 'lead', 'body']);
+  const plain = await compileMetadata('');
+  assert.ok(!('automated' in plain), 'a human guide carries no automated key');
+});
+
+test('guide compiler refuses an automated value other than true, a repeat, or a misspelled line', async () => {
+  for (const stamp of ['automated: false', 'automated: yes', 'automated: True', 'automated: 1', 'automated:']) {
+    await assert.rejects(compileAutomated(stamp), /fixture\.md:.*automated/, stamp);
+  }
+  await assert.rejects(compileAutomated('automated: true\nautomated: true'), /automated.*appears 2 times/);
+  await assert.rejects(compileAutomated('automated : true'), /fixture\.md:.*automated/);
+  await assert.rejects(compileAutomated('Automated: true'), /fixture\.md:.*automated/);
+});
+
 test('guide compiler rejects missing alt text, unsafe or remote image URLs and ambiguous optional fields', async () => {
   const guide = await compileMetadata('image: /assets/guides/testing/contract.webp\nimage_alt: A changed invoice fails its contract.');
   assert.equal(guide.image, '/assets/guides/testing/contract.webp');

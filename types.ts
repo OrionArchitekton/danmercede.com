@@ -44,6 +44,7 @@ export interface Guide {
   date: string;          // YYYY-MM-DD (original publish date)
   modified?: string;     // YYYY-MM-DD of a substantive content change; drives sitemap/Article freshness, never a build or reread stamp
   reviewed?: string;     // YYYY-MM-DD of the last full reread for accuracy; a reread stamp, NOT a "last tested" claim
+  automated?: true;      // set by the automated guides pipeline when no human reread the guide; never together with reviewed
   youtube?: string;      // optional 11-character YouTube video id; renders the click-to-load player (specs/guide-video-embed-spec.md)
   image?: string;        // optional representative local raster under /assets/guides/; used for search and sharing
   imageAlt?: string;     // required with image; describes the figure, not the site-wide author card
