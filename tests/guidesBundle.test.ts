@@ -104,6 +104,11 @@ test('guide compiler refuses an automated value other than true, a repeat, or a 
   await assert.rejects(compileAutomated('Automated: true'), /fixture\.md:.*automated/);
 });
 
+test('guide compiler refuses automated beside any reviewed line, even an empty one', async () => {
+  await assert.rejects(compileAutomated('automated: true\nreviewed: 2026-11-18'), /both "automated" and "reviewed"/);
+  await assert.rejects(compileAutomated('automated: true\nreviewed:'), /both "automated" and "reviewed"/);
+});
+
 test('guide compiler refuses a repeated or misspelled reviewed line, so a later line cannot erase a review date', async () => {
   await assert.rejects(compileMetadata('reviewed:'), /reviewed.*appears 2 times/);
   await assert.rejects(compileMetadata('reviewed: 2026-11-18'), /reviewed.*appears 2 times/);

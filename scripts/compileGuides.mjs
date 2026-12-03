@@ -94,6 +94,12 @@ function parse(raw, file) {
   if ('automated' in meta && rawAutomated !== 'true') {
     throw new Error(`${file}: frontmatter "automated" must be exactly "automated: true", got ${JSON.stringify(rawAutomated)}`);
   }
+  // The two stamps are mutually exclusive: a guide is either human-reread (`reviewed`)
+  // or automated, never both. Any `reviewed` key, even empty, beside `automated` fails
+  // loud so the page can never hide a real reread date behind the automated label.
+  if ('automated' in meta && 'reviewed' in meta) {
+    throw new Error(`${file}: frontmatter has both "automated" and "reviewed"; a guide carries exactly one stamp`);
+  }
   // A review means a reread, not a content change. Only an explicit, real
   // modified date may advance sitemap lastmod and Article.dateModified.
   if ('modified' in meta && (!isCalendarDate(meta.modified) || !isCalendarDate(meta.date) || meta.modified < meta.date)) {
