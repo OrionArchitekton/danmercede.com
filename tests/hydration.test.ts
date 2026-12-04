@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { normalizePath, shouldHydrate } from '../hydration';
-import { loadInitialRouteData } from '../clientPreload';
+import { loadInitialRouteData, planMount } from '../clientPreload';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -35,7 +35,8 @@ test('the client hydrates only markup rendered for this route', () => {
 
 test('the client entry hydrates through shouldHydrate and renders fresh otherwise', () => {
   const entry = read('index.tsx');
-  assert.match(entry, /shouldHydrate\(\s*rootElement\.dataset\.renderedPath\s*,\s*window\.location\.pathname\s*\)/);
+  assert.match(entry, /planMount\(\s*window\.location\.pathname\s*,\s*rootElement\.dataset\.renderedPath\s*\)/);
+  assert.match(entry, /plan\.mode === 'hydrate'/);
   assert.match(entry, /hydrateRoot\(/);
   assert.match(entry, /createRoot\(/);
   assert.match(entry, /<BrowserRouter>/, 'the client wraps the app in BrowserRouter');
@@ -80,10 +81,74 @@ test('loadInitialRouteData recovers cleanly when corpus or showcase preloads fai
   });
   assert.equal(res.initialCorpus, undefined);
   assert.equal(res.initialShowcase, null);
+  assert.equal(res.failed, true, 'a failed preload must be reported, not swallowed');
   assert.deepEqual(
     errors.map((e) => e.kind).sort(),
     ['corpus', 'showcase'],
   );
+});
+
+// A rendered route ships its full page (for a guide, the whole article) inside #root.
+// If the data chunk that page needs fails to load, hydrating would compare that markup
+// with a metadata-only client render and replace the article with a teaser. The plan
+// must retry the preload and, if it still fails, leave the static markup in place.
+const failingCorpus = async (): Promise<never> => {
+  throw new Error('guides chunk failed');
+};
+const GUIDE = '/guides/some-guide';
+
+test('planMount hydrates a rendered route when its preload succeeds', async () => {
+  const plan = await planMount(GUIDE, GUIDE, {
+    loadCorpus: async () => ({ guides: [] }),
+    loadShowcase: async () => null,
+    onError: () => {},
+  });
+  assert.equal(plan.mode, 'hydrate');
+  assert.deepEqual(plan.mode === 'hydrate' && plan.initialCorpus, { guides: [] });
+});
+
+test('planMount retries a failed preload once and hydrates when the retry succeeds', async () => {
+  let calls = 0;
+  const plan = await planMount(GUIDE, GUIDE, {
+    loadCorpus: async () => {
+      calls += 1;
+      if (calls === 1) throw new Error('transient chunk failure');
+      return { guides: [] };
+    },
+    loadShowcase: async () => null,
+    onError: () => {},
+  });
+  assert.equal(calls, 2, 'the preload must be retried once');
+  assert.equal(plan.mode, 'hydrate');
+  assert.deepEqual(plan.mode === 'hydrate' && plan.initialCorpus, { guides: [] });
+});
+
+test('planMount keeps the prerendered page when a required preload keeps failing', async () => {
+  const errors: string[] = [];
+  const plan = await planMount(GUIDE, `${GUIDE}/`, {
+    loadCorpus: failingCorpus,
+    loadShowcase: async () => null,
+    onError: (kind) => errors.push(kind),
+  });
+  assert.equal(plan.mode, 'static', 'a persistent chunk failure must not hydrate over the full article');
+  assert.deepEqual(errors, ['corpus', 'corpus']);
+});
+
+test('planMount still renders fresh on an unrendered route when its preload fails', async () => {
+  const plan = await planMount('/guides', undefined, {
+    loadCorpus: failingCorpus,
+    loadShowcase: async () => null,
+    onError: () => {},
+  });
+  assert.equal(plan.mode, 'render', 'no static markup to keep: render and let the page load lazily');
+});
+
+test('the client entry leaves #root untouched when the plan keeps the static page', () => {
   const entry = read('index.tsx');
-  assert.match(entry, /loadInitialRouteData\(window\.location\.pathname\)/);
+  const staticBranch = entry.indexOf("plan.mode === 'static'");
+  assert.ok(staticBranch >= 0, 'index.tsx must handle the static plan');
+  const firstRootWrite = Math.min(
+    ...['hydrateRoot(', 'createRoot(', 'textContent ='].map((m) => entry.indexOf(m)).filter((i) => i >= 0),
+  );
+  assert.ok(staticBranch < firstRootWrite, 'the static plan must return before any #root write');
 });

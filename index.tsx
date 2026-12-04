@@ -4,8 +4,8 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { CorpusProvider } from './corpusContext';
 import { WorkShowcaseProvider } from './components/WorkShowcaseContext';
-import { loadInitialRouteData } from './clientPreload';
-import { normalizePath, shouldHydrate } from './hydration';
+import { planMount } from './clientPreload';
+import { normalizePath } from './hydration';
 import { trackEvent } from './analytics/gaConfig';
 import './index.css';
 
@@ -30,7 +30,16 @@ function reportHydrationError(attempt = 0): void {
 }
 
 async function mount(): Promise<void> {
-  const { initialCorpus, initialShowcase } = await loadInitialRouteData(window.location.pathname);
+  // Routes in the build's rendered-route set carry their page render in #root,
+  // stamped with the path it was rendered for. Hydrate that markup only on that
+  // path; anything else (another route's file, an unknown URL) renders fresh. If a
+  // rendered route's data chunk keeps failing, keep its static markup untouched.
+  const plan = await planMount(window.location.pathname, rootElement.dataset.renderedPath);
+  if (plan.mode === 'static') {
+    console.error('Initial route data failed to load; keeping the prerendered page without hydrating');
+    return;
+  }
+  const { initialCorpus, initialShowcase } = plan;
   const app = (
     <React.StrictMode>
       <CorpusProvider initial={initialCorpus}>
@@ -43,10 +52,7 @@ async function mount(): Promise<void> {
     </React.StrictMode>
   );
 
-  // Routes in the build's rendered-route set carry their page render in #root,
-  // stamped with the path it was rendered for. Hydrate that markup only on that
-  // path; anything else (another route's file, an unknown URL) renders fresh.
-  if (shouldHydrate(rootElement.dataset.renderedPath, window.location.pathname)) {
+  if (plan.mode === 'hydrate') {
     ReactDOM.hydrateRoot(rootElement, app, {
       onRecoverableError: (error) => {
         console.error(error);
