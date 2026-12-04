@@ -2,9 +2,9 @@
 // into a committed constants.notes.generated.ts bundle exporting NOTES: Note[].
 // Run: node scripts/compileNotes.mjs [--check]
 // --check: exit 1 if the committed bundle differs from a fresh compile; never writes.
-import { promises as fs } from 'node:fs';
+import { promises as fs, realpathSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -142,7 +142,20 @@ async function main() {
   console.log(`compileNotes: wrote ${notes.length} note(s) -> ${path.relative(ROOT, OUT_FILE)}`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Run main() only when this file is the process entry. Compare real paths: Node loads
+// the entry module from its resolved path, so a symlinked invocation path (or one that
+// URL-encodes differently, such as a checkout path with a space) must still match.
+// A mismatch here would skip main() and exit 0, silently passing --check in CI.
+function isEntryPoint() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isEntryPoint()) {
   main().catch((err) => {
     console.error(err);
     process.exit(1);
