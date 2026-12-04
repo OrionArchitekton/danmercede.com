@@ -170,3 +170,4 @@ remove the `impeccable` dev dependency, `scripts/designLint.mjs`,
 `scripts/designLintCanary.html` and `tests/designLint.test.mjs` (and its entry
 in the `test` script). No branch protection or required-check change is needed
 because the job was never required.
+<!-- probe 2026-12-04: pull_request_target policy check; PR closed unmerged -->
