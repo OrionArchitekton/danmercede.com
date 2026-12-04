@@ -976,6 +976,7 @@ export const GUIDE_LENSES = [
       'self-hosting-websites-and-apps',
       'agent-built-infrastructure-you-can-trust',
       'the-fail-closed-harness',
+      'pull-request-target-blocked-public-repos',
     ] as readonly string[],
   },
 ] as const;

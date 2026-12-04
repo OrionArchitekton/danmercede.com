@@ -75,6 +75,7 @@ export const GUIDE_JOURNEYS: Record<string, GuideJourney> = {
   'why-llm-schemas-get-rejected': { read: 'regression-test-ai-agent-prompt-model-change', work: 'schemafit' },
   'verifier-abstention-not-refutation': { read: 'why-agent-code-needs-layered-review', work: 'proctor' },
   'self-hosting-websites-and-apps': { read: 'operating-ai-agents-windows-wsl-linux' },
+  'pull-request-target-blocked-public-repos': { read: 'the-fail-closed-harness', work: 'failclosed' },
 };
 
 export function guideJourney(slug: string) {
