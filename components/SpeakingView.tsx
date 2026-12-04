@@ -43,6 +43,7 @@ export const SpeakingView: React.FC = () => {
               <div className="pt-2 flex flex-wrap items-center gap-4">
                 <a
                   href={ORGANIZER_PRESS_KIT.directInquiryHref}
+                  data-cta-location="speaking_hero"
                   onClick={() => trackEvent(window, 'generate_lead', { method: 'email', intent: 'speaking' })}
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-sm bg-copper-300 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-copper-400 transition-colors"
                 >
@@ -271,6 +272,7 @@ export const SpeakingView: React.FC = () => {
           <div className="pt-2">
             <Link
               to="/connect"
+              data-cta-location="speaking_workshops"
               className="inline-flex min-h-[44px] items-center gap-2 rounded-sm bg-copper-300 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-copper-400 transition-colors"
             >
               Workshops and talks <ArrowRight className="w-4 h-4" aria-hidden="true" />
