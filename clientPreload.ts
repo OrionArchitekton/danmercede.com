@@ -1,6 +1,6 @@
 import type { CorpusState } from './corpusContext';
 import { preloadCorpusForPath } from './corpusContext';
-import { shouldHydrate } from './hydration';
+import { normalizePath, shouldHydrate } from './hydration';
 import type { WorkShowcase } from './types';
 import { WORK_SHOWCASE_LOADERS, normalizeWorkSlug } from './worksShowcaseIndex';
 
@@ -86,4 +86,23 @@ export async function planMount(
     if (data.failed) return { mode: 'static' };
   }
   return { mode: 'hydrate', initialCorpus: data.initialCorpus, initialShowcase: data.initialShowcase };
+}
+
+const PRELOAD_RELOAD_KEY = 'dm:preload-reload';
+
+// A failed dynamic import can stay cached for this document, so the in-page retry in
+// planMount may fail again without fetching. One full reload is the real retry. Allow
+// it once per path per session: a second failure keeps the static page, so a broken
+// chunk can never loop reloads. No usable session storage means no reload.
+export function claimPreloadReload(getStorage: () => Storage, pathname: string): boolean {
+  try {
+    const storage = getStorage();
+    const path = normalizePath(pathname);
+    const claimed: string[] = JSON.parse(storage.getItem(PRELOAD_RELOAD_KEY) ?? '[]');
+    if (!Array.isArray(claimed) || claimed.includes(path)) return false;
+    storage.setItem(PRELOAD_RELOAD_KEY, JSON.stringify([...claimed, path].slice(-20)));
+    return true;
+  } catch {
+    return false;
+  }
 }

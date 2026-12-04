@@ -5,7 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { normalizePath, shouldHydrate } from '../hydration';
-import { loadInitialRouteData, planMount } from '../clientPreload';
+import { claimPreloadReload, loadInitialRouteData, planMount } from '../clientPreload';
+import { preloadCorpusForPath } from '../corpusContext';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -143,12 +144,58 @@ test('planMount still renders fresh on an unrendered route when its preload fail
   assert.equal(plan.mode, 'render', 'no static markup to keep: render and let the page load lazily');
 });
 
-test('the client entry leaves #root untouched when the plan keeps the static page', () => {
+test('the client entry returns from the static plan before any #root write', () => {
   const entry = read('index.tsx');
-  const staticBranch = entry.indexOf("plan.mode === 'static'");
-  assert.ok(staticBranch >= 0, 'index.tsx must handle the static plan');
+  const m = entry.match(/\n  if \(plan\.mode === 'static'\) \{\n([\s\S]*?)\n  \}\n/);
+  assert.ok(m, 'index.tsx must handle the static plan in its own block');
+  const block = m[1];
+  assert.match(block, /\n    return;$/, 'the static block must end by returning');
+  assert.doesNotMatch(block, /hydrateRoot\(|createRoot\(|textContent\s*=/, 'the static block must not write #root');
+  const blockEnd = (m.index ?? 0) + m[0].length;
   const firstRootWrite = Math.min(
-    ...['hydrateRoot(', 'createRoot(', 'textContent ='].map((m) => entry.indexOf(m)).filter((i) => i >= 0),
+    ...['hydrateRoot(', 'createRoot(', 'textContent ='].map((t) => entry.indexOf(t)).filter((i) => i >= 0),
   );
-  assert.ok(staticBranch < firstRootWrite, 'the static plan must return before any #root write');
+  assert.ok(blockEnd <= firstRootWrite, 'every #root write must come after the static block returns');
+  assert.match(block, /claimPreloadReload\(/, 'the static plan must try one full reload before staying static');
+});
+
+// A failed dynamic import can stay cached for the document, so the in-page retry may
+// fail again without fetching. One full reload per path per session is the real retry;
+// a second failure keeps the static page, so a broken chunk can never loop reloads.
+function memoryStorage(): Storage {
+  const m = new Map<string, string>();
+  return {
+    get length() {
+      return m.size;
+    },
+    clear: () => m.clear(),
+    getItem: (k) => (m.has(k) ? (m.get(k) as string) : null),
+    key: (i) => Array.from(m.keys())[i] ?? null,
+    removeItem: (k) => void m.delete(k),
+    setItem: (k, v) => void m.set(k, String(v)),
+  };
+}
+
+test('claimPreloadReload allows one reload per path per session, then keeps the page static', () => {
+  const store = memoryStorage();
+  assert.equal(claimPreloadReload(() => store, '/guides/a'), true, 'first failure: reload once');
+  assert.equal(claimPreloadReload(() => store, '/guides/a/'), false, 'same route again: stay static, no loop');
+  assert.equal(claimPreloadReload(() => store, '/guides/b'), true, 'another route gets its own reload');
+});
+
+test('claimPreloadReload never reloads when session storage is unavailable', () => {
+  assert.equal(
+    claimPreloadReload(() => {
+      throw new Error('SecurityError');
+    }, '/guides/a'),
+    false,
+  );
+});
+
+test('a note detail route preloads only the note bodies it renders, not the archive index', async () => {
+  const out = await preloadCorpusForPath('/notes/2026-11-21-the-default-picked-the-gpu');
+  assert.ok(Array.isArray(out.notes) && out.notes.length > 0, 'detail route must preload note bodies');
+  assert.equal(out.notesMeta, null, 'an index chunk failure must not block hydrating a note detail page');
+  const archive = await preloadCorpusForPath('/notes');
+  assert.ok(Array.isArray(archive.notesMeta) && archive.notesMeta.length > 0);
 });

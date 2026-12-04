@@ -4,7 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { CorpusProvider } from './corpusContext';
 import { WorkShowcaseProvider } from './components/WorkShowcaseContext';
-import { planMount } from './clientPreload';
+import { claimPreloadReload, planMount } from './clientPreload';
 import { normalizePath } from './hydration';
 import { trackEvent } from './analytics/gaConfig';
 import './index.css';
@@ -36,6 +36,10 @@ async function mount(): Promise<void> {
   // rendered route's data chunk keeps failing, keep its static markup untouched.
   const plan = await planMount(window.location.pathname, rootElement.dataset.renderedPath);
   if (plan.mode === 'static') {
+    if (claimPreloadReload(() => window.sessionStorage, window.location.pathname)) {
+      window.location.reload();
+      return;
+    }
     console.error('Initial route data failed to load; keeping the prerendered page without hydrating');
     return;
   }
