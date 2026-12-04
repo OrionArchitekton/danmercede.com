@@ -32,12 +32,21 @@ test('classifyCtaHref ignores every other internal or third-party link', () => {
   }
 });
 
-test('classifyCtaHref maps OIA links to host+path only, dropping UTM tags and fragments', () => {
+test('classifyCtaHref maps OIA conversion links to host+path only, dropping UTM tags and fragments', () => {
   assert.deepEqual(
     classifyCtaHref('https://www.orionintelligenceagency.com/readiness-scan?utm_source=danmercede.com&utm_medium=hub_cta#x'),
     { kind: 'oia', destination: 'orionintelligenceagency.com/readiness-scan' },
   );
-  assert.deepEqual(classifyCtaHref('https://www.orionintelligenceagency.com'), { kind: 'oia', destination: 'orionintelligenceagency.com/' });
+  assert.deepEqual(classifyCtaHref('https://www.orionintelligenceagency.com/ai-reliability'), { kind: 'oia', destination: 'orionintelligenceagency.com/ai-reliability' });
+});
+
+// Review 2026-12-04: evidence and source links to OIA pages (sitemap, insights,
+// case studies on /proof) are not inquiries; they stay measurable but separable.
+test('classifyCtaHref separates OIA reference links from OIA conversion links', () => {
+  assert.deepEqual(classifyCtaHref('https://www.orionintelligenceagency.com/sitemap-0.xml'), { kind: 'oia_reference', destination: 'orionintelligenceagency.com/other' });
+  assert.deepEqual(classifyCtaHref('https://www.orionintelligenceagency.com/case-studies'), { kind: 'oia_reference', destination: 'orionintelligenceagency.com/other' });
+  assert.deepEqual(classifyCtaHref('https://www.orionintelligenceagency.com/?utm_source=danmercede.com'), { kind: 'oia_reference', destination: 'orionintelligenceagency.com/' });
+  assert.deepEqual(classifyCtaHref('https://www.orionintelligenceagency.com/alex%40example.com'), { kind: 'oia_reference', destination: 'orionintelligenceagency.com/other' });
 });
 
 test('classifyCtaHref maps every mailto to a bare "mailto" destination (never the address or subject)', () => {
@@ -72,6 +81,16 @@ test('ctaClickParams never forwards an email address, even from a link label or 
   assert.equal(params.cta_label, 'email address');
   assert.equal(params.cta_location, 'content');
   assert.doesNotMatch(JSON.stringify(params), /@/);
+});
+
+// Review 2026-12-04: a visitor-controlled source address (an address-bearing path
+// on the 404 shell, or a double-encoded email in a campaign tag) must not ride along.
+test('ctaClickParams drops an encoded email address from the page path or campaign tags', () => {
+  const onPath = ctaClickParams({ href: '/connect', label: 'Contact', location: 'nav', pageHref: 'https://www.danmercede.com/alex%40example.com' })!;
+  assert.equal(onPath.page_location, 'https://www.danmercede.com/');
+  const doubleEncoded = ctaClickParams({ href: '/connect', label: 'Contact', location: 'nav',
+    pageHref: 'https://www.danmercede.com/guides/a?utm_source=li&utm_content=alex%2540example.com' })!;
+  assert.equal(doubleEncoded.page_location, 'https://www.danmercede.com/guides/a?utm_source=li');
 });
 
 test('ctaClickParams caps label length and falls back to the kind when the label is empty', () => {
@@ -122,8 +141,8 @@ test('installCtaClickTracking sends one cta_click per qualifying primary click a
 
   click('inner');
   click('w');
-  click('c', { button: 1 });
-  assert.equal(calls.length, 1, 'exactly one event: non-CTA and non-primary clicks send nothing');
+  click('c', { button: 2 });
+  assert.equal(calls.length, 1, 'exactly one event: non-CTA and secondary clicks send nothing');
   assert.equal(calls[0][0], 'event');
   assert.equal(calls[0][1], 'cta_click');
   assert.deepEqual(
@@ -131,9 +150,14 @@ test('installCtaClickTracking sends one cta_click per qualifying primary click a
     { cta_kind: 'connect', cta_destination: '/connect', cta_location: 'content', cta_label: 'Contact Dan', page_location: 'https://www.danmercede.com/works', debug_mode: undefined },
   );
 
+  // Review 2026-12-04: a middle-click opens the link in a new tab (auxclick).
+  win.document.getElementById('c')!.dispatchEvent(new dom.window.MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }));
+  assert.equal(calls.length, 2, 'middle-click counts once');
+
   uninstall();
   click('c');
-  assert.equal(calls.length, 1, 'no events after uninstall');
+  win.document.getElementById('c')!.dispatchEvent(new dom.window.MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }));
+  assert.equal(calls.length, 2, 'no events after uninstall');
 });
 
 test('installCtaClickTracking is a no-op without gtag (dev, preview, unconfigured)', () => {
