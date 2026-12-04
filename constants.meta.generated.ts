@@ -425,6 +425,19 @@ export const THOUGHTS_META: ThoughtMeta[] = [
 
 export const GUIDES_META: GuideMeta[] = [
   {
+    "title": "GitHub Now Blocks pull_request_target in Public Repos: How I Fixed a Required Check That Stopped Starting",
+    "slug": "pull-request-target-blocked-public-repos",
+    "date": "2026-12-03",
+    "reviewed": "2026-12-03",
+    "category": "Agent Engineering",
+    "description": "Since December 2, 2026, GitHub Actions blocks pull_request_target by default in public repositories. A blocked run shows startup_failure with zero jobs. This guide covers how to confirm the cause, the one-file Actions policy that fixed my site, why that workflow is safe to allow, and how to prove the fix.",
+    "lead": "My site's trusted verification check went from green on December 2 to startup_failure on every run on December 3, with zero jobs and no useful error. The cause was GitHub's new default block on pull_request_target in public repos, and the fix was a policy scoped to one workflow file.",
+    "readingMinutes": 6,
+    "formatLabels": [
+      "Code"
+    ]
+  },
+  {
     "title": "Preserving Conversation Branches in Neo4j: A Runnable Example",
     "slug": "preserving-conversation-branches-neo4j",
     "date": "2026-11-17",
