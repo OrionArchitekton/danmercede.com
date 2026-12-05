@@ -7,6 +7,8 @@
 // id, a GTM id, a typo — resolves to null and the component is a no-op. So dev,
 // preview, and any deploy where VITE_GA_MEASUREMENT_ID is not set emit nothing.
 
+import { carriesPersonalData, normalizeForDetection } from './personalData';
+
 export interface GaConsentDefaults {
   ad_storage: 'denied';
   ad_user_data: 'denied';
@@ -153,18 +155,79 @@ export function trackEvent(
 // address, a token, a search term) and the fragment are dropped before the hit
 // leaves the browser, so a link that carries personal data cannot forward it to
 // Google Analytics. Works for absolute URLs and for path+search strings.
+// Campaign values pass through unchanged unless the shared detector finds an email
+// address or a phone number in them, in any encoded form (owner decision 2026-12-05).
 const CAMPAIGN_PARAMS = new Set(['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']);
+
+// A path segment the same detector flags (a phone number or an email address typed
+// into a URL the 404 shell or the /works/:slug/* route renders) is replaced with this
+// placeholder. Clean segments and the trailing slash are kept as they are.
+export const REDACTED_SEGMENT = '_redacted';
+
+// Query pairs as raw text, decoded strictly: URLSearchParams turns a bad escape into
+// a replacement character, which would hide it from the detector, so a value that
+// does not decode is null and is treated as personal.
+function strictQueryPairs(search: string): Array<[string, string | null]> {
+  const decode = (raw: string): string | null => {
+    try { return decodeURIComponent(raw.replace(/\+/g, ' ')); } catch { return null; }
+  };
+  return search.replace(/^\?/, '').split('&').filter(Boolean).map((part) => {
+    const eq = part.indexOf('=');
+    return [decode(eq < 0 ? part : part.slice(0, eq)) ?? '', eq < 0 ? '' : decode(part.slice(eq + 1))];
+  });
+}
+
+// A path segment decoded until it stops changing, within a bound. Null when it does
+// not decode or is still escaped at the bound: that segment is redacted (refused).
+const SEGMENT_DECODE_LIMIT = 6;
+function decodeSegmentFully(seg: string): string | null {
+  let v = seg;
+  for (let step = 0; ; step += 1) {
+    if (!/%[0-9a-f]{2}/i.test(v)) return v;
+    if (step === SEGMENT_DECODE_LIMIT) return null;
+    let next: string;
+    try { next = decodeURIComponent(v); } catch { return null; }
+    if (next === v) return null;
+    v = next;
+  }
+}
+
+// A segment made only of digits and phone separators once fully decoded (an encoded
+// slash or a double-encoded space included): a run of these is also checked joined,
+// so a number split across segments (/415/555/0132, /415%2F555/0132) is caught.
+const isNumericText = (decoded: string) => {
+  const v = normalizeForDetection(decoded);
+  return /\d/.test(v) && /^[\d\s.\-()+/]+$/.test(v);
+};
+
+function redactPath(pathname: string): string {
+  const segs = pathname.split('/');
+  const decoded = segs.map(decodeSegmentFully);
+  const out = segs.map((seg, i) => (seg && (decoded[i] === null || carriesPersonalData(seg)) ? REDACTED_SEGMENT : seg));
+  const numeric = decoded.map((d) => d !== null && isNumericText(d));
+  for (let i = 0; i < segs.length;) {
+    if (!numeric[i]) { i += 1; continue; }
+    let j = i;
+    while (j < segs.length && numeric[j]) j += 1;
+    if (j - i > 1 && carriesPersonalData(decoded.slice(i, j).join('/'))) {
+      for (let k = i; k < j; k += 1) out[k] = REDACTED_SEGMENT;
+    }
+    i = j;
+  }
+  return out.join('/');
+}
 
 export function redactUrlForAnalytics(href: string): string {
   const absolute = /^[a-z][a-z0-9+.-]*:/i.test(href);
   const url = new URL(href, 'https://www.danmercede.com');
   const kept = new URLSearchParams();
-  url.searchParams.forEach((value, key) => {
-    // Campaign values are free text; one carrying an email address is dropped too.
-    if (CAMPAIGN_PARAMS.has(key) && !value.includes('@')) kept.append(key, value);
-  });
+  for (const [key, value] of strictQueryPairs(url.search)) {
+    // Campaign values are free text; one carrying personal data is dropped too.
+    if (CAMPAIGN_PARAMS.has(key) && value !== null && !carriesPersonalData(value)) kept.append(key, value);
+  }
   const query = kept.toString();
-  const rest = `${url.pathname}${query ? `?${query}` : ''}`;
+  const path = redactPath(url.pathname);
+  const rest = `${path}${query ? `?${query}` : ''}`;
   return absolute ? `${url.origin}${rest}` : rest;
 }
 
@@ -172,4 +235,44 @@ export function redactUrlForAnalytics(href: string): string {
 // send the same redacted URL that the GA4 page_view carries.
 export function redactEventUrl<T extends { url: string }>(event: T): T {
   return { ...event, url: redactUrlForAnalytics(event.url) };
+}
+
+// GA4 fills dl and dr on page_view and on its automatic events (outbound click,
+// scroll) from the page context unless the hit sets them. The cleaned context is set
+// globally with gtag('set') before config and again on every in-app route change,
+// before that route's hit, so no hit falls back to the raw address bar or
+// document.referrer. After an in-app navigation the referrer is the previous in-app
+// page (document.referrer still names the entry page), and cta_click reads the same
+// referrer through analyticsReferrer.
+export interface AnalyticsPageContext { page_location: string; page_referrer?: string }
+type PageContextSource = { location: { href: string }; document: { referrer: string } };
+
+function redactReferrerForAnalytics(referrer: string): string | undefined {
+  const raw = referrer.trim();
+  if (!raw) return undefined;
+  let url: URL;
+  try { url = new URL(raw); } catch { return undefined; }
+  if (url.protocol === 'https:' || url.protocol === 'http:') return redactUrlForAnalytics(url.href);
+  // A non-web referrer (an app) is sent as its scheme and host only.
+  return url.host ? `${url.protocol}//${url.host}/` : undefined;
+}
+
+export function analyticsPageContext(win: PageContextSource, previousHref?: string | null): AnalyticsPageContext {
+  const referrer = redactReferrerForAnalytics(previousHref ?? win.document.referrer ?? '');
+  return { page_location: redactUrlForAnalytics(win.location.href), ...(referrer ? { page_referrer: referrer } : {}) };
+}
+
+// The raw referrer each window's current page was reached from (cleaned when sent).
+const currentReferrer = new WeakMap<object, string>();
+
+export function analyticsReferrer(win: PageContextSource): string {
+  return currentReferrer.get(win) ?? win.document.referrer ?? '';
+}
+
+export function setAnalyticsPageContext(
+  win: PageContextSource & { gtag?: (...args: unknown[]) => void },
+  previousHref?: string | null,
+): void {
+  currentReferrer.set(win, previousHref ?? win.document.referrer ?? '');
+  win.gtag?.('set', analyticsPageContext(win, previousHref));
 }
