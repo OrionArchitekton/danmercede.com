@@ -91,8 +91,8 @@ never counted as site findings.
 | `no pages to scan` | Build emitted no `index.html` | Check the Build step |
 | `scan deadline reached before the detector could start` | Install, build or the route checks used up the scan clock (20 of the job's 25 minutes, set by the first step) | Check the step timings; a slow `npm ci` or a preview server that accepts connections but never answers are the usual causes |
 | `detector timed out` | The detector ran past the scan clock (or `--timeout-ms`, 15 minutes by default, whichever comes first); its whole process tree was killed | Check `detector.stderr.txt`; a page that never settles is the usual cause |
-| the preview server did not start | Port or build output problem; the scan still runs and reports the pages that did not answer | Read the printed preview log |
-| `no pages to scan` after a red Install or Build step | Install (8 minute step limit) or build (6 minute step limit) failed or hung; the scan step still runs (`if: !cancelled()`) so a report and artifact exist | Fix the failing step first; the lint result is not meaningful until the build is green |
+| `preview server did not start` | The readiness step failed: port or build output problem, or a server that accepts connections and never answers (each readiness probe stops at 2 seconds, the step at 2 minutes). The scan still runs and writes this report, but probes no route and starts no detector, even if the preview answers later | Read the printed preview log |
+| `build step failed` | The Build step did not succeed: it failed, hit its 6 minute step limit, or was skipped after a failed install (8 minute step limit). The scan step still runs (`if: !cancelled()`) so a report and artifact exist, but pages a failed build left behind are listed, not scanned, and the detector is not started | Fix the failing step first; the lint result is not meaningful until the build is green |
 
 ## Run locally (container only, no network)
 
