@@ -405,7 +405,7 @@ test('the build publishes exactly the gated proof cases, each with its full narr
     for (const field of [c.title, c.lead, c.evidenceClass]) assert.ok(text.includes(field), `${route}: "${field.slice(0, 40)}"`);
     assert.ok(inner.includes('data-cta-location="proof_case_cta"'), `${route}: post-read contextual CTA missing`);
     assert.ok(inner.includes('href="/connect"'), `${route}: /connect CTA link missing`);
-    const body = c.body.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^#+\s*|^-\s+/gm, '');
+    const body = c.body.replace(/\[([^\]]*)\]\([^)]*\)/g, ' $1 ').replace(/^#+\s*|^-\s+/gm, '');
     const missing = words(body).filter((w) => !text.includes(w));
     assert.deepEqual(missing, [], `${route}: body words missing from the initial HTML`);
     assert.doesNotMatch(inner, /<iframe\b/i, `${route}: no frame in the initial HTML`);
