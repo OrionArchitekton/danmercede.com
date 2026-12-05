@@ -7,6 +7,7 @@
 // id, a GTM id, a typo — resolves to null and the component is a no-op. So dev,
 // preview, and any deploy where VITE_GA_MEASUREMENT_ID is not set emit nothing.
 
+import { DIAGRAMS_META, NOTES_SEO, THOUGHTS_META } from '../constants.meta.generated';
 import { carriesPersonalData, looksLikePhone, MAX_CHECKED_LENGTH, normalizeForDetection } from './personalData';
 
 export interface GaConsentDefaults {
@@ -192,19 +193,25 @@ function decodeSegmentFully(seg: string): string | null {
   }
 }
 
-// The exact text that is sent, read for the phone check: a % (escape) or + (space in
-// a query value) is a separator, so the escape's hex digits stay visible as digits.
-// An escape that the encoder made for punctuation, a space or a non-ASCII byte is a
-// separator and its hex digits are dropped (%282026%29, %D1%82_2026); one for a
-// letter, digit or control character keeps them, since nothing encodes those for
-// a reason (/415%555%0132 is sent as written).
+// The exact text that is sent, read for the phone check (master n1499, issue 298):
+// every % (an escape or a stray percent sign) and every + (a space in a query value)
+// is a separator, and every other character stays, an escape's hex digits included,
+// because what is sent shows them (/415%555%0132, /%2255%220132).
 export function emittedForCheck(sent: string): string {
-  return sent.replace(/%([0-9a-f]{2})|[%+]/gi, (whole: string, hex?: string) => {
-    if (!hex) return ' ';
-    const byte = parseInt(hex, 16);
-    const keepsDigits = byte < 0x20 || byte === 0x7f || /[0-9a-z]/i.test(String.fromCharCode(byte));
-    return keepsDigits ? ` ${hex}` : ' ';
-  });
+  return sent.replace(/[%+]/g, ' ');
+}
+
+// The one declared date-only field (master n1499): the leading YYYY-MM-DD of a
+// published /thoughts, /notes or /diagrams slug, the second segment of its page path.
+// The router serves those pages at their dated slugs, so that date is the site's own
+// text. A date anywhere else (a campaign value, a label, an unpublished slug, another
+// segment) is a digit run like any other.
+const DATE_ONLY_PREFIX = /^\d{4}-\d{2}-\d{2}(?=-|$)/;
+let datedSlugs: Set<string> | null = null;
+function withoutDeclaredDate(segs: string[], i: number): string {
+  datedSlugs ??= new Set([...THOUGHTS_META.map((t) => `thoughts/${t.slug}`), ...NOTES_SEO.map((n) => `notes/${n.slug}`),
+    ...DIAGRAMS_META.map((d) => `diagrams/${d.slug}`)]);
+  return i === 2 && datedSlugs.has(`${segs[1]}/${segs[2]}`) ? segs[2].replace(DATE_ONLY_PREFIX, '') : segs[i];
 }
 
 // The whole decoded path is also checked once, segments joined and empty segments
@@ -214,8 +221,10 @@ export function emittedForCheck(sent: string): string {
 function redactPath(pathname: string): string {
   if (pathname.length > MAX_CHECKED_LENGTH) return `/${REDACTED_SEGMENT}`;
   const segs = pathname.split('/');
-  const decoded = segs.map(decodeSegmentFully);
-  const out = segs.map((seg, i) => (seg && (decoded[i] === null || carriesPersonalData(seg)) ? REDACTED_SEGMENT : seg));
+  // Every check reads the segments with the declared date-only field taken out.
+  const checked = segs.map((_, i) => withoutDeclaredDate(segs, i));
+  const decoded = checked.map(decodeSegmentFully);
+  const out = segs.map((seg, i) => (seg && (decoded[i] === null || carriesPersonalData(checked[i])) ? REDACTED_SEGMENT : seg));
   const whole = decoded.filter((d): d is string => Boolean(d)).join('/');
   if (looksLikePhone(whole)) {
     decoded.forEach((d, i) => {
@@ -225,9 +234,9 @@ function redactPath(pathname: string): string {
   // The path as it will be sent is checked too, with % read as a separator: an escape
   // can swallow the separator between digit groups (/415%555%0132 decodes to
   // 415U5\x0132, but is sent as written).
-  if (looksLikePhone(emittedForCheck(out.filter((seg) => seg && seg !== REDACTED_SEGMENT).join('/')))) {
+  if (looksLikePhone(emittedForCheck(checked.filter((c, i) => c && out[i] !== REDACTED_SEGMENT).join('/')))) {
     out.forEach((seg, i) => {
-      if (/\d/.test(seg) && seg !== REDACTED_SEGMENT) out[i] = REDACTED_SEGMENT;
+      if (/\d/.test(checked[i]) && seg !== REDACTED_SEGMENT) out[i] = REDACTED_SEGMENT;
     });
   }
   return out.join('/');

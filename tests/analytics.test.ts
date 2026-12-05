@@ -208,19 +208,17 @@ test('carriesPersonalData normalizes Unicode dashes and digits before detecting'
   }
 });
 
-// PR 286 cycle 2: an ISO date (YYYY-MM-DD, or YYYYMMDD set off by separators) is not
-// a phone number, so date-stamped campaign names survive. A phone number with the
-// same digit count is still dropped.
-test('carriesPersonalData exempts ISO date shapes from the phone rule', async () => {
+// PR 286 cycle 2 exempted ISO date shapes from the phone rule. Master n1499 removed
+// the exemption: a date in a campaign value is a run of 8 digits like a phone number.
+test('carriesPersonalData treats an ISO date shape like any other digit run (n1499)', async () => {
   const { carriesPersonalData } = await import('../analytics/personalData');
-  for (const v of ['weekly-2026-12-05', '2026-12-05', 'launch_20261205', 'weekly-20261205-promo', 'ed-2026\u201112\u201105']) {
-    assert.equal(carriesPersonalData(v), false, v);
-  }
-  for (const v of ['5550-1234', '55501234', '555 01234', 'weekly-5550-1234', '2026-13-05', 'call-20261205-5550100']) {
+  for (const v of ['weekly-2026-12-05', '2026-12-05', 'launch_20261205', 'weekly-20261205-promo', 'ed-2026\u201112\u201105',
+    '5550-1234', '55501234', '555 01234', 'weekly-5550-1234', '2026-13-05', 'call-20261205-5550100']) {
     assert.equal(carriesPersonalData(v), true, v);
   }
+  for (const v of ['2026-12', 'q4-2026', 'ed11']) assert.equal(carriesPersonalData(v), false, v);
   const { redactUrlForAnalytics } = await import('../analytics/gaConfig');
-  assert.equal(redactUrlForAnalytics('/?utm_campaign=weekly-2026-12-05'), '/?utm_campaign=weekly-2026-12-05');
+  assert.equal(redactUrlForAnalytics('/?utm_campaign=weekly-2026-12-05'), '/');
   assert.equal(redactUrlForAnalytics('/?utm_source=li&utm_content=5550-1234'), '/?utm_source=li');
 });
 
@@ -252,7 +250,9 @@ test('redactUrlForAnalytics replaces a path segment that carries personal data',
   assert.equal(redactUrlForAnalytics('https://www.danmercede.com/alex%40example.com'), 'https://www.danmercede.com/_redacted');
   assert.equal(redactUrlForAnalytics('/alex%2540example.com/x/?utm_source=li&utm_content=5550100'), '/_redacted/x/?utm_source=li');
   assert.equal(redactUrlForAnalytics('/works/proctor/415\u2011555\u20110132/'), '/works/proctor/_redacted/');
-  assert.equal(redactUrlForAnalytics('/notes/2026-12-05-field-note'), '/notes/2026-12-05-field-note');
+  // Master n1499: only a published dated slug is a declared date-only field.
+  assert.equal(redactUrlForAnalytics('/notes/2026-12-05-field-note'), '/notes/_redacted');
+  assert.equal(redactUrlForAnalytics('/notes/2026-12-04-write-down-the-no'), '/notes/2026-12-04-write-down-the-no');
 });
 
 test('redactUrlForAnalytics leaves every published route unchanged', async () => {
@@ -332,7 +332,8 @@ test('carriesPersonalData applies no date exemption after a + and country code',
   const { redactUrlForAnalytics } = await import('../analytics/gaConfig');
   for (const v of ['+45 20261205', '+45-2026-12-05', '+4520121105', '+1 (2026) 12-05']) assert.equal(carriesPersonalData(v), true, v);
   assert.equal(redactUrlForAnalytics('/?utm_source=li&utm_content=%2B45+20261205'), '/?utm_source=li');
-  assert.equal(carriesPersonalData('weekly-2026-12-05'), false);
+  // Master n1499: no date exemption remains, so a date without a prefix is caught too.
+  assert.equal(carriesPersonalData('weekly-2026-12-05'), true);
 });
 
 // PR 286 cycle 3: the page-context effect re-runs on the raw path, so two URLs that
@@ -371,10 +372,12 @@ test('carriesPersonalData applies no date exemption after a 00 or 011 internatio
     assert.equal(redactUrlForAnalytics(`/?utm_source=li&utm_content=${encodeURIComponent(v)}`), '/?utm_source=li', v);
     assert.equal(label(v), 'connect', v);
   }
+  // Master n1499: these were exempt dates; neither a campaign value nor a label is a
+  // date-only field, so they are dropped too.
   for (const v of ['weekly-2026-12-05', '2026-12-05', 'launch_20261205', 'Launch 2026-12-05']) {
-    assert.equal(carriesPersonalData(v), false, v);
-    assert.equal(redactUrlForAnalytics(`/?utm_campaign=${encodeURIComponent(v)}`), `/?utm_campaign=${new URLSearchParams({ x: v }).toString().slice(2)}`, v);
-    assert.equal(label(v), v, v);
+    assert.equal(carriesPersonalData(v), true, v);
+    assert.equal(redactUrlForAnalytics(`/?utm_campaign=${encodeURIComponent(v)}`), '/', v);
+    assert.equal(label(v), 'connect', v);
   }
 });
 

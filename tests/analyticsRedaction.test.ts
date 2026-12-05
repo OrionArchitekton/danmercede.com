@@ -15,13 +15,13 @@ const read = (rel: string) => readFileSync(path.join(root, rel), 'utf8');
 
 // Issue 283 redesign (supersedes PR 286, see its park note). The phone check no
 // longer lists separators: every character that is not a letter or a digit is
-// removed, then a run of seven or more digits is a phone number. The ISO-date
-// exemption stays, and a +, 00 or 011 dialing prefix removes it.
+// removed, then a run of seven or more digits is a phone number. Master n1499 dropped
+// the ISO-date exemption and the telephone keyword list (see the design pass below).
 
 const SEPARATORS = ['_', ',', ':', ';', '~', '​', '·', '*', '#', '|', '•', '　', ' ', '/', '\\', '='];
 const SITE_UTM_VALUES = ['danmercede.com', 'hub_cta', 'ecosystem', 'readiness_scan', 'connect_composer', 'track_b_bridge',
   'claude_code_controls_grok_bot', 'technical-guides-2026-11', 'technical-guides', 'ed11', 'fcn_ed11', 'fcn_ed14', 'linkedin',
-  'newsletter', 'failclosed', 'agent-demo-video', 'codex-rule-ledger', 'weekly-2026-12-05'];
+  'newsletter', 'failclosed', 'agent-demo-video', 'codex-rule-ledger'];
 
 // Slice 1: the detector.
 test('carriesPersonalData finds a phone number whatever separates its digit groups', () => {
@@ -33,9 +33,11 @@ test('carriesPersonalData finds a phone number whatever separates its digit grou
   for (const v of ['call_415_555_0132', 'Call 415_555_0132', 'tel:+1.415.555.0132', '+45_20261205', 'call_0045_20261205', '011~45~20261205']) {
     assert.equal(carriesPersonalData(v), true, v);
   }
-  for (const v of [...SITE_UTM_VALUES, 'launch_20261205', 'ed-2026-12-05_v2', 'q4-2026', 'Contact Dan', '415a555b0132']) {
+  for (const v of [...SITE_UTM_VALUES, 'q4-2026', 'Contact Dan', '415a555b0132']) {
     assert.equal(carriesPersonalData(v), false, v);
   }
+  // Master n1499: a date outside the declared date-only field is a run of 8 digits.
+  for (const v of ['launch_20261205', 'ed-2026-12-05_v2', 'weekly-2026-12-05']) assert.equal(carriesPersonalData(v), true, v);
 });
 
 // Slice 2: the whole decoded path is checked once (segments joined, empty segments
@@ -79,7 +81,8 @@ test('cta_click drops a label that carries a phone number with any separator', (
     assert.equal(label(l), 'connect', l);
   }
   assert.equal(label('Contact Dan'), 'Contact Dan');
-  assert.equal(label('Speaking 2026-12-05'), 'Speaking 2026-12-05');
+  // Master n1499: a label is not a date-only field.
+  assert.equal(label('Speaking 2026-12-05'), 'connect');
 });
 
 // Slice 5: hydration_error's page_path goes through the same redactor.
@@ -147,18 +150,20 @@ test('a percent escape that swallows a separator does not hide a phone number in
   assert.equal(redactUrlForAnalytics('/415%555%0132'), '/_redacted');
   assert.equal(redactUrlForAnalytics('https://www.danmercede.com/a/415%555%0132'), 'https://www.danmercede.com/a/_redacted');
   assert.equal(redactUrlForAnalytics('/?utm_source=li&utm_term=415%25555%250132'), '/?utm_source=li');
-  for (const href of ['/?utm_campaign=launch+20261205', '/?utm_content=caf%C3%A9', '/notes/2026-12-04-write-down-the-no']) {
+  for (const href of ['/?utm_content=caf%C3%A9', '/notes/2026-12-04-write-down-the-no']) {
     assert.equal(redactUrlForAnalytics(href), href, href);
   }
+  // Master n1499: a campaign value is not a date-only field.
+  assert.equal(redactUrlForAnalytics('/?utm_campaign=launch+20261205'), '/');
 });
 
-// Item 3: an underscore may separate the parts of an ISO date; a dialing prefix
-// still removes the exemption.
-test('an ISO date with underscores is not a phone number unless a dialing prefix comes first', () => {
+// Item 3 (cycle 2): an underscore-separated date was exempt. Master n1499: no date is
+// exempt by shape, so with or without a dialing prefix it is a run of 8 digits.
+test('an ISO date with underscores is a run of digits like any other (n1499)', () => {
   for (const v of ['newsletter_2026_12_05', '2026_12_05']) {
-    assert.equal(carriesPersonalData(v), false, v);
-    assert.equal(redactUrlForAnalytics(`/connect?utm_campaign=${v}`), `/connect?utm_campaign=${v}`, v);
-    assert.equal(redactUrlForAnalytics(`/notes/${v}`), `/notes/${v}`, v);
+    assert.equal(carriesPersonalData(v), true, v);
+    assert.equal(redactUrlForAnalytics(`/connect?utm_campaign=${v}`), '/connect', v);
+    assert.equal(redactUrlForAnalytics(`/notes/${v}`), '/notes/_redacted', v);
   }
   for (const v of ['+45_2026_12_05', '0045_2026_12_05', '011_45_2026_12_05']) assert.equal(carriesPersonalData(v), true, v);
 });
@@ -175,14 +180,20 @@ test('an unparseable address becomes a redacted placeholder without throwing', (
 // Cycle 3 review (PR 294 at 49920e4).
 const keptUtm = (href: string, key: string) => new URL(redactUrlForAnalytics(href), 'https://www.danmercede.com').searchParams.get(key);
 
-// Item 1: in the sent form, an escape for punctuation, a space or a non-ASCII byte is
-// a separator and loses its hex digits; only an escape for a letter, digit or control
-// character keeps them.
-test('escapes for punctuation, spaces and non-ASCII bytes do not make digits in what is sent', () => {
-  const values: Array<[string, string]> = [['Spring+Sale+(2026)', 'Spring Sale (2026)'], ['%272026%27', "'2026'"],
-    ['issue%2312345', 'issue#12345'], ['$10000', '$10000'], ['%D0%BC%D0%B0%D1%80%D1%82_2026', 'март_2026']];
-  for (const [raw, decoded] of values) assert.equal(keptUtm(`/connect?utm_campaign=${raw}`, 'utm_campaign'), decoded, raw);
-  assert.equal(redactUrlForAnalytics('/release%202026%2012'), '/release%202026%2012');
+// Item 1 (cycle 3): an escape for punctuation, a space or a non-ASCII byte lost its hex
+// digits in the sent form. Issue 298 showed that hides digit groups (%2255%220132 is
+// sent showing 2255220132). Master n1499: every % is a separator and every digit in
+// what is sent stays, so a short number next to such an escape is now dropped too
+// (fail closed). Values without that shape are kept as before.
+test('escapes in what is sent keep their hex digits (n1499, issue 298)', () => {
+  for (const raw of ['Spring+Sale+(2026)', '%272026%27', 'issue%2312345', '$10000', '%D0%BC%D0%B0%D1%80%D1%82_2026']) {
+    assert.equal(keptUtm(`/connect?utm_campaign=${raw}`, 'utm_campaign'), null, raw);
+  }
+  const kept: Array<[string, string]> = [['Spring+Sale+2026', 'Spring Sale 2026'], ['caf%C3%A9+cr%C3%A8me', 'café crème'],
+    ['%D0%BC%D0%B0%D1%80%D1%82', 'март'], ['issue%23123', 'issue#123']];
+  for (const [raw, decoded] of kept) assert.equal(keptUtm(`/connect?utm_campaign=${raw}`, 'utm_campaign'), decoded, raw);
+  assert.equal(redactUrlForAnalytics('/release%202026%2012'), '/_redacted');
+  assert.equal(redactUrlForAnalytics('/release%202026'), '/release%202026');
   assert.equal(redactUrlForAnalytics('/415%555%0132'), '/_redacted');
   assert.equal(redactUrlForAnalytics('/?utm_source=li&utm_term=415%25555%250132'), '/?utm_source=li');
 });
@@ -196,8 +207,10 @@ test('a date next to other digits is not exempt from the phone check', () => {
     assert.equal(redactUrlForAnalytics(`/?utm_source=li&utm_term=${raw}`), '/?utm_source=li', raw);
   }
   assert.equal(carriesPersonalData('415-555-2026-12-05'), true);
-  for (const raw of ['newsletter_2026_12_05', 'weekly-2026-12-05', 'launch+20261205', ...SITE_UTM_VALUES]) {
-    assert.equal(keptUtm(`/connect?utm_campaign=${raw}`, 'utm_campaign'), raw.replace(/\+/g, ' '), raw);
+  for (const raw of SITE_UTM_VALUES) assert.equal(keptUtm(`/connect?utm_campaign=${raw}`, 'utm_campaign'), raw, raw);
+  // Master n1499: these were exempt dates; a campaign value is not a date-only field.
+  for (const raw of ['newsletter_2026_12_05', 'weekly-2026-12-05', 'launch+20261205']) {
+    assert.equal(keptUtm(`/connect?utm_campaign=${raw}`, 'utm_campaign'), null, raw);
   }
 });
 
@@ -217,9 +230,8 @@ test('an over-long path or value is redacted before normalization, quickly', () 
   assert.equal(carriesPersonalData('ﷺ'.repeat(200_000)), true);
 });
 
-// Master n1498: an explicit telephone context removes the date exemption. A tel:,
-// callto: or sms: scheme, or a label starting with Call, Tel, Phone or Text, checked
-// case-insensitively once the value is decoded. A slug without a scheme keeps it.
+// Master n1498: a date in an explicit telephone context is a phone number. Master
+// n1499 dropped the keyword list: these stay caught by the digit-run rule alone.
 test('a date in an explicit telephone context is a phone number', () => {
   for (const v of ['tel:20261205', 'TEL:20261205', 'callto:20261205', 'sms:20261205', 'Sms:2026-12-05', 'Call 20261205',
     'PHONE 2026-12-05', 'text 20261205', 'Telephone: 2026_12_05']) {
@@ -235,11 +247,75 @@ test('a date in an explicit telephone context is a phone number', () => {
   for (const l of ['Call 20261205', 'PHONE 2026-12-05', 'Text 20261205', 'Tel: 2026-12-05', 'call tel:20261205']) {
     assert.equal(label(l), 'connect', `label ${l}`);
   }
-  // Date controls without a telephone context keep the exemption.
+  // Master n1499: without a telephone context these were exempt dates; no field they
+  // sit in is declared date-only, so they are dropped too.
   for (const v of ['launch-2026-12-05', 'call-20261205', 'call_2026_12_05', 'weekly 20261205', 'hotel:20261205', 'textbook-2026-12-05']) {
-    assert.equal(carriesPersonalData(v), false, v);
-    assert.equal(keptUtm(`/connect?utm_campaign=${encodeURIComponent(v)}`, 'utm_campaign'), v, `utm ${v}`);
+    assert.equal(carriesPersonalData(v), true, v);
+    assert.equal(keptUtm(`/connect?utm_campaign=${encodeURIComponent(v)}`, 'utm_campaign'), null, `utm ${v}`);
   }
-  assert.equal(redactUrlForAnalytics('/notes/call-20261205'), '/notes/call-20261205');
-  assert.equal(label('Speaking 2026-12-05'), 'Speaking 2026-12-05');
+  assert.equal(redactUrlForAnalytics('/notes/call-20261205'), '/notes/_redacted');
+  assert.equal(label('Speaking 2026-12-05'), 'connect');
+});
+
+// Design pass (master n1499). One rule: a run of seven or more digits, counted once
+// the value is decoded and every character that is not a letter or a digit is
+// removed, is a phone number. No keyword list and no date exemption by shape: the
+// only exception is the declared date-only field (the leading YYYY-MM-DD of a
+// published /thoughts, /notes or /diagrams slug in a page path).
+const n1499Utm = (v: string) => redactUrlForAnalytics(`/connect?utm_source=li&utm_term=${encodeURIComponent(v)}`);
+const n1499Path = (v: string) => redactUrlForAnalytics(`/x/${encodeURIComponent(v)}`);
+
+test('n1499: a date-shaped number is redacted whatever word, symbol or emoji comes before it', () => {
+  const leaked = ['Tlf. 20261205', 'Tlf: 20261205', 'Mobil 20261205', 'Mobile: 20261205', 'Tel. 20261205', 'TEL. 20261205',
+    'Tel.: 2026-12-05', 'Tel.20261205', 'Questions? Call 20261205', 'please call 20261205', 'ring me 20261205', 'Ring 20261205',
+    'WhatsApp 20261205', 'Ph. 20261205', 'Fax: 20261205', 'Contact 20261205', 'Téléphone: 20261205',
+    '☎ 20261205', '\u{1F4DE} 20261205', '\u{1F4DE}20261205', 'Call20261205', 'Call-20261205', '"Call" 20261205',
+    'xtel:20261205', 't​el:20261205', 'tél:20261205', 'te­l:20261205', 'Tel​ 20261205',
+    '20261205 ext 12', '20261205x12', 'a20261205b', '2026_12_05', '20261205'];
+  for (const v of leaked) {
+    assert.equal(carriesPersonalData(v), true, `detector ${JSON.stringify(v)}`);
+    assert.equal(n1499Utm(v), '/connect?utm_source=li', `utm ${JSON.stringify(v)}`);
+    assert.equal(n1499Path(v), '/x/_redacted', `path ${JSON.stringify(v)}`);
+    assert.equal(label(v), 'connect', `label ${JSON.stringify(v)}`);
+  }
+});
+
+// Issue 298: in what is sent, every % is a separator and every digit stays, the hex
+// digits of an escape included, so an escape for punctuation cannot carry digit
+// groups of a number past the check (%2255%220132 is sent showing 2255220132).
+test('n1499 / issue 298: punctuation escapes do not hide phone digits in a label, path or utm value', () => {
+  const escapes = ['%20', '%21', '%22', '%23', '%24', '%26', '%27', '%28', '%29', '%40', '%60'];
+  for (const a of escapes) {
+    for (const b of escapes) {
+      const sent = `${a}55${b}0132`;
+      // A campaign value is sent re-encoded, where a space is a +, not %20.
+      if (a !== '%20' && b !== '%20') {
+        assert.equal(redactUrlForAnalytics(`/connect?utm_source=li&utm_term=${sent}`), '/connect?utm_source=li', `utm ${sent}`);
+      }
+      assert.equal(redactUrlForAnalytics(`/x/${sent}`), '/x/_redacted', `path ${sent}`);
+      assert.equal(label(`Call ${sent}`), 'connect', `label ${sent}`);
+    }
+  }
+  // Clean controls named in issue 298.
+  for (const l of ['Read the 2026 guide', '100% of the work', 'Top 10%', 'Contact Dan']) assert.equal(label(l), l, l);
+});
+
+test('n1499: the declared date-only field is the date of a published dated slug, nothing else', () => {
+  // Every published dated page keeps its path (the sitemap guard covers all of them).
+  for (const p of ['/notes/2026-12-04-write-down-the-no', '/thoughts/2026-11-23-did-the-check-look-at-the-right-work/',
+    '/diagrams/2026-04-07-the-equation-of-liability']) {
+    assert.equal(redactUrlForAnalytics(p), p, p);
+  }
+  // A dated slug that is not published, or a published one under another section, is
+  // a date in a field that is not declared date-only.
+  for (const [p, out] of [['/notes/2026-12-05-field-note', '/notes/_redacted'], ['/thoughts/20261205', '/thoughts/_redacted'],
+    ['/x/2026-11-23-did-the-check-look-at-the-right-work', '/x/_redacted'],
+    ['/guides/2026-12-04-write-down-the-no', '/guides/_redacted'],
+    ['/notes/2026-12-04-write-down-the-no/415-555-0132', '/notes/2026-12-04-write-down-the-no/_redacted'],
+    ['/notes/2026-12-04-write-down-the-no/0132', '/notes/2026-12-04-write-down-the-no/0132']] as const) {
+    assert.equal(redactUrlForAnalytics(p), out, p);
+  }
+  // The exception never reaches a campaign value or a label.
+  assert.equal(n1499Utm('2026-12-04-write-down-the-no'), '/connect?utm_source=li');
+  assert.equal(label('2026-12-04-write-down-the-no'), 'connect');
 });

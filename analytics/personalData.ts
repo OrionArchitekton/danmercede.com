@@ -26,51 +26,15 @@ const NOT_LETTER_OR_DIGIT = /[^\p{L}\p{N}]/gu;
 // fillers, and U+4E00 (a common mis-conversion of the long-vowel mark). They are
 // removed before any other check, so they never split a digit run.
 const INVISIBLE_IN_NUMBERS = /[\p{Lm}\p{M}\u115F\u1160\u3164\uFFA0\u4E00]/gu;
+// The phone rule (master n1499): a run of seven or more digits, counted once the value
+// is decoded and every character that is not a letter or a digit is removed, is a
+// phone number. No keyword list and no date exemption: nothing is a date by its
+// shape alone. The one declared date-only field is a published dated slug in a page
+// path (gaConfig.redactPath); a date anywhere else is a digit run like any other.
 const PHONE_DIGITS = /\d{7,}/;
-// An ISO date is not a phone number: YYYY-MM-DD, YYYY_MM_DD or YYYYMMDD, but only
-// when the nearest letter or digit on each side (separators skipped) is a letter or
-// the start or end of the value (newsletter_2026_12_05, weekly-2026-12-05). A date
-// next to other digits is not exempt (06-20261205, 415-555-2026-12-05). Only the
-// date's own digits are exempt, and the date becomes a letter so it still splits runs.
-const ISO_DATE = /(?:19|20)\d{2}([-_]?)(?:0[1-9]|1[0-2])\1(?:0[1-9]|[12]\d|3[01])/g;
-const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
-const LETTER = /\p{L}/u;
 // Past this length a value or path is refused before any normalization: no real
 // address or campaign value is this long, and it bounds the work on hostile input.
 export const MAX_CHECKED_LENGTH = 4096;
-// A plus, or a leading 00 or 011 international prefix, and a country code mark a
-// phone number, so no date exemption applies (+45 20261205, 0045 20261205 and
-// 011 45 20261205 are a Danish number, not a date). Country codes never start with 0.
-// The gap after the prefix is bounded, so the check stays linear on long input.
-const DIALING_PREFIX = /\+[^\p{L}\p{N}]{0,3}\d|(?:^|[^\p{L}\p{N}])(?:00|011)[^\p{L}\p{N}]{0,3}[1-9]/u;
-// An explicit telephone context removes the date exemption too (master n1498): a
-// tel:, callto: or sms: scheme, or a value that starts with Call, Tel, Phone or Text
-// followed by a space or a colon (Call 20261205, PHONE 2026-12-05, Telephone: ...).
-// Case-insensitive, and read on the decoded value. A slug such as call-20261205 or
-// call_2026_12_05 has no scheme and is not a label, so it keeps the exemption.
-const TELEPHONE_CONTEXT = /(?:^|[^\p{L}\p{N}])(?:tel|callto|sms):|^[^\p{L}\p{N}]*(?:call|tel|phone|text)\p{L}*[\s:]/iu;
-
-// Walk from i in direction step past separators; true when the first letter or digit
-// found is a letter, or none is found. Each separator run is walked at most twice.
-function clearSide(v: string, i: number, step: 1 | -1): boolean {
-  let j = i;
-  while (j >= 0 && j < v.length && !LETTER_OR_DIGIT.test(v[j])) j += step;
-  return j < 0 || j >= v.length || LETTER.test(v[j]);
-}
-
-function withoutExemptDates(v: string): string {
-  let out = '';
-  let last = 0;
-  ISO_DATE.lastIndex = 0;
-  for (let m = ISO_DATE.exec(v); m; m = ISO_DATE.exec(v)) {
-    const end = m.index + m[0].length;
-    if (clearSide(v, m.index - 1, -1) && clearSide(v, end, 1)) {
-      out += `${v.slice(last, m.index)}D`;
-      last = end;
-    }
-  }
-  return out + v.slice(last);
-}
 
 function asciiDigit(ch: string): string {
   // Decimal digits sit in runs of ten in Unicode, zero first: step back to the zero.
@@ -94,9 +58,7 @@ function hasAddress(value: string): boolean {
 
 export function looksLikePhone(value: string): boolean {
   if (value.length > MAX_CHECKED_LENGTH) return true;
-  const v = normalizeForDetection(value).replace(INVISIBLE_IN_NUMBERS, '');
-  const undated = DIALING_PREFIX.test(v) || TELEPHONE_CONTEXT.test(v) ? v : withoutExemptDates(v);
-  return PHONE_DIGITS.test(undated.replace(NOT_LETTER_OR_DIGIT, ''));
+  return PHONE_DIGITS.test(normalizeForDetection(value).replace(INVISIBLE_IN_NUMBERS, '').replace(NOT_LETTER_OR_DIGIT, ''));
 }
 
 export function carriesPersonalData(value: string): boolean {
