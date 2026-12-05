@@ -392,7 +392,7 @@ export const RECRUITER_FAST_TRACK = {
   summary:
     "Open to Staff / Principal AI Systems, Platform, and Forward-Deployed Engineering roles (full-time or contract) alongside scoped consulting through Orion Intelligence Agency.",
   logistics:
-    "US-based, remote-friendly. Available for direct engineering leadership and hands-on architecture discussions. Prior studio architecture contract (April to July 2026) is NDA-protected on client name and terms; public technical proof is runnable below.",
+    "US-based, remote-friendly. Available for direct engineering leadership and hands-on architecture discussions. Prior studio architecture contract (April to July 2026) is NDA-protected on client name and terms; public technical proof is runnable at /proof.",
   proofPills: [
     "$3M+ annual P&L GM (4 yrs)",
     "5 merged upstream OSS PRs",

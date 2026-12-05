@@ -1135,7 +1135,8 @@ const EvidenceSection = () => {
           return (
             <div
               key={tier.id}
-              className={`border-t pt-6 ${
+              id={tier.id}
+              className={`border-t pt-6 scroll-mt-40 ${
                 isLimits
                   ? 'border-white/15'
                   : 'border-copper-500/40'

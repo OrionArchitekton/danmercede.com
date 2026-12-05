@@ -154,3 +154,12 @@ test('D3 + D9: ConnectComposer renders zero-backend controls, all 27 guides reso
   const thoughtsSection = appSrc.slice(appSrc.indexOf('const ThoughtsPage'), appSrc.indexOf('const ThoughtDetailPage'));
   assert.match(thoughtsSection, /<FollowFieldNotes\s*\/>/);
 });
+
+test('Proof EvidenceSection emits anchor-safe tier ids (including #independent) with sticky-bar scroll margin', () => {
+  assert.ok(PROOF_EVIDENCE.some((tier) => tier.id === 'independent'), 'PROOF_EVIDENCE must include the independent tier');
+  const appSrc = fs.readFileSync(path.join(root, 'App.tsx'), 'utf8');
+  const evidenceSrc = appSrc.slice(appSrc.indexOf('const EvidenceSection ='), appSrc.indexOf('const DownloadCard ='));
+  assert.match(evidenceSrc, /key=\{tier\.id\}\s+id=\{tier\.id\}/, 'EvidenceSection must emit id={tier.id} on each tier container');
+  assert.match(evidenceSrc, /\bscroll-mt-40\b/, 'EvidenceSection tier anchors must clear both sticky bars with scroll-mt-40');
+  assert.match(RECRUITER_FAST_TRACK.logistics, /runnable at \/proof\./);
+});
