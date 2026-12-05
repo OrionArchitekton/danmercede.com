@@ -7,6 +7,7 @@ import {
   redactUrlForAnalytics,
   redactEventUrl,
   trackEvent,
+  setAnalyticsPageContext,
   type GaRuntimeConfig,
 } from '../analytics/gaConfig';
 import { guideNextStep } from '../analytics/guideJourney';
@@ -43,6 +44,8 @@ function ensureGtagLoaded(cfg: GaRuntimeConfig): void {
 
   const debugMode = resolveGaDebugMode(window);
   gtag('consent', 'default', cfg.consentDefaults);
+  // Cleaned dl and dr for every hit, GA's automatic events included (issue 283).
+  setAnalyticsPageContext(window);
   gtag('js', new Date());
   gtag('config', cfg.measurementId, debugMode ? { ...cfg.configParams, debug_mode: true } : cfg.configParams);
 
@@ -68,6 +71,8 @@ const GoogleAnalytics = () => {
     // title here. requestAnimationFrame fires after the commit's effects flush,
     // once usePageMeta has set the new title — so page_path and page_title agree.
     const raf = requestAnimationFrame(() => {
+      // Refresh the cleaned page context so later automatic events carry this route.
+      setAnalyticsPageContext(window);
       window.gtag?.('event', 'page_view', {
         page_path: analyticsPath,
         page_location: redactUrlForAnalytics(window.location.href),

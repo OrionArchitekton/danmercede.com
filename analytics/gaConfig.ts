@@ -7,6 +7,8 @@
 // id, a GTM id, a typo — resolves to null and the component is a no-op. So dev,
 // preview, and any deploy where VITE_GA_MEASUREMENT_ID is not set emit nothing.
 
+import { carriesPersonalData } from './personalData';
+
 export interface GaConsentDefaults {
   ad_storage: 'denied';
   ad_user_data: 'denied';
@@ -153,6 +155,8 @@ export function trackEvent(
 // address, a token, a search term) and the fragment are dropped before the hit
 // leaves the browser, so a link that carries personal data cannot forward it to
 // Google Analytics. Works for absolute URLs and for path+search strings.
+// Campaign values pass through unchanged unless the shared detector finds an email
+// address or a phone number in them, in any encoded form (owner decision 2026-12-05).
 const CAMPAIGN_PARAMS = new Set(['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']);
 
 export function redactUrlForAnalytics(href: string): string {
@@ -160,8 +164,8 @@ export function redactUrlForAnalytics(href: string): string {
   const url = new URL(href, 'https://www.danmercede.com');
   const kept = new URLSearchParams();
   url.searchParams.forEach((value, key) => {
-    // Campaign values are free text; one carrying an email address is dropped too.
-    if (CAMPAIGN_PARAMS.has(key) && !value.includes('@')) kept.append(key, value);
+    // Campaign values are free text; one carrying personal data is dropped too.
+    if (CAMPAIGN_PARAMS.has(key) && !carriesPersonalData(value)) kept.append(key, value);
   });
   const query = kept.toString();
   const rest = `${url.pathname}${query ? `?${query}` : ''}`;
@@ -172,4 +176,30 @@ export function redactUrlForAnalytics(href: string): string {
 // send the same redacted URL that the GA4 page_view carries.
 export function redactEventUrl<T extends { url: string }>(event: T): T {
   return { ...event, url: redactUrlForAnalytics(event.url) };
+}
+
+// GA4 fills dl and dr on page_view and on its automatic events (outbound click,
+// scroll) from the page context unless the hit sets them. The cleaned context is set
+// globally with gtag('set') before config and again on every in-app navigation, so
+// no hit falls back to the raw address bar or document.referrer.
+export interface AnalyticsPageContext { page_location: string; page_referrer?: string }
+type PageContextSource = { location: { href: string }; document: { referrer: string } };
+
+function redactReferrerForAnalytics(referrer: string): string | undefined {
+  const raw = referrer.trim();
+  if (!raw) return undefined;
+  let url: URL;
+  try { url = new URL(raw); } catch { return undefined; }
+  if (url.protocol === 'https:' || url.protocol === 'http:') return redactUrlForAnalytics(url.href);
+  // A non-web referrer (an app) is sent as its scheme and host only.
+  return url.host ? `${url.protocol}//${url.host}/` : undefined;
+}
+
+export function analyticsPageContext(win: PageContextSource): AnalyticsPageContext {
+  const referrer = redactReferrerForAnalytics(win.document.referrer ?? '');
+  return { page_location: redactUrlForAnalytics(win.location.href), ...(referrer ? { page_referrer: referrer } : {}) };
+}
+
+export function setAnalyticsPageContext(win: PageContextSource & { gtag?: (...args: unknown[]) => void }): void {
+  win.gtag?.('set', analyticsPageContext(win));
 }
