@@ -39,8 +39,9 @@ export const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 
 // Parse the leading --- frontmatter --- block. Values may be double-quoted (the
 // quotes are stripped); the title legitimately contains a colon, so we split on
-// the FIRST colon only.
-function parse(raw, file) {
+// the FIRST colon only. Exported so scripts/compileCases.mjs (the /proof/cases
+// surface) applies the same strict frontmatter contract instead of a copy.
+export function parse(raw, file) {
   const clean = raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw; // strip a UTF-8 BOM (some Windows editors add one)
   const m = clean.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
   if (!m) throw new Error(`${file}: missing or malformed frontmatter`);

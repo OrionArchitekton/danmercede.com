@@ -83,6 +83,28 @@ tutorials), dev-lane — distinct from `/thoughts` (terse substrate doctrine) an
 - Guides are PUBLIC: teach generalized patterns only, never estate-specific
   hostnames, IPs, tunnel/account IDs, secret names, or node names.
 
+## Proof cases surface (`/proof/cases`)
+
+Real, sourced case narratives (a talk, a hackathon finalist, a hackathon build).
+STATIC + in-repo, NOT substrate-sourced. Not `/case-studies`, which holds
+illustrative reference architectures that must say they are not client work.
+
+- **Source of truth:** `content/cases/<slug>.md`, the guides frontmatter contract
+  (`scripts/compileGuides.mjs` `parse`). File name equals slug. `automated: true` is
+  refused: a case makes real-world claims and needs a human reread, recorded as
+  `reviewed: YYYY-MM-DD` once Dan has reread it.
+- **Compile:** `npm run compile:cases` (`scripts/compileCases.mjs`, `--check` to
+  verify) regenerates the COMMITTED `constants.cases.generated.ts` (`PROOF_CASES`).
+  `tests/proofCases.test.ts` fails CI when the bundle is stale.
+- **Routes:** `/proof` lists every case in `#cases` right after the evidence;
+  `/proof/cases/:slug` renders the body (`ProofCasePage`), baked by
+  `injectRouteMeta.ts` via `proofCasePaths()`/`proofCaseMeta()` with Article JSON-LD
+  and generated sitemap entries. `vercel.json` carries the detail-route security
+  headers for `/proof/cases/([^/]+)`.
+- **Guards:** no long dashes, no unqualified "exactly once", no outcome-shaped
+  figures (`tests/caseStudyHonesty.test.ts`), GitHub links only to repositories in
+  the public `WORKS` catalog, and every internal link resolves to a published page.
+
 ## Substrate-Consumer Contract
 
 This repo consumes substrate canonicals via `scripts/compileContent.ts`. The

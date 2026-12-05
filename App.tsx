@@ -30,6 +30,7 @@ import { NAV_ITEMS, IDENTITY_LINE, UPCOMING_SPEAKING, BELIEFS, VENTURES, PRIMARY
 import { THOUGHTS_META as THOUGHTS, GUIDES_META as GUIDES, DIAGRAMS_META as DIAGRAMS, NOTES_SEO } from './constants.meta.generated';
 import { selectThoughts, selectLatestThoughts, isLaneGroupedThoughtsView } from './thoughtsIndex';
 import { guideReviewStamp } from './guideStamp';
+import { PROOF_CASES } from './constants.cases.generated';
 
 import { Venture, Resource, CaseStudy, ThoughtMeta as Thought, Work, GuideMeta as Guide, Diagram } from './types';
 import { WorkCard, linkTargetProps } from './components/WorkCard';
@@ -38,6 +39,7 @@ import {
   caseStudyMeta,
   thoughtMeta,
   guideMeta,
+  proofCaseMeta,
   diagramMeta,
   noteMeta,
   typeScopedMetaTags,
@@ -1372,6 +1374,32 @@ const ResourcesPage = () => {
           <EvidenceSection />
         </div>
 
+        {/* Cases: real, sourced narratives (not the illustrative reference architectures below) */}
+        {PROOF_CASES.length > 0 && (
+          <div id="cases" className="mb-16 scroll-mt-32">
+            <div className="border-l-2 border-copper-500 pl-6 mb-8">
+              <h2 className="text-2xl font-bold text-white mb-1">Cases</h2>
+              <p className="text-sm text-slate-400"><span className="text-copper-400">Case narratives.</span> What I built, what was verified, and the public sources, one page each.</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {PROOF_CASES.map((c) => (
+                <Link
+                  key={c.slug}
+                  to={`/proof/cases/${c.slug}`}
+                  className="meridian-plate rounded-lg p-6 hover:border-copper-500/45 transition-all group flex flex-col"
+                >
+                  <span className="text-xs font-mono text-copper-400 mb-3">{c.category} · {c.date}</span>
+                  <h3 className="text-lg font-semibold text-white mb-3 group-hover:text-copper-400 transition-colors">{c.title}</h3>
+                  <p className="text-sm text-slate-400 leading-relaxed mb-4">{c.description}</p>
+                  <span className="mt-auto inline-flex min-h-11 items-center gap-1 text-sm text-copper-500 group-hover:text-copper-400 font-mono transition-colors">
+                    Read the case <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Approach: how the systems are built (design, not measured outcomes) */}
         <div id="approach" className="mb-4">
           {/* Old layer deep links (#authority, #receipts, #drift, #substrate) land here. */}
@@ -1667,6 +1695,61 @@ const CaseStudyPage = () => {
             {READINESS_SCAN.cta}
           </a>
         </div>
+      </Section>
+    </div>
+  );
+};
+
+// --- Proof Case Page (/proof/cases/:slug) ---
+// A real, sourced case narrative from content/cases (PROOF_CASES). Static in the
+// bundle, so the build-time render and the hydrating client read the same text.
+const ProofCasePage = () => {
+  const { slug } = useParams<{ slug: string }>();
+  const entry = PROOF_CASES.find((c) => c.slug === slug);
+  usePageMeta(proofCaseMeta(slug), { noindex: !entry });
+
+  if (!entry) {
+    return (
+      <div className="pt-20 min-h-[60vh] flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold text-white mb-4">Case Not Found</h2>
+          <Link to="/proof#cases" className="text-copper-500 hover:text-copper-400 font-mono text-sm">
+            ← Back to Proof
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const { blocks, headings } = parseMarkdown(entry.body);
+  const reviewStamp = guideReviewStamp(entry);
+
+  return (
+    <div className="pt-20">
+      <ReadingProgressBar />
+      <Section>
+        <ArticleLayout key={entry.slug} headings={headings} back={
+          <div className="mb-6">
+            <Link to="/proof#cases" className="text-copper-400 hover:text-copper-300 font-mono text-sm inline-flex items-center gap-1">
+              ← Proof
+            </Link>
+          </div>
+        }>
+          <article>
+            <h1 className="text-3xl md:text-5xl/none font-bold text-white mb-4 leading-tight">{entry.title}</h1>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-6">
+              <span className={META_ACCENT}>{entry.category}</span>
+              <Link to="/about" rel="author" className={`${META} hover:text-copper-300`}>By Dan Mercede</Link>
+              <span className={META}>{entry.date}</span>
+              {entry.modified && <span className={META}>Updated {entry.modified}</span>}
+              {reviewStamp && <span className={META}>{reviewStamp}</span>}
+            </div>
+            <p className="text-slate-200 text-lg md:text-xl/7 leading-relaxed mb-10 border-l-2 border-copper-500 pl-5">{entry.lead}</p>
+            {entry.youtube ? <GuideVideo key={entry.slug} id={entry.youtube} title={entry.title} /> : null}
+            {blocks}
+            <ShareStrip title={entry.title} path={`/proof/cases/${entry.slug}`} />
+          </article>
+        </ArticleLayout>
       </Section>
     </div>
   );
@@ -3007,6 +3090,7 @@ const App: React.FC = () => {
             <Route path="/about" element={<AboutPage />} />
             <Route path="/ecosystem" element={<EcosystemPage />} />
             <Route path="/proof" element={<ResourcesPage />} />
+            <Route path="/proof/cases/:slug" element={<ProofCasePage />} />
             <Route path="/case-studies/:slug" element={<CaseStudyPage />} />
             <Route path="/thoughts" element={<ThoughtsPage />} />
             <Route path="/thoughts/:slug" element={<ThoughtDetailPage />} />

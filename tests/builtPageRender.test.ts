@@ -11,6 +11,7 @@ import { ABOUT_BIO, AI_RELIABILITY_BRIDGE, CASE_STUDIES, CONTACT_EMAIL, CONTACT_
 import { FORBIDDEN_NEEDLES } from './contentBoundaryNeedles';
 import { lintExtractability } from '../extractability';
 import { RENDERED_ROUTES, collectRoutes } from '../scripts/injectRouteMeta';
+import { PROOF_CASES } from '../constants.cases.generated';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const buildDir = path.join(root, 'build');
@@ -376,6 +377,33 @@ test('a guide page carries the video facade only when the guide declares a video
 // homepage render lands in build/index.html itself, so the injector keeps the
 // empty template beside the SSR bundle, and it reads the committed sitemap
 // rather than the copy a previous run already extended.
+// Proof cases (/proof/cases/<slug>): each built page ships the whole narrative in the
+// initial HTML (every non-markup word of the source body), the video facade only when
+// the case declares a video, and /proof links every case.
+test('every proof case ships its full narrative, its video facade and its /proof link', () => {
+  assert.ok(PROOF_CASES.length > 0, 'guards against a vacuous pass: the cases corpus is empty');
+  const proof = rootOf(fs.readFileSync(fileFor('/proof'), 'utf8')).inner;
+  const words = (text: string) => text.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w));
+  for (const c of PROOF_CASES) {
+    const route = `/proof/cases/${c.slug}`;
+    assert.ok(proof.includes(`href="${route}"`), `/proof must link ${route}`);
+    const html = fs.readFileSync(fileFor(route), 'utf8');
+    assert.match(html, new RegExp(`<link rel="canonical" href="https://www\\.danmercede\\.com${route}"`), `${route}: canonical`);
+    const inner = rootOf(html).inner;
+    const text = decode(inner.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
+    for (const field of [c.title, c.lead]) assert.ok(text.includes(field), `${route}: "${field.slice(0, 40)}"`);
+    const source = c.body.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^#+\s*|^-\s+/gm, '');
+    const missing = words(source).filter((w) => !text.includes(w));
+    assert.deepEqual(missing, [], `${route}: body words missing from the initial HTML`);
+    assert.doesNotMatch(inner, /<iframe\b/i, `${route}: no frame in the initial HTML`);
+    if (c.youtube) {
+      assert.ok(inner.includes(`src="https://i.ytimg.com/vi/${c.youtube}/hqdefault.jpg"`), `${route}: preview image for ${c.youtube}`);
+    } else {
+      assert.ok(!html.includes('i.ytimg.com'), `${route}: no video declared, so no YouTube image`);
+    }
+  }
+});
+
 test('re-running the injector changes no built file', () => {
   const snapshot = () =>
     Object.fromEntries(

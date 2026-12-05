@@ -1,0 +1,212 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PROOF_CASES } from '../constants.cases.generated';
+import { compileCases, renderCasesBundle } from '../scripts/compileCases.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+/**
+ * Proof cases (/proof/cases/<slug>): real, sourced case narratives (a talk, a
+ * hackathon finalist, a hackathon build). They are NOT /case-studies, which are
+ * illustrative reference architectures and must say so. Source of truth is
+ * content/cases/<slug>.md, compiled with the guides frontmatter contract into the
+ * committed constants.cases.generated.ts.
+ */
+
+test('PROOF_CASES carries the three case narratives with every field', () => {
+  assert.deepEqual(
+    PROOF_CASES.map((c) => c.slug).sort(),
+    ['invisible-hand-profit-only-objective', 'nodes-2026-dont-flatten-the-tree', 'proctor-agenthack-2026'],
+  );
+  for (const c of PROOF_CASES) {
+    for (const field of ['title', 'slug', 'date', 'category', 'description', 'lead', 'body'] as const) {
+      assert.ok(c[field] && c[field].length > 0, `${c.slug}: field "${field}" is non-empty`);
+    }
+    for (const heading of ['## Problem', '## What I built', '## Verified outcome', '## What it shows', '## Sources']) {
+      assert.ok(c.body.includes(heading), `${c.slug}: body carries "${heading}"`);
+    }
+  }
+});
+
+// Drift guard (mirrors tests/guidesBundle.test.ts): the committed bundle MUST equal a
+// fresh compile of content/cases/*.md, so an edited case that skipped the generator
+// fails CI instead of shipping the old text.
+test('committed constants.cases.generated.ts matches a fresh compile (no .md/.ts drift)', async () => {
+  const fresh = renderCasesBundle(await compileCases());
+  const committed = readFileSync(path.join(root, 'constants.cases.generated.ts'), 'utf8');
+  assert.equal(committed, fresh, 'constants.cases.generated.ts is stale; run `npm run compile:cases` and commit the result.');
+});
+
+test('PROOF_CASES is ordered newest-first', () => {
+  const dates = PROOF_CASES.map((c) => c.date);
+  for (let i = 1; i < dates.length; i += 1) {
+    assert.ok(dates[i - 1] >= dates[i], `PROOF_CASES out of order at index ${i}`);
+  }
+});
+
+async function compileFixture(extra: string[]) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'proof-case-'));
+  try {
+    writeFileSync(path.join(dir, 'fixture.md'), [
+      '---', 'title: Fixture', 'slug: fixture', 'date: 2026-10-01',
+      'category: Talk', 'description: Fixture.', 'lead: Fixture.', ...extra, '---', 'Body.',
+    ].join('\n'));
+    return (await compileCases(dir))[0];
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('case compiler reuses the strict guides frontmatter contract', async () => {
+  const c = await compileFixture(['youtube: GaTzq_fDmqU', 'reviewed: 2026-10-02']);
+  assert.equal(c.youtube, 'GaTzq_fDmqU');
+  assert.equal(c.reviewed, '2026-10-02');
+  await assert.rejects(compileFixture(['youtube: not-an-id']), /youtube/);
+  await assert.rejects(compileFixture(['reviewed: 2026-10-02', 'reviewed: 2026-10-03']), /reviewed.*appears 2 times/);
+});
+
+test('a case is never automated: a real-world claim needs a human reread', async () => {
+  await assert.rejects(compileFixture(['automated: true']), /fixture\.md:.*automated/);
+});
+
+test('case compiler refuses a long dash in a source file', async () => {
+  await assert.rejects(compileFixture([`lead: A ${String.fromCodePoint(0x2014)} B`]), /fixture\.md:.*long dash/);
+});
+
+test('every case source file compiles to exactly one entry', () => {
+  const files = readdirSync(path.join(root, 'content', 'cases')).filter((f) => f.endsWith('.md'));
+  assert.equal(files.length, PROOF_CASES.length);
+  for (const f of files) {
+    assert.ok(PROOF_CASES.some((c) => `${c.slug}.md` === f), `${f}: file name must equal its slug`);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Sources: public only, and every internal link lands on a published page
+// ---------------------------------------------------------------------------
+// Private repositories are never public proof. A case may link a GitHub repository
+// only when that repository is in the public WORKS catalog, and these private names
+// must never appear at all.
+const PRIVATE_REPO_NAMES = ['harness-league', 'video-scene-kit', 'dan-mercede-brand-publish'];
+
+function markdownLinks(body: string): string[] {
+  return [...body.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)].map((m) => m[1]);
+}
+
+function sourceProblems(slug: string, text: string, publicRepos: Set<string>, internal: Set<string>): string[] {
+  const problems: string[] = [];
+  const lower = text.toLowerCase();
+  for (const name of PRIVATE_REPO_NAMES) {
+    if (lower.includes(name)) problems.push(`${slug}: names private repository "${name}"`);
+  }
+  for (const href of markdownLinks(text)) {
+    if (href.startsWith('/')) {
+      if (!internal.has(href)) problems.push(`${slug}: internal link ${href} is not a published page`);
+      continue;
+    }
+    const repo = /^https:\/\/github\.com\/([^/]+\/[^/#?]+)/i.exec(href);
+    if (repo && !publicRepos.has(repo[1].toLowerCase())) {
+      problems.push(`${slug}: links GitHub repository ${repo[1]}, which is not in the public WORKS catalog`);
+    }
+  }
+  return problems;
+}
+
+async function linkContext() {
+  const { WORKS } = await import('../constants');
+  const { guidePaths, ROUTE_META } = await import('../seoMeta');
+  const { workShowcasePaths } = await import('../worksShowcaseIndex');
+  const publicRepos = new Set(
+    WORKS.map((w) => /^https:\/\/github\.com\/([^/]+\/[^/#?]+)/i.exec(w.repo)?.[1]?.toLowerCase()).filter(Boolean) as string[],
+  );
+  const internal = new Set([...Object.keys(ROUTE_META), ...guidePaths(), ...workShowcasePaths()]);
+  return { publicRepos, internal };
+}
+
+test('every case source is public: no private repository, internal links resolve', async () => {
+  const { publicRepos, internal } = await linkContext();
+  assert.ok(publicRepos.size > 0 && internal.size > 0, 'link context must not be empty');
+  const problems = PROOF_CASES.flatMap((c) =>
+    sourceProblems(c.slug, [c.title, c.description, c.lead, c.body].join('\n'), publicRepos, internal),
+  );
+  assert.deepEqual(problems, [], problems.join('\n'));
+  // Positive evidence that the cases do link real sources.
+  assert.ok(PROOF_CASES.every((c) => markdownLinks(c.body).length > 0), 'every case lists at least one source');
+});
+
+test('the source checker flags a private repo, an unknown repo and a dead internal link', async () => {
+  const { publicRepos, internal } = await linkContext();
+  assert.equal(sourceProblems('f', '[x](https://github.com/OrionArchitekton/harness-league)', publicRepos, internal).length, 2);
+  assert.equal(sourceProblems('f', '[x](https://github.com/OrionArchitekton/not-a-public-work)', publicRepos, internal).length, 1);
+  assert.equal(sourceProblems('f', '[x](/guides/no-such-guide)', publicRepos, internal).length, 1);
+  assert.deepEqual(sourceProblems('f', '[x](https://github.com/OrionArchitekton/proctor) [y](/works/proctor/)', publicRepos, internal), []);
+});
+
+// ---------------------------------------------------------------------------
+// Routes, head meta, JSON-LD and sitemap (mirrors the /guides/:slug family)
+// ---------------------------------------------------------------------------
+test('proofCasePaths covers every case under /proof/cases and routeMetaFor resolves each', async () => {
+  const { proofCasePaths, proofCaseMeta, routeMetaFor } = await import('../seoMeta');
+  assert.deepEqual(
+    proofCasePaths().sort(),
+    PROOF_CASES.map((c) => `/proof/cases/${c.slug}`).sort(),
+  );
+  for (const c of PROOF_CASES) {
+    const meta = proofCaseMeta(c.slug);
+    assert.equal(meta.title, `${c.title} | Dan Mercede`);
+    assert.equal(meta.headline, c.title);
+    assert.equal(meta.articleDescription, c.description);
+    assert.equal(meta.datePublished, c.date);
+    assert.equal(meta.ogType, 'article');
+    assert.equal(meta.schemaType, 'Article');
+    assert.ok((meta.description ?? '').length <= 160, `${c.slug}: meta description is capped`);
+    assert.deepEqual(routeMetaFor(`/proof/cases/${c.slug}`), meta);
+    assert.deepEqual(routeMetaFor(`/proof/cases/${c.slug}/`), meta);
+  }
+  assert.equal(proofCaseMeta('no-such-case').title, 'Case Not Found | Dan Mercede');
+  assert.equal(routeMetaFor('/proof/cases/no-such-case'), null);
+});
+
+test('a case page JSON-LD is an Article with a Home > Proof > case breadcrumb', async () => {
+  const { proofCaseMeta, routeJsonLdText } = await import('../seoMeta');
+  const c = PROOF_CASES[0];
+  const doc = JSON.parse(routeJsonLdText(`/proof/cases/${c.slug}`, proofCaseMeta(c.slug)));
+  const article = doc['@graph'].find((n: { '@type': string }) => n['@type'] === 'Article');
+  assert.equal(article.headline, c.title);
+  assert.equal(article.datePublished, c.date);
+  const crumbs = doc['@graph'].find((n: { '@type': string }) => n['@type'] === 'BreadcrumbList');
+  assert.deepEqual(
+    crumbs.itemListElement.map((i: { name: string }) => i.name),
+    ['Home', 'Proof', c.title],
+  );
+});
+
+test('the build bakes every case route and adds it to the served sitemap', async () => {
+  const { collectRoutes, buildSitemapExtraEntries } = await import('../scripts/injectRouteMeta');
+  const { renderProofCaseSitemapEntries } = await import('../seoMeta');
+  const baked = new Set(collectRoutes().map((r) => r.path));
+  const sitemap = buildSitemapExtraEntries();
+  const own = renderProofCaseSitemapEntries();
+  for (const c of PROOF_CASES) {
+    assert.ok(baked.has(`/proof/cases/${c.slug}`), `${c.slug}: baked by injectRouteMeta`);
+    assert.ok(sitemap.includes(`<loc>https://www.danmercede.com/proof/cases/${c.slug}</loc>`), `${c.slug}: in the sitemap`);
+    assert.ok(own.includes(`<lastmod>${c.modified ?? c.date}</lastmod>`), `${c.slug}: lastmod is the content date, never the reread`);
+  }
+});
+
+test('/proof/cases/<slug> carries the same security headers as other detail routes', () => {
+  const config = JSON.parse(readFileSync(path.join(root, 'vercel.json'), 'utf8')) as {
+    headers: { source: string; headers: { key: string; value: string }[] }[];
+  };
+  const reference = config.headers.find((r) => r.source === '/(case-studies|thoughts|guides|diagrams|notes)/([^/]+)');
+  assert.ok(reference, 'reference detail-route rule exists');
+  for (const source of ['/proof/cases/([^/]+)', '/proof/cases/([^/]+)/']) {
+    const rule = config.headers.find((r) => r.source === source);
+    assert.ok(rule, `missing security headers for ${source}`);
+    assert.deepEqual(rule!.headers, reference!.headers, `${source}: headers match the detail-route rule`);
+  }
+});

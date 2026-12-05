@@ -54,6 +54,11 @@ export interface Guide {
   body: string;          // full markdown body (rendered by the in-house Markdown renderer)
 }
 
+// A proof case (/proof/cases/<slug>): a real, sourced case narrative compiled from
+// content/cases/*.md with the guides frontmatter contract. Never automated: a case
+// makes real-world claims, so scripts/compileCases.mjs refuses `automated: true`.
+export type ProofCase = Omit<Guide, 'automated'>;
+
 export interface Diagram {
   title: string;
   slug: string;          // /diagrams/<slug> routing + sitemap parity
