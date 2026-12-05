@@ -1,0 +1,193 @@
+import { SITE_ORIGIN } from '../siteOrigin';
+import { trackEvent, type GaDebugTarget } from './gaConfig';
+import { CASE_STUDIES, WORKS } from '../constants';
+import { DIAGRAMS_META, GUIDES_META, NOTES_SEO, THOUGHTS_META } from '../constants.meta.generated';
+import { WORKS_SHOWCASE_SUMMARIES } from '../worksShowcaseIndex';
+
+// cta_click: one GA4 event per click on a link that leads to an inquiry path, so the
+// site can see which page and which button send visitors to /connect, /speaking,
+// Orion Intelligence Agency, or email. These are click intents, not sent emails or
+// booked work. Measurement only: the event carries the destination kind, the
+// destination path (no query, no fragment; email is just "mailto"), the page region,
+// the site's own link label, the source page as a known route (no query string;
+// an unknown path is bucketed), and a cleaned referrer (a known route for this site,
+// the origin only for any other site, none when there is no referrer). It never
+// carries an email address.
+
+export type CtaKind = 'connect' | 'speaking' | 'oia' | 'oia_reference' | 'email';
+export interface CtaDestination { kind: CtaKind; destination: string }
+
+const SITE_HOST = new URL(SITE_ORIGIN).hostname.replace(/^www\./, '');
+const OIA_HOST = 'orionintelligenceagency.com';
+// OIA pages that are inquiry paths. Any other OIA link (the venture home link), and
+// any OIA link marked data-cta-kind="reference" (evidence and source links on /proof,
+// one of which cites the OIA contact page), is kind oia_reference, so a funnel can
+// separate them.
+const OIA_CONVERSION_PATHS = new Set(['/readiness-scan', '/ai-reliability', '/contact', '/partners']);
+const OIA_REFERENCE: CtaDestination = { kind: 'oia_reference', destination: `${OIA_HOST}/other` };
+const INTERNAL_CTA_PATHS: Record<string, CtaKind> = { '/connect': 'connect', '/speaking': 'speaking' };
+const MAX_LABEL = 80;
+const LOCATION_RE = /^[a-z0-9_]{1,40}$/;
+
+const hostIs = (host: string, base: string) => host === base || host.endsWith(`.${base}`);
+
+// A relative href resolves against the page it sits on (pageHref), the way the
+// browser navigates; a same-page fragment is never a CTA.
+export function classifyCtaHref(href: string, pageHref: string = SITE_ORIGIN): CtaDestination | null {
+  const raw = (href ?? '').trim();
+  if (!raw || raw.startsWith('#')) return null;
+  if (/^mailto:/i.test(raw)) return { kind: 'email', destination: 'mailto' };
+  let url: URL;
+  let page: URL;
+  try { page = new URL(pageHref, SITE_ORIGIN); url = new URL(raw, page); } catch { return null; }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+  const host = url.hostname.toLowerCase();
+  const path = url.pathname.replace(/\/+$/, '') || '/';
+  if (hostIs(host, SITE_HOST) || url.host === page.host) {
+    const kind = INTERNAL_CTA_PATHS[path];
+    return kind ? { kind, destination: path } : null;
+  }
+  if (hostIs(host, OIA_HOST)) {
+    if (OIA_CONVERSION_PATHS.has(path)) return { kind: 'oia', destination: `${OIA_HOST}${path}` };
+    // Reference paths are bucketed, never echoed, so no free-form path segment is sent.
+    return path === '/' ? { kind: 'oia_reference', destination: `${OIA_HOST}/` } : OIA_REFERENCE;
+  }
+  return null;
+}
+
+// Decode a value until it stops changing and test for an address. A value still
+// changing at the decode limit, or one that fails to decode, is treated as carrying
+// one (fail closed). A stray % that is not an escape is ordinary text.
+const DECODE_LIMIT = 6;
+function carriesEmail(value: string): boolean {
+  let v = value;
+  for (let i = 0; i < DECODE_LIMIT; i += 1) {
+    if (v.includes('@')) return true;
+    if (!/%[0-9a-f]{2}/i.test(v)) return false;
+    let next: string;
+    try { next = decodeURIComponent(v); } catch { return true; }
+    if (next === v) return false;
+    v = next;
+  }
+  return true;
+}
+
+function cleanLabel(raw: string | null | undefined, kind: CtaKind): string {
+  const text = (raw ?? '').replace(/\s+/g, ' ').trim();
+  // A label that is (or decodes to) an email address, such as the /connect direct
+  // email link, is never sent.
+  if (carriesEmail(text)) return kind === 'email' ? 'email address' : kind;
+  return text ? text.slice(0, MAX_LABEL) : kind;
+}
+
+// The source page the event carries: a known route, or a published slug under a
+// known section, never a visitor-typed value. The 404 shell renders any path and
+// campaign tags are visitor-controlled, so no query string is sent and an unknown
+// path becomes /other (or /<section>/other).
+const STATIC_ROUTES = new Set(['/', '/about', '/ecosystem', '/proof', '/thoughts', '/works', '/guides', '/diagrams',
+  '/notes', '/speaking', '/connect', '/legal', '/privacy', '/imprint']);
+// A Map, not an object: a visitor-typed segment such as "constructor" must never
+// resolve to an inherited property.
+let sectionSlugs: Map<string, Set<string>> | null = null;
+function slugsFor(section: string): Set<string> | undefined {
+  sectionSlugs ??= new Map([
+    ['thoughts', new Set(THOUGHTS_META.map((t) => t.slug))],
+    ['guides', new Set(GUIDES_META.map((g) => g.slug))],
+    ['diagrams', new Set(DIAGRAMS_META.map((d) => d.slug))],
+    ['notes', new Set(NOTES_SEO.map((n) => n.slug))],
+    ['works', new Set([...WORKS.map((w) => w.slug), ...WORKS_SHOWCASE_SUMMARIES.map((w) => w.slug)])],
+    ['case-studies', new Set(CASE_STUDIES.map((c) => c.slug))],
+  ]);
+  return sectionSlugs.get(section);
+}
+
+export function routeForAnalytics(pathname: string): string {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  if (STATIC_ROUTES.has(path)) return path;
+  const [, section = '', slug = '', ...rest] = path.split('/');
+  const slugs = slugsFor(section);
+  if (!slugs) return '/other';
+  // Only /works/:slug/* renders the published page for a deeper path (its sub-path
+  // is not sent); anywhere else an extra segment is the 404 shell.
+  if (rest.length > 0 && section !== 'works') return `/${section}/other`;
+  return slugs.has(slug) ? `/${section}/${slug}` : `/${section}/other`;
+}
+
+function safePageLocation(pageHref: string): string {
+  let pathname = '/';
+  try { pathname = new URL(pageHref, SITE_ORIGIN).pathname; } catch { return `${SITE_ORIGIN}/other`; }
+  return `${SITE_ORIGIN}${routeForAnalytics(pathname)}`;
+}
+
+// GA4 fills page_referrer from document.referrer, which can hold a same-site URL
+// with a visitor-typed path or query. This site becomes a known route; any other
+// site becomes its origin only; no (or an unusable) referrer sends none.
+function safeReferrer(referrer: string | null | undefined): string | undefined {
+  const raw = (referrer ?? '').trim();
+  if (!raw) return undefined;
+  let url: URL;
+  try { url = new URL(raw); } catch { return undefined; }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return undefined;
+  if (hostIs(url.hostname.toLowerCase(), SITE_HOST)) return `${SITE_ORIGIN}${routeForAnalytics(url.pathname)}`;
+  return `${url.origin}/`;
+}
+
+export function ctaClickParams(input: { href: string; label?: string | null; location?: string | null; pageHref: string; reference?: boolean; referrer?: string | null }) {
+  let dest = classifyCtaHref(input.href, input.pageHref);
+  if (!dest) return null;
+  if (input.reference && dest.kind === 'oia') dest = OIA_REFERENCE;
+  const referrer = safeReferrer(input.referrer);
+  const location = (input.location ?? '').trim();
+  return {
+    cta_kind: dest.kind,
+    cta_destination: dest.destination,
+    cta_location: LOCATION_RE.test(location) ? location : 'content',
+    cta_label: cleanLabel(input.label, dest.kind),
+    page_location: safePageLocation(input.pageHref),
+    ...(referrer ? { page_referrer: referrer } : {}),
+  };
+}
+
+// Region: the nearest data-cta-location wins, else the page landmark.
+function ctaLocation(anchor: Element): string {
+  const tagged = anchor.closest('[data-cta-location]')?.getAttribute('data-cta-location');
+  if (tagged) return tagged;
+  if (anchor.closest('footer')) return 'footer';
+  if (anchor.closest('header, nav')) return 'nav';
+  return 'content';
+}
+
+export function ctaClickFromAnchor(anchor: Element, pageHref: string, referrer?: string | null) {
+  return ctaClickParams({
+    referrer,
+    reference: anchor.closest('[data-cta-kind="reference"]') !== null,
+    href: anchor.getAttribute('href') ?? '',
+    label: anchor.getAttribute('data-cta-label') ?? anchor.getAttribute('aria-label') ?? anchor.textContent,
+    location: ctaLocation(anchor),
+    pageHref,
+  });
+}
+
+type CtaWindow = Pick<Window, 'document' | 'location'> & { gtag?: (...args: unknown[]) => void } & GaDebugTarget;
+
+// One delegated listener for the whole site. Capture phase, so it runs before a
+// client-side Link consumes the click; keyboard activation also dispatches click.
+// Sends nothing without gtag (dev, preview, unconfigured). Returns the remover.
+export function installCtaClickTracking(win: CtaWindow): () => void {
+  const onClick = (event: MouseEvent) => {
+    if (event.defaultPrevented) return;
+    // Primary click (also keyboard activation) or a middle-click that opens a new tab.
+    if (event.type === 'click' ? event.button !== 0 : event.button !== 1) return;
+    const target = event.target as { closest?: (s: string) => Element | null } | null;
+    const anchor = typeof target?.closest === 'function' ? target.closest('a[href]') : null;
+    if (!anchor) return;
+    const params = ctaClickFromAnchor(anchor, win.location.href, win.document.referrer);
+    if (params) trackEvent(win, 'cta_click', params);
+  };
+  win.document.addEventListener('click', onClick, true);
+  win.document.addEventListener('auxclick', onClick, true);
+  return () => {
+    win.document.removeEventListener('click', onClick, true);
+    win.document.removeEventListener('auxclick', onClick, true);
+  };
+}

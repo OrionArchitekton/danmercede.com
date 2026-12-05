@@ -123,7 +123,7 @@ export const RelatedContentShelf: React.FC<{
         {journey.example && journey.work && <p className="mt-4 text-sm text-slate-300">Source and setup: <a data-guide-next-step href={journey.work.link || journey.work.repo} className="inline-flex min-h-[44px] items-center text-copper-400 underline underline-offset-4">{journey.work.title}</a>.</p>}
         <p className="mt-4 text-sm leading-relaxed text-slate-400">
           More field notes in <a data-guide-next-step href={NEWSLETTER.href} className="text-copper-400 underline underline-offset-4">Fail-Closed Notes</a> on LinkedIn.
-          {' '}For a question about applying this work, <Link data-guide-next-step to="/connect" className="text-slate-300 underline underline-offset-4 hover:text-copper-300">contact Dan</Link>.
+          {' '}For a question about applying this work, <Link data-guide-next-step data-cta-location="guide_journey" to="/connect" className="text-slate-300 underline underline-offset-4 hover:text-copper-300">contact Dan</Link>.
         </p>
       </aside>
     );

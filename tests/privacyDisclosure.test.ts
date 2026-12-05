@@ -89,6 +89,7 @@ const EVENT_DISCLOSURES: Record<string, RegExp> = {
   gate_simulator_run: /running the gate simulator/,
   hydration_error: /technical error report/,
   guide_next_step: /following links from a guide/,
+  cta_click: /clicking any link to Contact, Speaking, Orion Intelligence Agency, or email/,
 };
 
 // Every first-party source file, not a hand-picked list: an event sent from a

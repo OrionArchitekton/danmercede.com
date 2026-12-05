@@ -143,6 +143,7 @@ const Navigation: React.FC<{ onOpenSearch: () => void }> = ({ onOpenSearch }) =>
                 <Link
                   key={item.path}
                   to={item.path}
+                  data-cta-label={item.label}
                   aria-current={active ? (currentPath === item.path ? 'page' : 'location') : undefined}
                   className={`relative inline-flex min-h-[44px] items-center text-sm font-medium uppercase tracking-wider hover:text-copper-300 transition-colors ${
                     active ? 'text-copper-300' : 'text-slate-200'
@@ -195,13 +196,14 @@ const Navigation: React.FC<{ onOpenSearch: () => void }> = ({ onOpenSearch }) =>
         {isOpen && (
           <div className="md:hidden absolute top-full inset-x-0 h-[calc(100dvh-5rem)]">
             <div aria-hidden="true" onClick={closeMenu} className="absolute inset-0 bg-slate-950/80" />
-            <div id="mobile-menu" ref={menuRef} className="relative max-h-full overflow-y-auto overscroll-contain bg-navy-deep border-b border-copper-500/35 px-6 py-5 space-y-1">
+            <div id="mobile-menu" data-cta-location="nav_mobile" ref={menuRef} className="relative max-h-full overflow-y-auto overscroll-contain bg-navy-deep border-b border-copper-500/35 px-6 py-5 space-y-1">
               {NAV_ITEMS.map((item, idx) => {
                 const active = isActive(item.path);
                 return (
                   <Link
                     key={item.path}
                     to={item.path}
+                    data-cta-label={item.label}
                     onClick={() => setIsOpen(false)}
                     aria-current={active ? (currentPath === item.path ? 'page' : 'location') : undefined}
                     className={`flex min-h-[48px] items-center justify-between border-l-2 px-3 py-2 text-lg font-medium hover:text-copper-300 ${active ? 'border-copper-300 bg-copper-500/12 text-copper-300' : 'border-transparent text-slate-200'}`}
@@ -312,6 +314,7 @@ const HomePage = () => {
             </a>
             <Link
               to="/connect"
+              data-cta-location="home_hero"
               className="inline-flex min-h-[48px] items-center rounded-sm border border-white/15 bg-navy-deep/70 px-5 text-sm font-medium text-slate-100 hover:border-copper-300/60 hover:text-copper-300 transition-colors"
             >
               Contact Dan
@@ -451,12 +454,12 @@ const HomePage = () => {
         <section className="meridian-plate rounded-lg p-6">
           <h2 className="text-2xl sm:text-3xl font-medium tracking-tight text-white">Speaking</h2>
           {UPCOMING_SPEAKING && <p className="mt-2 text-sm text-slate-300">Next workshop · {UPCOMING_SPEAKING.event} · {UPCOMING_SPEAKING.date}</p>}
-          <a href="/connect#speaking" className={`mt-3 ${HOME_LINK}`}>Talk topics &amp; speaker kit <ArrowRight className="size-4" aria-hidden="true" /></a>
+          <a href="/connect#speaking" data-cta-location="home_speaking" className={`mt-3 ${HOME_LINK}`}>Talk topics &amp; speaker kit <ArrowRight className="size-4" aria-hidden="true" /></a>
         </section>
         <section className="meridian-plate rounded-lg p-6 mt-5 sm:mt-0">
           <h2 className="text-2xl sm:text-3xl font-medium tracking-tight text-white">Implementation</h2>
           <p className="mt-2 max-w-[44ch] text-sm text-slate-300">I work through Orion Intelligence Agency to put one workflow into practice.</p>
-          <a href={READINESS_SCAN.href} {...linkTargetProps(READINESS_SCAN.href)} className={`mt-3 ${HOME_LINK}`}>
+          <a href={READINESS_SCAN.href} {...linkTargetProps(READINESS_SCAN.href)} data-cta-location="home_implementation" className={`mt-3 ${HOME_LINK}`}>
             Work with OIA <ExternalLink className="size-3.5" aria-hidden="true" />
           </a>
         </section>
@@ -684,6 +687,7 @@ const EcosystemPage = () => {
           <div className="mt-8 pt-8 border-t border-white/5">
             <a
               href={venture.link}
+              data-cta-location="ecosystem_venture"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center text-copper-500 font-bold uppercase tracking-wider text-sm hover:text-copper-400 transition-colors"
@@ -798,6 +802,7 @@ const EcosystemPage = () => {
           <p className="folio-index text-copper-400 mb-2">ONE WORKFLOW ENTRY</p>
           <a
             href={READINESS_SCAN.href}
+            data-cta-location="ecosystem_readiness"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-[48px] items-center justify-center px-8 py-3 text-sm font-semibold tracking-wider uppercase transition-colors border border-copper-300 bg-copper-300 text-slate-950 hover:bg-copper-400 rounded-sm"
@@ -925,6 +930,7 @@ const ReadinessScanCTA = () => (
       </div>
       <a
         href={READINESS_SCAN.href}
+        data-cta-location="proof_readiness"
         target="_blank"
         rel="noopener noreferrer"
         className="inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 bg-copper-300 hover:bg-copper-400 text-slate-950 text-sm font-semibold rounded-sm transition-colors whitespace-nowrap"
@@ -979,6 +985,7 @@ const RunnableProofCallout = () => (
         </Link>
         <a
           href={AI_RELIABILITY_BRIDGE.href}
+          data-cta-location="proof_runnable_callout"
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex min-h-[44px] items-center gap-2 px-2 text-sm text-copper-300 hover:text-copper-400 font-mono transition-colors"
@@ -1071,6 +1078,7 @@ const EvidenceSection = () => {
                               <a
                                 key={si}
                                 href={src}
+                                data-cta-kind="reference"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 aria-label={`${sourceLabel}: ${c.claim}`}
@@ -1548,7 +1556,7 @@ const ResourcesPage = () => {
         )}
 
         {/* Commercial and speaking: the speaker one-sheet and the route to Contact, kept apart from evidence */}
-        <div id="commercial" className="mb-16">
+        <div id="commercial" data-cta-location="proof_commercial" className="mb-16">
           <div className="border-l-2 border-copper-500 pl-6 mb-8">
             <h2 className="text-2xl font-bold text-white mb-1">Working together</h2>
             <p className="text-sm text-slate-400"><span className="text-copper-400">Commercial and speaking.</span> The speaker one-sheet describes talks, not results. For hiring, collaboration, or implementation work, use the <Link to="/connect" className="text-copper-400 underline underline-offset-4 hover:text-copper-300">Contact page</Link>.</p>
@@ -1662,7 +1670,7 @@ const CaseStudyPage = () => {
           <a href="/works#reference-architectures" className="font-mono text-sm text-copper-400 hover:text-copper-300">
             Browse reference architectures
           </a>
-          <a href={READINESS_SCAN.href} target="_blank" rel="noopener noreferrer"
+          <a href={READINESS_SCAN.href} target="_blank" rel="noopener noreferrer" data-cta-location="case_study"
             className="inline-flex items-center gap-2 rounded-sm border border-copper-500/30 px-5 py-3 font-mono text-sm text-copper-400 hover:bg-copper-500/10">
             {READINESS_SCAN.cta}
           </a>
@@ -1887,7 +1895,7 @@ const WorksPage = () => {
             <a href={WORKS_HUB.githubUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center px-3 rounded-sm border border-white/10 bg-navy-deep/60 text-sm font-medium text-copper-300 hover:border-copper-500/45 hover:text-copper-400">
               GitHub <ExternalLink className="w-3.5 h-3.5 ml-1.5" aria-hidden="true" />
             </a>
-            <a href={AI_RELIABILITY_BRIDGE.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center px-3 rounded-sm border border-white/10 bg-navy-deep/60 text-sm font-medium text-copper-300 hover:border-copper-500/45 hover:text-copper-400">
+            <a href={AI_RELIABILITY_BRIDGE.href} target="_blank" rel="noopener noreferrer" data-cta-location="works_outbound_rail" className="inline-flex min-h-[44px] items-center px-3 rounded-sm border border-white/10 bg-navy-deep/60 text-sm font-medium text-copper-300 hover:border-copper-500/45 hover:text-copper-400">
               {AI_RELIABILITY_BRIDGE.cta} <ExternalLink className="w-3.5 h-3.5 ml-1.5" aria-hidden="true" />
             </a>
           </div>
@@ -1897,7 +1905,7 @@ const WorksPage = () => {
         <div className="mt-14 meridian-plate-accent rounded-lg p-7 sm:p-8 max-w-3xl">
           <p className="text-xl text-white font-semibold mb-3">{WORKS_HUB.availability}</p>
           <p className="text-base text-slate-300 mb-6 leading-relaxed">{WORKS_HUB.pilot}</p>
-          <div className="flex flex-wrap items-center gap-4">
+          <div data-cta-location="works_availability" className="flex flex-wrap items-center gap-4">
             <Button to={WORKS_HUB.contactHref} variant="primary">Get in touch</Button>
           </div>
         </div>
@@ -1966,7 +1974,7 @@ const ThoughtsPage = () => {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-t border-white/10 pt-6 mt-6">
               <p className="text-slate-400 text-sm max-w-xl">
                 Looking for AI strategy or implementation help?{' '}
-                <a href={READINESS_SCAN.href} target="_blank" rel="noopener noreferrer" className="text-copper-400 hover:text-copper-300 underline underline-offset-4">
+                <a href={READINESS_SCAN.href} target="_blank" rel="noopener noreferrer" data-cta-location="thoughts_routing" className="text-copper-400 hover:text-copper-300 underline underline-offset-4">
                   Work with OIA on one workflow.
                 </a>
               </p>
@@ -2724,6 +2732,7 @@ const ConnectPage = () => {
                 <span className="block font-mono text-xs text-slate-400">Direct email</span>
                 <a
                   href={`mailto:${CONTACT_EMAIL}`}
+                  data-cta-location="connect_direct_email"
                   onClick={() => trackEvent(window, 'generate_lead', { method: 'email' })}
                   className="inline-flex min-h-[44px] items-center text-base font-mono text-copper-300 hover:text-copper-400"
                 >
@@ -2769,6 +2778,8 @@ const ConnectPage = () => {
                 <a
                   key={intent.id}
                   href={href}
+                  data-cta-location="connect_intents"
+                  data-cta-label={intent.label}
                   {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                   onMouseEnter={() => setSelectedIntentId(intent.id)}
                   onFocus={() => setSelectedIntentId(intent.id)}
@@ -2804,6 +2815,7 @@ const ConnectPage = () => {
               Implementation routing preserves attribution tags to{' '}
               <a
                 href={READINESS_SCAN.href}
+                data-cta-location="connect_readiness_note"
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => trackEvent(window, 'generate_lead', { method: 'oia_readiness_scan', intent: 'implementation' })}
