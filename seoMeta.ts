@@ -109,8 +109,6 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   },
   '/ecosystem': {
     title: 'Ecosystem: Orion Ventures | Dan Mercede',
-    description:
-      'How the Orion ventures fit together: Cosmocrat, the governed AI operating system, and Orion Intelligence Agency, AI strategy and consulting for SMBs.',
     schemaType: 'ProfilePage',
   },
   '/proof': {
