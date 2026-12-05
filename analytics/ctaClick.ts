@@ -1,8 +1,8 @@
 import { SITE_ORIGIN } from '../siteOrigin';
 import { trackEvent, type GaDebugTarget } from './gaConfig';
-import { CASE_STUDIES, WORKS } from '../constants';
+import { CASE_STUDIES } from '../constants';
 import { DIAGRAMS_META, GUIDES_META, NOTES_SEO, THOUGHTS_META } from '../constants.meta.generated';
-import { WORKS_SHOWCASE_SUMMARIES } from '../worksShowcaseIndex';
+import { findWorkShowcaseSummary } from '../worksShowcaseIndex';
 
 // cta_click: one GA4 event per click on a link that leads to an inquiry path, so the
 // site can see which page and which button send visitors to /connect, /speaking,
@@ -10,7 +10,7 @@ import { WORKS_SHOWCASE_SUMMARIES } from '../worksShowcaseIndex';
 // booked work. Measurement only: the event carries the destination kind, the
 // destination path (no query, no fragment; email is just "mailto"), the page region,
 // the site's own link label, the source page as a known route (no query string;
-// an unknown path is bucketed), and a cleaned referrer (a known route for this site,
+// an unknown path is bucketed; the trailing slash matches page_view), and a cleaned referrer (a known route for this site,
 // the origin only for any other site, none when there is no referrer). It never
 // carries an email address.
 
@@ -95,7 +95,6 @@ function slugsFor(section: string): Set<string> | undefined {
     ['guides', new Set(GUIDES_META.map((g) => g.slug))],
     ['diagrams', new Set(DIAGRAMS_META.map((d) => d.slug))],
     ['notes', new Set(NOTES_SEO.map((n) => n.slug))],
-    ['works', new Set([...WORKS.map((w) => w.slug), ...WORKS_SHOWCASE_SUMMARIES.map((w) => w.slug)])],
     ['case-studies', new Set(CASE_STUDIES.map((c) => c.slug))],
   ]);
   return sectionSlugs.get(section);
@@ -105,18 +104,30 @@ export function routeForAnalytics(pathname: string): string {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (STATIC_ROUTES.has(path)) return path;
   const [, section = '', slug = '', ...rest] = path.split('/');
+  // A works slug counts only when it has a published page: the router's own lookup
+  // (WorkDetailPage), which normalizes case. A slug listed in WORKS with no page is
+  // the 404 shell. Only /works/:slug/* renders the published page for a deeper
+  // path (its sub-path is not sent).
+  if (section === 'works') {
+    const work = findWorkShowcaseSummary(slug);
+    return work ? `/works/${work.slug}` : '/works/other';
+  }
   const slugs = slugsFor(section);
   if (!slugs) return '/other';
-  // Only /works/:slug/* renders the published page for a deeper path (its sub-path
-  // is not sent); anywhere else an extra segment is the 404 shell.
-  if (rest.length > 0 && section !== 'works') return `/${section}/other`;
+  // Anywhere else an extra segment is the 404 shell.
+  if (rest.length > 0) return `/${section}/other`;
   return slugs.has(slug) ? `/${section}/${slug}` : `/${section}/other`;
 }
 
+// page_view sends the browser pathname as it is, so the cleaned route keeps the
+// page's own trailing slashes (/works/proctor/ stays /works/proctor/) and both
+// events name a page the same way. Only slashes are kept, never a typed segment.
 function safePageLocation(pageHref: string): string {
   let pathname = '/';
   try { pathname = new URL(pageHref, SITE_ORIGIN).pathname; } catch { return `${SITE_ORIGIN}/other`; }
-  return `${SITE_ORIGIN}${routeForAnalytics(pathname)}`;
+  const route = routeForAnalytics(pathname);
+  const trailing = /\/+$/.exec(pathname)?.[0] ?? '';
+  return `${SITE_ORIGIN}${`${route === '/' ? '' : route}${trailing}` || '/'}`;
 }
 
 // GA4 fills page_referrer from document.referrer, which can hold a same-site URL

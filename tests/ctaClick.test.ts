@@ -6,6 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 import { classifyCtaHref, ctaClickParams, ctaClickFromAnchor, installCtaClickTracking, routeForAnalytics } from '../analytics/ctaClick';
 import { GUIDES_META } from '../constants.meta.generated';
+import { WORKS } from '../constants';
+import { WORKS_SHOWCASE_SUMMARIES } from '../worksShowcaseIndex';
+import { redactUrlForAnalytics } from '../analytics/gaConfig';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel: string) => readFileSync(path.join(root, rel), 'utf8');
@@ -115,7 +118,7 @@ test('ctaClickParams page_location is a known route with no query string', () =>
   const guide = GUIDES_META[0].slug;
   assert.equal(at('https://www.danmercede.com/'), 'https://www.danmercede.com/');
   assert.equal(at('https://www.danmercede.com/?utm_source=li&utm_content=555-0100'), 'https://www.danmercede.com/');
-  assert.equal(at('https://www.danmercede.com/works/?utm_campaign=x'), 'https://www.danmercede.com/works');
+  assert.equal(at('https://www.danmercede.com/works/?utm_campaign=x'), 'https://www.danmercede.com/works/');
   assert.equal(at('https://www.danmercede.com/speaking#topics'), 'https://www.danmercede.com/speaking');
   assert.equal(at(`https://www.danmercede.com/guides/${guide}?utm_term=555-0100`), `https://www.danmercede.com/guides/${guide}`);
   assert.equal(at('https://www.danmercede.com/guides/555-0100'), 'https://www.danmercede.com/guides/other');
@@ -148,6 +151,41 @@ test('routeForAnalytics accepts extra segments only under /works', () => {
   assert.equal(routeForAnalytics(`/guides/${guide}/missing`), '/guides/other');
   assert.equal(routeForAnalytics('/works/proctor/demo/step'), '/works/proctor');
   assert.equal(routeForAnalytics('/works/not-a-work/demo'), '/works/other');
+});
+
+// PR 280 follow-up (finding 2): a works slug counts as that work only when the
+// router renders a published page for it (WORKS_SHOWCASE_SUMMARIES, the source
+// WorkDetailPage reads). A slug listed in WORKS with no page is the 404 shell.
+test('routeForAnalytics knows a works slug only when it has a published page', () => {
+  const published = new Set(WORKS_SHOWCASE_SUMMARIES.map((w) => w.slug));
+  for (const slug of published) assert.equal(routeForAnalytics(`/works/${slug}`), `/works/${slug}`, slug);
+  const listedOnly = WORKS.map((w) => w.slug).filter((slug) => !published.has(slug));
+  assert.ok(listedOnly.includes('orbit-impact-lens'), 'fixture: orbit-impact-lens is listed with no page');
+  for (const slug of listedOnly) {
+    assert.equal(routeForAnalytics(`/works/${slug}`), '/works/other', slug);
+    assert.equal(routeForAnalytics(`/works/${slug}/demo`), '/works/other', slug);
+  }
+  // The router normalizes the slug's case, so the published page is the one counted.
+  assert.equal(routeForAnalytics('/works/Proctor'), '/works/proctor');
+});
+
+// PR 280 follow-up (finding 3): page_view sends the browser pathname as is, so
+// cta_click page_location keeps the same trailing-slash form on every route.
+test('ctaClickParams page_location keeps the page_view trailing-slash form', () => {
+  const guide = GUIDES_META[0].slug;
+  const at = (pageHref: string) => ctaClickParams({ href: '/connect', label: 'Contact', location: 'nav', pageHref })!.page_location;
+  const pageView = (pageHref: string) => redactUrlForAnalytics(pageHref);
+  for (const p of ['/', '/about', '/about/', '/works', '/works/', '/works/proctor', '/works/proctor/',
+    `/guides/${guide}`, `/guides/${guide}/`, '/speaking/', '/connect/', '/about//']) {
+    const href = `https://www.danmercede.com${p}`;
+    assert.equal(at(href), pageView(href), p);
+  }
+  assert.equal(at('https://www.danmercede.com/works/proctor/?utm_source=li'), 'https://www.danmercede.com/works/proctor/');
+  assert.equal(at('https://www.danmercede.com/works/proctor/demo/'), 'https://www.danmercede.com/works/proctor/');
+  assert.equal(at('https://www.danmercede.com/works/orbit-impact-lens/'), 'https://www.danmercede.com/works/other/');
+  assert.equal(at('https://www.danmercede.com/555-0100/'), 'https://www.danmercede.com/other/');
+  assert.equal(at('https://www.danmercede.com/guides/555-0100/'), 'https://www.danmercede.com/guides/other/');
+  assert.equal(at('https://www.danmercede.com/works/proctor/555-0100'), 'https://www.danmercede.com/works/proctor');
 });
 
 // Review 2026-12-05 (round 3): GA4 fills page_referrer from document.referrer,
