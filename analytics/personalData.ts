@@ -33,23 +33,28 @@ export function normalizeForDetection(value: string): string {
   return value.normalize('NFKC').replace(UNICODE_DASHES, '-').replace(UNICODE_DIGITS, asciiDigit);
 }
 
-function looksPersonal(value: string): boolean {
+// An email check runs at every decode step. The phone check runs on the fully decoded
+// value only: a still-encoded stage holds the escapes' own hex digits (%2525...),
+// not digits of the value.
+function hasAddress(value: string): boolean {
   // NFKC folds look-alikes such as a fullwidth or small at sign.
-  const v = normalizeForDetection(value);
-  if (v.includes('@')) return true;
-  return PHONE_DIGITS.test(v.replace(ISO_DATE, '_').replace(PHONE_SEPARATORS, ''));
+  return normalizeForDetection(value).includes('@');
+}
+
+function looksLikePhone(value: string): boolean {
+  return PHONE_DIGITS.test(normalizeForDetection(value).replace(ISO_DATE, '_').replace(PHONE_SEPARATORS, ''));
 }
 
 export function carriesPersonalData(value: string): boolean {
   let v = value;
-  for (let i = 0; i < DECODE_LIMIT; i += 1) {
-    if (looksPersonal(v)) return true;
-    if (!ESCAPE.test(v)) return false;
+  for (let step = 0; ; step += 1) {
+    if (hasAddress(v)) return true;
+    if (!ESCAPE.test(v)) return looksLikePhone(v);
+    // Still escaped at the decode limit: fail closed.
+    if (step === DECODE_LIMIT) return true;
     let next: string;
     try { next = decodeURIComponent(v); } catch { return true; }
-    if (next === v) return false;
+    if (next === v) return true;
     v = next;
   }
-  // Fully decoded at the limit: judge the final value. Still escaped: fail closed.
-  return ESCAPE.test(v) || looksPersonal(v);
 }

@@ -372,7 +372,8 @@ test('the command palette reports CTA navigations through ctaClickParams', () =>
   const src = read('components/CommandPalette.tsx');
   assert.match(src, /ctaClickParams\(/);
   assert.match(src, /trackEvent\(\s*window\s*,\s*['"]cta_click['"]/);
-  assert.match(src, /referrer:\s*document\.referrer/);
+  // PR 286: the in-app referrer the page context set, not the entry page's.
+  assert.match(src, /referrer:\s*analyticsReferrer\(window\)/);
 });
 
 // Review 2026-12-05 (round 3): navigation never depends on analytics. The palette's
