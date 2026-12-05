@@ -1385,7 +1385,7 @@ const ResourcesPage = () => {
 
         {/* Cases: real, sourced narratives (not illustrative patterns or external client engagements) */}
         {PROOF_CASES.length > 0 && (
-          <div id="cases" className="mb-16 scroll-mt-32">
+          <div id="cases" className="mb-16 scroll-mt-40">
             <div className="border-l-2 border-copper-500 pl-6 mb-8">
               <h2 className="text-2xl font-bold text-white mb-1">Cases</h2>
               <p className="text-sm text-slate-400"><span className="text-copper-400">Sourced engineering narratives.</span> Personal production systems and public demonstrations, labeled by evidence class and kept separate from external client work.</p>

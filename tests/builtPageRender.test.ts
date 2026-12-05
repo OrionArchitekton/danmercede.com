@@ -389,6 +389,9 @@ test('the build publishes exactly the gated proof cases, each with its full narr
   const expected = publishableCases(source, process.env).map((c: { slug: string }) => c.slug).sort();
   assert.deepEqual(PROOF_CASES.map((c) => c.slug).sort(), expected, 'the built bundle carries exactly the publishable cases');
   const proof = rootOf(fs.readFileSync(fileFor('/proof'), 'utf8')).inner;
+  if (PROOF_CASES.length > 0) {
+    assert.match(proof, /id="cases"[^>]*scroll-mt-40/, '/proof#cases must render scroll-mt-40 to clear sticky bars');
+  }
   for (const held of source.filter((c: { slug: string }) => !expected.includes(c.slug))) {
     const route = `/proof/cases/${held.slug}`;
     assert.ok(!proof.includes(`href="${route}"`), `/proof must not link the held case ${route}`);

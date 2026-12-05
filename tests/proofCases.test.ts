@@ -343,6 +343,7 @@ test('a case page links back to the /proof cases list with a plain anchor and re
   assert.ok(page.length > 0, 'expected ProofCasePage in App.tsx');
   assert.match(page, /<a href="\/proof#cases"/);
   assert.doesNotMatch(page, /<Link to="\/proof#cases"/);
+  assert.match(app, /id="cases"[^>]*scroll-mt-40/, '/proof#cases must clear the 137px combined sticky header (scroll-mt-40 = 160px)');
   assert.match(page, /entry\.evidenceClass/);
   assert.match(page, /evidenceClassScopeNote\(entry\.evidenceClass\)/);
   assert.match(page, /data-cta-location="proof_case_cta"/);
