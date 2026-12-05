@@ -283,12 +283,21 @@ export async function main(argv) {
   mkdirSync(outDir, { recursive: true });
 
   const buildFailed = buildFailedFrom(argv);
-  const listed = existsSync(buildDir) ? listBuiltPages(buildDir, origin) : [];
-  // After a failed build the pages left behind are listed but never checked.
+  // Listing is best effort: unreadable build output must still end in a
+  // written NOT RUN report (no pages to scan, or build step failed).
+  let listed = [];
+  let listError = '';
+  try {
+    listed = existsSync(buildDir) ? listBuiltPages(buildDir, origin) : [];
+  } catch (error) {
+    listError = `could not list build output: ${error?.code ?? error?.message ?? error}\n`;
+  }
+  // After a failed build the pages left behind are listed but never checked,
+  // and no canary is served: nothing is scanned.
   const pages = buildFailed ? listed.map((p) => ({ ...p, status: 'not checked: build step failed' })) : await checkPages(listed, deadlineMs);
 
-  const canaryServer = await serveCanary(readFileSync(join(repoRoot, 'scripts', 'designLintCanary.html'), 'utf8'));
-  const canaryUrl = `http://127.0.0.1:${canaryServer.address().port}${CANARY_PATH}`;
+  const canaryServer = buildFailed ? null : await serveCanary(readFileSync(join(repoRoot, 'scripts', 'designLintCanary.html'), 'utf8'));
+  const canaryUrl = canaryServer ? `http://127.0.0.1:${canaryServer.address().port}${CANARY_PATH}` : null;
 
   const env = { ...process.env, DO_NOT_TRACK: '1', IMPECCABLE_NO_TELEMETRY: '1', IMPECCABLE_PRO: 'off', CI: process.env.CI || '1' };
   delete env.DISPLAY;
@@ -309,10 +318,10 @@ export async function main(argv) {
   else if (pages.length === 0) run = notStarted('no pages listed');
   else if (deadlineReached) run = notStarted('scan deadline reached');
   else run = await runDetector(bin, args, env, Math.min(timeoutMs, left));
-  canaryServer.close();
+  canaryServer?.close();
 
   writeFileSync(join(outDir, 'findings.json'), run.stdout);
-  writeFileSync(join(outDir, 'detector.stderr.txt'), run.stderr);
+  writeFileSync(join(outDir, 'detector.stderr.txt'), `${listError}${run.stderr}`);
   const report = buildReport({ ...run, deadlineReached, buildFailed, pages, canaryUrl, detectorVersion });
   writeFileSync(join(outDir, 'report.json'), `${JSON.stringify({ ...report, args: args.slice(0, 4), pages }, null, 2)}\n`);
   const summary = renderSummary(report);

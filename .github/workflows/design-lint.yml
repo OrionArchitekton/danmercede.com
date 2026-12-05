@@ -72,12 +72,16 @@ jobs:
         timeout-minutes: 6
         run: npm run build
 
+      # Each probe is capped at 2 s and the step at 2 minutes, so a server that
+      # accepts connections and never answers cannot eat the scan clock; the
+      # scan step still runs and reports NOT RUN.
       - name: Serve the built site locally
+        timeout-minutes: 2
         run: |
           nohup ./node_modules/.bin/vite preview --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/preview.log" 2>&1 &
           for i in $(seq 1 60); do
             # Any HTTP answer means the server is up; the scan judges each page.
-            if curl -sS -o /dev/null http://127.0.0.1:4173/; then
+            if curl -sS --max-time 2 -o /dev/null http://127.0.0.1:4173/; then
               echo "preview server up after ${i}s"
               exit 0
             fi

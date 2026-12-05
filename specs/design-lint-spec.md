@@ -54,15 +54,17 @@ visible on every change before anyone decides to enforce any of them.
    tree is killed. Either way the report is still written, the status is
    NOT RUN, and the artifact still uploads inside the job's time limit.
 8. **An earlier step fails.** Install, build or the preview server fails or
-   hangs. Install and build stop at their own step limits inside the scan
-   clock, and the scan step still runs, so a NOT RUN report and the artifact
+   hangs. Install, build and the preview readiness check (each probe capped
+   at 2 seconds, the step at 2 minutes) stop at their own step limits inside
+   the scan clock, and the scan step still runs, so a NOT RUN report and the artifact
    exist for every run that was not cancelled. The scan step is told the
    Build step outcome (`--build-ok`, true only when the Build step
    succeeded). When the build did not succeed, even if it wrote pages before
    failing (for example in route meta injection or the feed render), the
    report is NOT RUN with the reason `build step failed`, the pages left
    behind are listed but not checked or scanned, and the detector is never
-   started. A detector output array with an entry that is not a finding
+   started. Pages left behind are listed best effort: build output that
+   cannot be listed still ends in a written report. A detector output array with an entry that is not a finding
    object is also NOT RUN, never half counted.
 
 ## Constraints

@@ -376,3 +376,68 @@ test('the scan step is told whether the Build step succeeded', () => {
     'the scan step passes the Build step outcome',
   );
 });
+
+test('after a failed build the pages left behind are never route-checked', { timeout: 30_000 }, async () => {
+  const { main } = await load();
+  let requests = 0;
+  const server = createServer((req, res) => {
+    requests += 1;
+    res.writeHead(200);
+    res.end('ok');
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const dir = mkdtempSync(join(tmpdir(), 'dl-noprobe-'));
+  const build = join(dir, 'build');
+  mkdirSync(join(build, 'about'), { recursive: true });
+  writeFileSync(join(build, 'index.html'), 'x');
+  writeFileSync(join(build, 'about', 'index.html'), 'x');
+  const out = join(dir, 'out');
+  const savedSummary = process.env.GITHUB_STEP_SUMMARY;
+  delete process.env.GITHUB_STEP_SUMMARY;
+  try {
+    const code = await main(['--build-dir', build, '--origin', origin, '--out', out, '--detector', join(dir, 'never-started'), '--build-ok', 'false']);
+    assert.equal(code, 1);
+    assert.equal(requests, 0, 'no HTTP request reaches the preview origin after a failed build');
+    const report = JSON.parse(readFileSync(join(out, 'report.json'), 'utf8'));
+    assert.equal(report.reason, 'build step failed');
+    assert.deepEqual(report.pages.map((p) => p.path), ['/', '/about/']);
+    for (const p of report.pages) assert.match(String(p.status), /not checked/);
+  } finally {
+    if (savedSummary !== undefined) process.env.GITHUB_STEP_SUMMARY = savedSummary;
+    server.close();
+  }
+});
+
+test('a failed build still writes its report when the build output cannot be listed', { timeout: 30_000 }, async () => {
+  const { main } = await load();
+  const dir = mkdtempSync(join(tmpdir(), 'dl-unlistable-'));
+  const notADir = join(dir, 'build');
+  writeFileSync(notADir, 'a regular file where the build directory should be');
+  const out = join(dir, 'out');
+  const savedSummary = process.env.GITHUB_STEP_SUMMARY;
+  delete process.env.GITHUB_STEP_SUMMARY;
+  try {
+    const code = await main(['--build-dir', notADir, '--out', out, '--detector', join(dir, 'never-started'), '--build-ok', 'false']);
+    assert.equal(code, 1);
+    const report = JSON.parse(readFileSync(join(out, 'report.json'), 'utf8'));
+    assert.equal(report.status, 'NOT_RUN');
+    assert.equal(report.reason, 'build step failed');
+    assert.match(readFileSync(join(out, 'detector.stderr.txt'), 'utf8'), /could not list build output/);
+  } finally {
+    if (savedSummary !== undefined) process.env.GITHUB_STEP_SUMMARY = savedSummary;
+  }
+});
+
+test('a preview server that accepts connections and never answers cannot hold the readiness step', () => {
+  const WORKFLOW = readRepo('.github/workflows/design-lint.yml');
+  const step = (name) => WORKFLOW.match(new RegExp(`- name: ${name}[\\s\\S]*?(?=\\n\\s+- name:|$)`))?.[0] ?? '';
+  const ready = step('Serve the built site locally');
+  assert.equal(Number(ready.match(/timeout-minutes:\s*(\d+)/)?.[1]), 2, 'the readiness step stops at 2 minutes');
+  const probes = [...ready.matchAll(/^\s*(?:if\s+)?curl\b[^\n]*/gm)].map((m) => m[0]);
+  assert.ok(probes.length > 0, 'the readiness step probes with curl');
+  for (const probe of probes) assert.match(probe, /--max-time 2\b/, `every readiness probe is bounded: ${probe.trim()}`);
+  // A readiness timeout fails that step; the scan still runs, probes the stalled
+  // server inside the shared deadline and writes NOT RUN (see the deadline test).
+  assert.match(step('Scan served pages'), /if:\s*\$\{\{\s*!cancelled\(\)\s*\}\}/);
+});
