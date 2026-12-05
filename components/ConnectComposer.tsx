@@ -151,12 +151,24 @@ export const ConnectComposer: React.FC<ConnectComposerProps> = ({ activeIntentId
       tone: 'ok',
       text: method === 'composer_gmail' ? 'Opening prefilled draft in Gmail.' : 'Opening prefilled draft in your email app.',
     });
-    trackEvent(window, 'generate_lead', { method, intent: routeId });
+    // Open first: a failing analytics callback must never stop the draft.
     if (method === 'composer_gmail') {
       composerDraftOpener.open(gmailDraftUrl, true);
     } else {
       composerDraftOpener.open(mailtoDraftUrl, false);
     }
+    try {
+      trackEvent(window, 'generate_lead', { method, intent: routeId });
+    } catch {
+      // Measurement is best effort.
+    }
+  };
+
+  // A middle-click (auxclick, button 1) would follow the static href; open the
+  // prefilled draft instead, the same way a primary click does.
+  const handleLaunchAuxClick = (method: 'composer_mailto' | 'composer_gmail', event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (event.button !== 1) return;
+    handleLaunchClick(method, event);
   };
 
   return (
@@ -262,6 +274,7 @@ export const ConnectComposer: React.FC<ConnectComposerProps> = ({ activeIntentId
           href={STATIC_MAILTO_HREF}
           data-cta-location="connect_composer_mailto"
           onClick={(e) => handleLaunchClick('composer_mailto', e)}
+          onAuxClick={(e) => handleLaunchAuxClick('composer_mailto', e)}
           className="inline-flex min-h-[44px] items-center gap-2 rounded-sm bg-copper-300 px-4 text-xs sm:text-sm font-semibold text-slate-950 hover:bg-copper-400 transition-colors"
         >
           <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -273,6 +286,7 @@ export const ConnectComposer: React.FC<ConnectComposerProps> = ({ activeIntentId
           rel="noopener noreferrer"
           data-cta-location="connect_composer_gmail"
           onClick={(e) => handleLaunchClick('composer_gmail', e)}
+          onAuxClick={(e) => handleLaunchAuxClick('composer_gmail', e)}
           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-white/15 bg-navy-midnight/85 px-4 text-xs sm:text-sm font-medium text-slate-100 hover:border-copper-300/60 hover:text-copper-300 transition-colors"
         >
           Compose in Gmail <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />

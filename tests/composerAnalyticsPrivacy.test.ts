@@ -205,3 +205,70 @@ test('an empty message opens nothing and still leaks nothing', async () => {
     if (opener && originalOpener) opener.open = originalOpener;
   }
 });
+
+// Review 2026-12-05 (PR 299): a middle-click on a composer link must open the
+// prefilled draft too (not the static href), and a throwing analytics callback must
+// never stop the draft from opening.
+async function renderTyped(container: HTMLElement) {
+  const root = createRoot(container);
+  await React.act(async () => { root.render(React.createElement(ConnectComposer)); });
+  await React.act(async () => {
+    typeInto(container.querySelector('#inquiry-name') as HTMLInputElement, TYPED.name);
+    typeInto(container.querySelector('#inquiry-org') as HTMLInputElement, TYPED.organization);
+    typeInto(container.querySelector('#inquiry-message') as HTMLTextAreaElement, TYPED.message);
+  });
+  return root;
+}
+
+test('a middle-click opens the prefilled draft instead of the static href, and leaks nothing', async () => {
+  const container = win.document.getElementById('root') as HTMLElement;
+  const removeAnalytics = installAnalytics();
+  const opened: Array<{ url: string; newTab: boolean }> = [];
+  const opener = composerModule.composerDraftOpener;
+  const originalOpener = opener.open;
+  opener.open = (url, newTab) => { opened.push({ url, newTab }); };
+  const root = await renderTyped(container);
+  try {
+    const before = win.dataLayer!.length;
+    const prevented: boolean[] = [];
+    for (const label of ['Compose in Gmail', 'Open in email app']) {
+      const event = new win.MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 });
+      await React.act(async () => { findLink(container, label).dispatchEvent(event); });
+      prevented.push(event.defaultPrevented);
+    }
+    assert.deepEqual(prevented, [true, true], 'middle-click must not follow the static href');
+    assert.equal(opened.length, 2, 'middle-click must open each prefilled draft');
+    assert.equal(opened[0].newTab, true);
+    assert.equal(new URL(opened[0].url).searchParams.get('su'), `Role inquiry: ${TYPED.name} (${TYPED.organization})`);
+    assert.match(opened[1].url, /^mailto:contact@danmercede\.com\?subject=/);
+    for (const payload of requestPayloads().slice(before)) {
+      for (const needle of leakNeedles()) assert.equal(payload.includes(needle), false, `GA payload leaks "${needle}"`);
+    }
+  } finally {
+    await React.act(async () => { root.unmount(); });
+    removeAnalytics();
+    opener.open = originalOpener;
+  }
+});
+
+test('a throwing analytics callback never stops the draft from opening', async () => {
+  const container = win.document.getElementById('root') as HTMLElement;
+  const opened: string[] = [];
+  const opener = composerModule.composerDraftOpener;
+  const originalOpener = opener.open;
+  opener.open = (url) => { opened.push(url); };
+  win.gtag = () => { throw new Error('analytics failure (fixture)'); };
+  const root = await renderTyped(container);
+  try {
+    for (const label of ['Compose in Gmail', 'Open in email app']) {
+      await React.act(async () => {
+        try { findLink(container, label).click(); } catch { /* jsdom reports handler errors */ }
+      });
+    }
+    assert.equal(opened.length, 2, 'both drafts open even when gtag throws');
+  } finally {
+    await React.act(async () => { root.unmount(); });
+    delete win.gtag;
+    opener.open = originalOpener;
+  }
+});
