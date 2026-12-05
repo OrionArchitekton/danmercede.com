@@ -71,12 +71,15 @@ GA enable/no-op decision cannot drift from what is tested.
 - **Synthetic (CI cron):** `prod-smoke.yml` against live prod — the canonical-resolves assertion.
 
 ## Rollout / verification / rollback
-- **Rollout:** merge → set `VITE_GA_MEASUREMENT_ID` in Vercel (Production) → redeploy; enable
-  Web Analytics + Speed Insights in the Vercel project; verify GSC via DNS TXT and submit the sitemap.
+- **Rollout:** merge → set `VITE_GA_MEASUREMENT_ID` in Vercel (Production) → redeploy; verify GSC via
+  DNS TXT and submit the sitemap. For the Cloudflare beacon, set `VITE_CF_BEACON_TOKEN` (Production)
+  and redeploy (runbook Step 5). Nothing to enable for Vercel Web Analytics or Speed Insights: their
+  components are null stubs since 1abc3e66.
 - **Verify (mechanism):** GA4 Realtime shows the verifying session; `view-source` shows no GA when the
   env is unset on preview; `prod-smoke` run is green with the canonical assertion active.
 - **Verify (outcome):** GA4 reports route-level page_views; GSC shows the sitemap read + impressions
-  accruing; Speed Insights shows Core Web Vitals.
+  accruing; once the beacon token is set, Cloudflare Web Analytics shows page loads and Core Web
+  Vitals for danmercede.com. (Vercel Speed Insights shows nothing: its component is a null stub.)
 - **Rollback:** unset `VITE_GA_MEASUREMENT_ID` in Vercel (instant no-op) and/or revert the PR. No data
   migration, no routing change to undo. This does NOT stop the Cloudflare beacon: to stop it, also
   unset `VITE_CF_BEACON_TOKEN` in Production and redeploy (see the runbook's beacon rollback).

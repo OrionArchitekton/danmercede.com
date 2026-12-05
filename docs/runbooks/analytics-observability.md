@@ -146,15 +146,26 @@ Validation (on Production, DevTools Network with **Preserve log** on):
 
 URL privacy: the hosted beacon has no URL filter like GA's `redactUrlForAnalytics`, and
 the privacy policy says Cloudflare receives the page address and referrer as the browser
-reports them. The loader therefore does not start the beacon on a landing URL whose query
-holds anything other than campaign tags (`utm_*` without an `@`), the same rule GA's
-redaction uses (`tests/analytics.test.ts` pins it). Check this on the first Production
-deploy with the token, before relying on the data: land on
-`/?probe=test%40example.com&utm_source=probe` and confirm no `beacon.min.js` request; then
-land on `/`, follow an internal link, hide the tab, and confirm the RUM request bodies carry
-only site paths. If anything else appears and that is not acceptable, unset the token
-(rollback below); the code cannot filter what Cloudflare's hosted script sends after it
-loads.
+reports them. The loader therefore does not start the beacon when the landing URL, or a
+same-site referrer (danmercede.com or a subdomain), has a query holding anything other than
+campaign tags (`utm_*` with no email address or phone number, in any encoded form) or the
+gate simulator's own `scenario=<scenario>-<mode>` value. `tests/analytics.test.ts` pins this.
+Cross-site referrers arrive as an origin only under the browser default.
+
+Accepted residual (supervisor decision 2026-12-05 (UTC)): once loaded, the beacon follows
+SPA navigations itself and the code does not check those later URLs. Site links never add
+personal query values, so the exposure is a visitor editing the address bar or a script
+pushing history; the privacy policy already says Cloudflare receives page addresses as the
+browser reports them. Nothing loads at all until `VITE_CF_BEACON_TOKEN` is set in
+Production.
+
+Check this on the first Production deploy with the token, before relying on the data: land
+on `/?probe=test%40example.com&utm_source=probe` and confirm no `beacon.min.js` request;
+from there follow a native internal link and confirm still no beacon request (referrer
+gate); then land on `/`, follow an internal link, hide the tab, and confirm the RUM request
+bodies carry only site paths. If anything else appears and that is not acceptable, unset
+the token (rollback below); the code cannot filter what Cloudflare's hosted script sends
+after it loads.
 
 Rollback: unset `VITE_CF_BEACON_TOKEN` in Production and redeploy. New page loads then
 load no beacon (with automatic setup set as in step 0). Tabs opened before the redeploy
@@ -175,14 +186,17 @@ Analytics. Verify with a fresh page (no beacon request).
 - **Conversion proof:** on Production, open `/connect` and click the Email link, then
   GA4 → Realtime → Event count shows `generate_lead`. After it is marked a Key event
   (Step 4), it appears under Reports → Engagement → Conversions within ~24h.
-- **Vercel:** project → Analytics + Speed Insights tabs show data within ~30 min of traffic.
+- **Cloudflare:** once `VITE_CF_BEACON_TOKEN` is set, Web Analytics for danmercede.com shows page
+  loads and Core Web Vitals within a few minutes of traffic. (Vercel Analytics and Speed Insights
+  stay empty: their components are null stubs since 1abc3e66.)
 - **Synthetic monitor:** Actions → **Prod Smoke** → Run workflow → green, with
   `canonical=<self>` logged per URL. (It now fails on a soft-404/wrong-canonical.)
 - **GSC:** Sitemaps shows "Success" + discovered URLs; impressions begin accruing in days.
 
 ## Rollback
 - **Instant kill:** unset `VITE_GA_MEASUREMENT_ID` in Vercel Production → redeploy →
-  GA is a no-op (Vercel widgets independently toggled off in Settings). No data/route change.
+  GA is a no-op. The Cloudflare beacon has its own kill: unset `VITE_CF_BEACON_TOKEN` and redeploy
+  (Step 5 rollback). No data/route change.
 - **Full revert:** revert the PR. No migration, no `vercel.json`/routing change to undo.
 
 ## Notes / hazards

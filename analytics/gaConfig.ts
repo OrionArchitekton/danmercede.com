@@ -153,7 +153,7 @@ export function trackEvent(
 // address, a token, a search term) and the fragment are dropped before the hit
 // leaves the browser, so a link that carries personal data cannot forward it to
 // Google Analytics. Works for absolute URLs and for path+search strings.
-export const CAMPAIGN_PARAMS = new Set(['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']);
+const CAMPAIGN_PARAMS = new Set(['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']);
 
 export function redactUrlForAnalytics(href: string): string {
   const absolute = /^[a-z][a-z0-9+.-]*:/i.test(href);
