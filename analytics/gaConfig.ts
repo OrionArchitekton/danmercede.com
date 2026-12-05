@@ -7,7 +7,7 @@
 // id, a GTM id, a typo — resolves to null and the component is a no-op. So dev,
 // preview, and any deploy where VITE_GA_MEASUREMENT_ID is not set emit nothing.
 
-import { carriesPersonalData, looksLikePhone, normalizeForDetection } from './personalData';
+import { carriesPersonalData, looksLikePhone, MAX_CHECKED_LENGTH, normalizeForDetection } from './personalData';
 
 export interface GaConsentDefaults {
   ad_storage: 'denied';
@@ -194,8 +194,17 @@ function decodeSegmentFully(seg: string): string | null {
 
 // The exact text that is sent, read for the phone check: a % (escape) or + (space in
 // a query value) is a separator, so the escape's hex digits stay visible as digits.
+// An escape that the encoder made for punctuation, a space or a non-ASCII byte is a
+// separator and its hex digits are dropped (%282026%29, %D1%82_2026); one for a
+// letter, digit or control character keeps them, since nothing encodes those for
+// a reason (/415%555%0132 is sent as written).
 function emittedForCheck(sent: string): string {
-  return sent.replace(/[%+]/g, ' ');
+  return sent.replace(/%([0-9a-f]{2})|[%+]/gi, (whole: string, hex?: string) => {
+    if (!hex) return ' ';
+    const byte = parseInt(hex, 16);
+    const keepsDigits = byte < 0x20 || byte === 0x7f || /[0-9a-z]/i.test(String.fromCharCode(byte));
+    return keepsDigits ? ` ${hex}` : ' ';
+  });
 }
 
 // The whole decoded path is also checked once, segments joined and empty segments
@@ -203,6 +212,7 @@ function emittedForCheck(sent: string): string {
 // groups (/415//555//0132, /call-415-555/0132, /415/x/555/0132). If it carries a
 // phone number, every segment with a digit in it is redacted.
 function redactPath(pathname: string): string {
+  if (pathname.length > MAX_CHECKED_LENGTH) return `/${REDACTED_SEGMENT}`;
   const segs = pathname.split('/');
   const decoded = segs.map(decodeSegmentFully);
   const out = segs.map((seg, i) => (seg && (decoded[i] === null || carriesPersonalData(seg)) ? REDACTED_SEGMENT : seg));

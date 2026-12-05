@@ -171,3 +171,48 @@ test('an unparseable address becomes a redacted placeholder without throwing', (
     assert.equal(redactUrlForAnalytics(href), '/_redacted', href);
   }
 });
+
+// Cycle 3 review (PR 294 at 49920e4).
+const keptUtm = (href: string, key: string) => new URL(redactUrlForAnalytics(href), 'https://www.danmercede.com').searchParams.get(key);
+
+// Item 1: in the sent form, an escape for punctuation, a space or a non-ASCII byte is
+// a separator and loses its hex digits; only an escape for a letter, digit or control
+// character keeps them.
+test('escapes for punctuation, spaces and non-ASCII bytes do not make digits in what is sent', () => {
+  const values: Array<[string, string]> = [['Spring+Sale+(2026)', 'Spring Sale (2026)'], ['%272026%27', "'2026'"],
+    ['issue%2312345', 'issue#12345'], ['$10000', '$10000'], ['%D0%BC%D0%B0%D1%80%D1%82_2026', 'март_2026']];
+  for (const [raw, decoded] of values) assert.equal(keptUtm(`/connect?utm_campaign=${raw}`, 'utm_campaign'), decoded, raw);
+  assert.equal(redactUrlForAnalytics('/release%202026%2012'), '/release%202026%2012');
+  assert.equal(redactUrlForAnalytics('/415%555%0132'), '/_redacted');
+  assert.equal(redactUrlForAnalytics('/?utm_source=li&utm_term=415%25555%250132'), '/?utm_source=li');
+});
+
+// Item 2: a date is exempt only when the nearest letter or digit on each side
+// (separators skipped) is a letter or the start or end of the value.
+test('a date next to other digits is not exempt from the phone check', () => {
+  assert.equal(redactUrlForAnalytics('/06-20261205'), '/_redacted');
+  assert.equal(redactUrlForAnalytics('/call/0151-19901205'), '/call/_redacted');
+  for (const raw of ['06-20261205', '0151+20261205', '%2B45+20261205', '415-555-2026-12-05']) {
+    assert.equal(redactUrlForAnalytics(`/?utm_source=li&utm_term=${raw}`), '/?utm_source=li', raw);
+  }
+  assert.equal(carriesPersonalData('415-555-2026-12-05'), true);
+  for (const raw of ['newsletter_2026_12_05', 'weekly-2026-12-05', 'launch+20261205', ...SITE_UTM_VALUES]) {
+    assert.equal(keptUtm(`/connect?utm_campaign=${raw}`, 'utm_campaign'), raw.replace(/\+/g, ' '), raw);
+  }
+});
+
+// Item 3: past a length cap a value or path is refused before any normalization.
+test('an over-long path or value is redacted before normalization, quickly', () => {
+  const href = `/${'ﷺ'.repeat(200_000)}`;
+  let ms = Infinity;
+  let out = '';
+  for (let run = 0; run < 3 && ms >= 250; run += 1) {
+    const t0 = performance.now();
+    out = redactUrlForAnalytics(href);
+    ms = Math.min(ms, performance.now() - t0);
+  }
+  assert.equal(out, '/_redacted');
+  assert.ok(ms < 250, `took ${ms.toFixed(1)} ms`);
+  assert.equal(carriesPersonalData('a'.repeat(5000)), true);
+  assert.equal(carriesPersonalData('ﷺ'.repeat(200_000)), true);
+});
