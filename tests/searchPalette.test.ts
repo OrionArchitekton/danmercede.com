@@ -11,6 +11,7 @@ const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></
 const globals = globalThis as Record<string, unknown>;
 globals.window = dom.window;
 globals.document = dom.window.document;
+globals.HTMLElement = dom.window.HTMLElement;
 globals.IS_REACT_ACT_ENVIRONMENT = true;
 if (!('navigator' in globalThis)) {
   Object.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true, writable: true });
