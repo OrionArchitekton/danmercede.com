@@ -181,7 +181,12 @@ test('ctaClickParams page_location keeps the page_view trailing-slash form', () 
     assert.equal(at(href), pageView(href), p);
   }
   assert.equal(at('https://www.danmercede.com/works/proctor/?utm_source=li'), 'https://www.danmercede.com/works/proctor/');
-  assert.equal(at('https://www.danmercede.com/works/proctor/demo/'), 'https://www.danmercede.com/works/proctor/');
+  // Review 2026-12-05 (PR 284 cycle 2): the slash form is kept only when the cleaned
+  // route is the page's own path. A dropped work sub-path or a case-folded slug does
+  // not split the work into two values.
+  for (const p of ['/works/proctor/demo', '/works/proctor/demo/', '/works/proctor/demo//', '/works/Proctor/']) {
+    assert.equal(at(`https://www.danmercede.com${p}`), 'https://www.danmercede.com/works/proctor', p);
+  }
   // Review 2026-12-05 (PR 284): a bucket never equals a page_view path, so it stays
   // one value and is not split by the slash form of the unknown path.
   for (const p of ['/missing', '/missing/', '/missing///', '/555-0100/']) {
