@@ -202,7 +202,7 @@ test('resolveGaDebugMode detects test/preview/webdriver traffic and leaves prod 
 // A synthetic token built at runtime (32 hex chars); not a real beacon token.
 const SYNTHETIC_BEACON_ID = '0123456789abcdef'.repeat(2);
 
-function fakeBeaconWindow(hostname: string, opts: { webdriver?: boolean } = {}) {
+function fakeBeaconWindow(hostname: string, opts: { webdriver?: boolean; search?: string } = {}) {
   const appended: { defer: boolean; src: string; attrs: Record<string, string> }[] = [];
   const document = {
     head: { appendChild: (node: unknown) => { appended.push(node as (typeof appended)[number]); return node; } },
@@ -212,7 +212,7 @@ function fakeBeaconWindow(hostname: string, opts: { webdriver?: boolean } = {}) 
     },
     querySelector: (sel: string) => appended.find((el) => sel === `script[src="${el.src}"]`) ?? null,
   };
-  return { appended, win: { document, location: { hostname, search: '' }, navigator: { webdriver: opts.webdriver ?? false } } };
+  return { appended, win: { document, location: { hostname, search: opts.search ?? '' }, navigator: { webdriver: opts.webdriver ?? false } } };
 }
 
 test('resolveCfBeaconToken: unset, blank and malformed tokens resolve to null (no-op)', async () => {
@@ -301,12 +301,15 @@ test('page CSPs allow exactly the Cloudflare beacon script host and report host'
         continue;
       }
       pageCsps += 1;
-      const directives = new Map(
-        h.value.split(';').map((d) => d.trim()).filter(Boolean).map((d) => {
-          const [name, ...sources] = d.split(/\s+/);
-          return [name, sources] as const;
-        }),
-      );
+      const parsed = h.value.split(';').map((d) => d.trim()).filter(Boolean).map((d) => {
+        const [name, ...sources] = d.split(/\s+/);
+        return [name.toLowerCase(), sources] as const;
+      });
+      // Browsers honor only the first occurrence of a directive, so a duplicate
+      // could hide a restrictive script-src or connect-src behind a later one.
+      const names = parsed.map(([name]) => name);
+      assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], `${rule.source}: duplicate CSP directives`);
+      const directives = new Map(parsed);
       const cfSources = (name: string) => (directives.get(name) ?? []).filter((s) => /cloudflareinsights/.test(s));
       assert.deepEqual(cfSources('script-src'), ['https://static.cloudflareinsights.com'], `${rule.source}: script-src`);
       assert.deepEqual(cfSources('connect-src'), ['https://cloudflareinsights.com'], `${rule.source}: connect-src`);
@@ -322,4 +325,34 @@ test('page CSPs allow exactly the Cloudflare beacon script host and report host'
     }
   }
   assert.equal(pageCsps, 7, 'expected the seven page CSP rules (positive control)');
+});
+
+test('ensureCfBeacon: a malformed token passed directly never loads the beacon', async () => {
+  const { ensureCfBeacon, shouldLoadCfBeacon } = await import('../analytics/cfBeacon');
+  for (const bad of ['not-a-token', 'a'.repeat(31), `${SYNTHETIC_BEACON_ID}0`, ` ${SYNTHETIC_BEACON_ID} `]) {
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com');
+    assert.equal(shouldLoadCfBeacon(bad, win), false, `shouldLoad must reject "${bad}"`);
+    assert.equal(ensureCfBeacon(win, bad), false, `ensure must reject "${bad}"`);
+    assert.equal(appended.length, 0);
+  }
+});
+
+// The hosted beacon has no URL filter, so it must not start on a landing URL
+// whose query carries anything GA's redactUrlForAnalytics would drop (an email
+// address, a token, a search term). Campaign tags without an @ are fine.
+test('ensureCfBeacon: a landing URL with non-campaign query values loads nothing', async () => {
+  const { ensureCfBeacon } = await import('../analytics/cfBeacon');
+  for (const search of [
+    '?email=someone%40example.com', '?token=abc', '?q=term', '?utm_source=a%40b.com',
+    '?utm_source=news&ref=x', 'email=x',
+  ]) {
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com', { search });
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), false, `must not load with search "${search}"`);
+    assert.equal(appended.length, 0);
+  }
+  for (const search of ['', '?', '?utm_source=newsletter&utm_medium=email&utm_campaign=dec']) {
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com', { search });
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), true, `loads with search "${search}"`);
+    assert.equal(appended.length, 1);
+  }
 });

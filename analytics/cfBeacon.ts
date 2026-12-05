@@ -13,7 +13,7 @@
 // The beacon is cookieless. `spa: true` makes it follow History API navigations
 // itself, so it is injected once per page load and never per route change.
 
-import { resolveGaDebugMode, type GaDebugTarget } from './gaConfig';
+import { CAMPAIGN_PARAMS, resolveGaDebugMode, type GaDebugTarget } from './gaConfig';
 
 // The apex the Cloudflare Web Analytics site (and so the token) is registered for.
 export const CF_BEACON_APEX = 'danmercede.com';
@@ -32,9 +32,25 @@ export function resolveCfBeaconToken(raw: string | undefined | null): string | n
   return CF_BEACON_TOKEN.test(token) ? token : null;
 }
 
+// The hosted beacon has no URL filter, so it must not start on a landing URL
+// whose query carries anything GA's redactUrlForAnalytics would drop: only
+// campaign tags whose value has no @ are allowed.
+export function isCfBeaconSafeSearch(search: string | null | undefined): boolean {
+  const raw = (search ?? '').trim();
+  const params = new URLSearchParams(raw.startsWith('?') ? raw.slice(1) : raw);
+  for (const [key, value] of params) {
+    if (!CAMPAIGN_PARAMS.has(key) || value.includes('@')) return false;
+  }
+  return true;
+}
+
 export function shouldLoadCfBeacon(token: string | null, target?: GaDebugTarget | null): boolean {
   if (!token || !target) return false;
+  // Only an exact, already-normalized token: a caller passing a raw value directly
+  // gets the same no-op as an unset env var.
+  if (!CF_BEACON_TOKEN.test(token)) return false;
   if (!isCfBeaconHost(target.location?.hostname)) return false;
+  if (!isCfBeaconSafeSearch(target.location?.search)) return false;
   return !resolveGaDebugMode(target);
 }
 

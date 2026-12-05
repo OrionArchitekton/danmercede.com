@@ -49,11 +49,13 @@ GA enable/no-op decision cannot drift from what is tested.
    `page_view` fires on **initial load and on each in-app route change** (no double-count).
 3. `resolveGaConfig` returns `null` for undefined/empty/whitespace/malformed ids and a correct
    config object only for a well-formed GA4 id (`G-` + alphanumerics).
-4. GA4, Vercel Web Analytics and Speed Insights are gated on `VITE_GA_MEASUREMENT_ID`: dev and
-   preview deploys mount nothing and emit nothing (no preview telemetry); production mounts all
-   three once. The Cloudflare Web Analytics beacon has its own, independent gate,
+4. The live integrations are GA4 and the Cloudflare Web Analytics beacon. GA4 is gated on
+   `VITE_GA_MEASUREMENT_ID`: dev and preview deploys mount nothing and emit nothing (no preview
+   telemetry); production loads it once. The Cloudflare beacon has its own, independent gate,
    `VITE_CF_BEACON_TOKEN`: it stays off unless that value is a 32-hex token, and it does not
-   depend on the GA id in either direction.
+   depend on the GA id in either direction. The Vercel Web Analytics and Speed Insights
+   components in `components/Analytics.tsx` are null stubs since 1abc3e66: they render nothing
+   and send nothing, whatever the env or the Vercel project settings say.
 5. `public/llms.txt` exists, begins with `# Dan Mercede`, advertises the canonical origin, and
    points at the `/thoughts`, `/guides`, and `/works` surfaces.
 6. The daily synthetic monitor fails if any monitored URL serves a self-canonical that does not
