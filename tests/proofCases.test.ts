@@ -34,7 +34,7 @@ test('PROOF_CASES carries the three case narratives with every field', () => {
   }
 });
 
-test('PROOF_CASES carry strict honest evidence classification, NODES recording, and D2 Proctor hold', () => {
+test('PROOF_CASES carry strict honest evidence classification, NODES recording, and Decision H Proctor scope', () => {
   const bySlug = Object.fromEntries(PROOF_CASES.map((c) => [c.slug, c]));
   assert.equal(bySlug['nodes-2026-dont-flatten-the-tree'].evidenceClass, 'Internal AI operational outcome');
   assert.equal(bySlug['proctor-agenthack-2026'].evidenceClass, 'Demonstration / benchmark');
@@ -49,12 +49,20 @@ test('PROOF_CASES carry strict honest evidence classification, NODES recording, 
   assert.equal(nodes.youtube, 'UNQyEG5QIO0');
   assert.ok(nodes.body.includes('https://www.youtube.com/watch?v=UNQyEG5QIO0'));
 
-  // Proctor keeps honest finalist framing and holds back "31 of 203" until Dan opts in (D2).
+  // Proctor carries Decision H verified UiPath AgentHack 2026 finalist scope (topic 5762660)
+  // while explicitly disclaiming any live finale presentation or prize.
   const proctor = bySlug['proctor-agenthack-2026'];
   const proctorText = [proctor.title, proctor.description, proctor.lead, proctor.body].join('\n');
-  assert.doesNotMatch(proctorText, /\b31\b[\s\S]{0,40}\b203\b/i, 'D2 hold: do not publish 31 of 203 ratio without Dan sign-off');
+  assert.match(proctorText, /1,400/);
+  assert.match(proctorText, /500/);
+  assert.match(proctorText, /\b203\b/);
+  assert.match(proctorText, /\b31 finalists\b/i);
+  assert.match(proctorText, /11 in Track 3: UiPath Test Cloud/);
+  assert.ok(proctor.body.includes('https://forum.uipath.com/t/this-years-uipath-agenthack-finalist-teams-are-here/5762660'));
   assert.match(proctorText, /no live finale presentation/i);
   assert.match(proctorText, /no prize/i);
+  assert.doesNotMatch(proctorText, /\b(won|winner|first place|1st place|grand prize|awarded)\b/i);
+  assert.doesNotMatch(proctorText, /presented (?:it )?(?:at|in) the (?:uipath )?(?:agenthack )?live finale/i);
 });
 
 // Drift guard (mirrors tests/guidesBundle.test.ts): the committed bundle MUST equal a

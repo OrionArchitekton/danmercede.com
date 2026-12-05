@@ -4,8 +4,8 @@ slug: proctor-agenthack-2026
 date: 2026-07-23
 category: Hackathon finalist
 evidence_class: Demonstration / benchmark
-description: "Proctor, a behavioral regression tester for AI agents, was selected as a Track 3 (UiPath Test Cloud) finalist at UiPath AgentHack 2026."
-lead: "Proctor, my regression tester for AI agents whose output is never the same twice, was selected as a Track 3 (UiPath Test Cloud) finalist at UiPath AgentHack 2026."
+description: "Proctor, a behavioral regression tester for AI agents, was selected as one of 31 finalists from 203 judged solutions at UiPath AgentHack 2026 (Track 3)."
+lead: "Proctor, my regression tester for AI agents whose output is never the same twice, was selected as one of 31 finalists from 203 judged solutions (11 in Track 3: UiPath Test Cloud) at UiPath AgentHack 2026."
 youtube: GaTzq_fDmqU
 source_repo: https://github.com/OrionArchitekton/proctor
 source_repo_label: "Inspect Proctor on GitHub"
@@ -24,7 +24,7 @@ Change an agent's prompt or model and its output is never byte-identical, so sna
 
 ## Verified outcome
 
-- Selected finalist, UiPath AgentHack 2026, Track 3 (UiPath Test Cloud), per UiPath's public finalist announcement. This was a selected hackathon prototype: there was no live finale presentation and no prize was won.
+- Selected finalist, UiPath AgentHack 2026, Track 3 (UiPath Test Cloud): per [UiPath's official finalist announcement](https://forum.uipath.com/t/this-years-uipath-agenthack-finalist-teams-are-here/5762660), more than 1,400 projects started, more than 500 were submitted, 203 solutions reached judging, and 31 finalists were selected (11 in Track 3: UiPath Test Cloud). This was a selected hackathon prototype only: there was no live finale presentation and no prize.
 - Reproduced at a pinned commit on five invoice fixtures: the good path passed 45 of 45 assertions; the degraded path passed 40 of 45, every failure on the invoice-total invariant, verdict real-regression.
 - 77 unit tests and one suspend-and-resume integration cycle passed.
 - Public MIT repo, a demo video of about three minutes, a step-by-step guide and a technical post on the UiPath forum.
