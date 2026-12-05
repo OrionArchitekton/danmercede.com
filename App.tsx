@@ -19,6 +19,7 @@ import { EngineeringFigure, summarizeEvidenceTiers } from './components/Engineer
 import EcosystemMap from './components/EcosystemMap';
 import { DiagramPreview } from './components/DiagramPreview';
 import { SpeakingResources } from './components/SpeakingResources';
+import ConnectComposer from './components/ConnectComposer';
 import SpeakingView from './components/SpeakingView';
 import WorkShowcasePage from './components/WorkShowcasePage';
 import { findRetiredWorkRedirect, findWorkShowcaseSummary, workShowcaseMeta } from './worksShowcaseIndex';
@@ -26,7 +27,7 @@ import { NotesPage, NoteDetailView } from './components/NotesViews';
 import { useCorpus } from './corpusContext';
 import { estimateReadingMinutes, ReadingProgressBar, ShareStrip, RelatedContentShelf } from './components/ArticleEngagement';
 import { trackEvent } from './analytics/gaConfig';
-import { NAV_ITEMS, IDENTITY_LINE, UPCOMING_SPEAKING, BELIEFS, VENTURES, PRIMARY_VENTURES, READINESS_SCAN, AI_RELIABILITY_BRIDGE, THOUGHT_LANES, FOOTER_DATA, getImageMeta, RESOURCES, CASE_STUDIES, WORKS, worksByPriority, featuredEssays, WORKS_HUB, WORKS_START_HERE, GUIDE_LENSES, guideMatchesLens, GuideLensId, PROOF_EVIDENCE, PRIVACY_SECTIONS, PUBLIC_MAILING_ADDRESS, REFERENCE_ARCHITECTURE_NOTICE, ABOUT_BIO, CONTACT_INTENTS, CONTACT_EMAIL, SELECTED_WORK, PROCTOR_FINALIST, FOOTER_LINKS, START_HERE, proofGroupFor, contactHref, NEWSLETTER } from './constants';
+import { NAV_ITEMS, IDENTITY_LINE, UPCOMING_SPEAKING, BELIEFS, VENTURES, PRIMARY_VENTURES, READINESS_SCAN, AI_RELIABILITY_BRIDGE, THOUGHT_LANES, FOOTER_DATA, getImageMeta, RESOURCES, CASE_STUDIES, WORKS, worksByPriority, featuredEssays, WORKS_HUB, WORKS_START_HERE, GUIDE_LENSES, guideMatchesLens, GuideLensId, PROOF_EVIDENCE, PRIVACY_SECTIONS, PUBLIC_MAILING_ADDRESS, REFERENCE_ARCHITECTURE_NOTICE, ABOUT_BIO, CONTACT_INTENTS, CONTACT_EMAIL, RESUME_PDF_PATH, RECRUITER_FAST_TRACK, SELECTED_WORK, PROCTOR_FINALIST, UPSTREAM_PROOF_PRS, PUBLISHED_PACKAGES, FOOTER_LINKS, START_HERE, proofGroupFor, contactHref, NEWSLETTER } from './constants';
 import { THOUGHTS_META as THOUGHTS, GUIDES_META as GUIDES, DIAGRAMS_META as DIAGRAMS, NOTES_SEO } from './constants.meta.generated';
 import { selectThoughts, selectLatestThoughts, isLaneGroupedThoughtsView } from './thoughtsIndex';
 import { guideReviewStamp } from './guideStamp';
@@ -225,10 +226,16 @@ const Navigation: React.FC<{ onOpenSearch: () => void }> = ({ onOpenSearch }) =>
   );
 };
 
+const FOOTER_COLUMNS = [
+  { id: 'explore', heading: 'Explore' },
+  { id: 'profiles', heading: 'Profiles' },
+  { id: 'ecosystem', heading: 'Ecosystem & Legal' },
+] as const;
+
 const Footer = () => (
   <footer className="border-t border-white/10 bg-navy-deep/50 py-14 mt-20">
-    <div className="max-w-[74rem] mx-auto px-5 sm:px-8 grid grid-cols-1 md:grid-cols-12 gap-10 items-start">
-      <div className="md:col-span-5">
+    <div className="max-w-[74rem] mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      <div className="lg:col-span-4">
         <div className="mb-3">
           <img
             src="/brand/dm-colophon-signature.svg"
@@ -244,21 +251,47 @@ const Footer = () => (
         <p className="mt-3 font-mono text-xs text-slate-400">Meridian Monograph // Midnight &amp; Copper Architecture</p>
       </div>
 
-      <div className="md:col-span-7 flex flex-col items-start md:items-end gap-3 text-slate-300">
-        <div className="flex flex-wrap gap-x-3 gap-y-1">
-          {FOOTER_LINKS.map((l) =>
-            l.href.endsWith('.xml') || /^https?:\/\//.test(l.href) ? (
-              <a key={l.href} href={l.href} {...linkTargetProps(l.href)} className="inline-flex min-h-[44px] items-center px-2 text-xs font-mono hover:text-copper-300 transition-colors">{l.label}</a>
-            ) : (
-              <Link key={l.href} to={l.href} className="inline-flex min-h-[44px] items-center px-2 text-xs font-mono hover:text-copper-300 transition-colors">{l.label}</Link>
-            ),
-          )}
-        </div>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 pt-3 border-t border-white/10 w-full md:w-auto md:justify-end">
-          <Link to="/legal" className="inline-flex min-h-[44px] items-center px-1.5 text-xs hover:text-copper-300 cursor-pointer transition-colors">Legal</Link>
-          <Link to="/privacy" className="inline-flex min-h-[44px] items-center px-1.5 text-xs hover:text-copper-300 cursor-pointer transition-colors">Privacy</Link>
-          <Link to="/imprint" className="inline-flex min-h-[44px] items-center px-1.5 text-xs hover:text-copper-300 cursor-pointer transition-colors">Imprint</Link>
-        </div>
+      <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-8 text-slate-300">
+        {FOOTER_COLUMNS.map((column) => (
+          <div key={column.id} aria-label={column.heading}>
+            <p className="font-mono text-xs text-copper-400 mb-2">{column.heading}</p>
+            <ul className="space-y-0.5 list-none p-0 m-0">
+              {FOOTER_LINKS.filter((l) => l.group === column.id).map((l) => (
+                <li key={l.href}>
+                  {l.href.endsWith('.xml') || /^https?:\/\//.test(l.href) ? (
+                    <a
+                      href={l.href}
+                      {...linkTargetProps(l.href)}
+                      className="inline-flex min-h-[44px] items-center text-xs font-mono hover:text-copper-300 transition-colors"
+                    >
+                      {l.label}
+                    </a>
+                  ) : (
+                    <Link
+                      to={l.href}
+                      className="inline-flex min-h-[44px] items-center text-xs font-mono hover:text-copper-300 transition-colors"
+                    >
+                      {l.label}
+                    </Link>
+                  )}
+                </li>
+              ))}
+              {column.id === 'ecosystem' && (
+                <>
+                  <li>
+                    <Link to="/legal" className="inline-flex min-h-[44px] items-center text-xs font-mono hover:text-copper-300 cursor-pointer transition-colors">Legal</Link>
+                  </li>
+                  <li>
+                    <Link to="/privacy" className="inline-flex min-h-[44px] items-center text-xs font-mono hover:text-copper-300 cursor-pointer transition-colors">Privacy</Link>
+                  </li>
+                  <li>
+                    <Link to="/imprint" className="inline-flex min-h-[44px] items-center text-xs font-mono hover:text-copper-300 cursor-pointer transition-colors">Imprint</Link>
+                  </li>
+                </>
+              )}
+            </ul>
+          </div>
+        ))}
       </div>
     </div>
   </footer>
@@ -302,7 +335,7 @@ const HomePage = () => {
             {IDENTITY_LINE}
           </p>
           <p id="operator-thesis" className="mt-4 max-w-[56ch] scroll-mt-24 text-base leading-relaxed text-slate-300">
-            I ran a club with a <Link to="/about" className="underline decoration-copper-500/60 underline-offset-4 text-white hover:text-copper-300">$3M+ P&amp;L</Link>. Today I build deterministic gates and behavioral checks that tell a team when an AI workflow needs a human decision.
+            I ran a club with a <Link to="/about" className="underline decoration-copper-500/60 underline-offset-4 text-white hover:text-copper-300">$3M+ P&amp;L</Link>. Today I build guardrails and behavioral checks that prevent silent AI failures, keep an auditable trail, and tell a team when a workflow needs a human decision.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-4">
@@ -318,6 +351,13 @@ const HomePage = () => {
               className="inline-flex min-h-[48px] items-center rounded-sm border border-white/15 bg-navy-deep/70 px-5 text-sm font-medium text-slate-100 hover:border-copper-300/60 hover:text-copper-300 transition-colors"
             >
               Contact Dan
+            </Link>
+            <Link
+              to="/connect#recruiter-fast-track"
+              data-cta-location="home_recruiter"
+              className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-mono text-slate-300 underline decoration-white/25 underline-offset-4 hover:text-copper-300 transition-colors"
+            >
+              Hiring? 1-page resume &amp; role fit <ArrowRight className="size-3.5" aria-hidden="true" />
             </Link>
           </div>
 
@@ -337,7 +377,7 @@ const HomePage = () => {
             </div>
             <div>
               <dt className="font-mono text-xs text-slate-400">Conference</dt>
-              <dd className="mt-1 font-mono text-sm font-semibold text-copper-300">NODES · OpsWorld</dd>
+              <dd className="mt-1 font-mono text-sm font-semibold text-copper-300">NODES '26 · OpsWorld '27</dd>
             </div>
           </dl>
         </div>
@@ -367,6 +407,70 @@ const HomePage = () => {
               />
             </picture>
           </MeridianStage>
+        </div>
+
+        {/* Compact Independently Verified Technical Proof Ledger (stays inside hero section so #selected-work follows immediately) */}
+        <div
+          id="verified-proof-strip"
+          aria-label="Independently verified technical proof"
+          className="lg:col-span-12 meridian-plate rounded-lg p-5 sm:p-6"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-b border-white/10 pb-3 mb-4">
+            <p className="folio-index text-copper-400">
+              INDEPENDENTLY VERIFIED TECHNICAL PROOF // MERGED UPSTREAM CODE &amp; PACKAGES
+            </p>
+            <Link to="/proof#independent" className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-mono text-copper-300 hover:text-copper-400">
+              Run every verification command <ArrowRight className="size-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+            <div className="md:col-span-7">
+              <p className="font-mono text-xs text-slate-300 mb-2">
+                5 merged upstream PRs across 4 public AI repositories (contributed by OrionArchitekton):
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {UPSTREAM_PROOF_PRS.map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    {...linkTargetProps(item.href)}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-white/15 bg-navy-midnight/80 px-3 py-1.5 font-mono text-xs text-slate-200 hover:border-copper-300/60 hover:text-copper-300 transition-colors"
+                  >
+                    <span>{item.repo}</span>
+                    <span className="text-copper-300">{item.pr}</span>
+                    <ExternalLink className="size-3 shrink-0 opacity-75" aria-hidden="true" />
+                  </a>
+                ))}
+              </div>
+            </div>
+            <div className="md:col-span-5 md:border-l md:border-white/10 md:pl-5">
+              <p className="font-mono text-xs text-slate-300 mb-2">
+                6 published Dan-owned packages (5 PyPI, 1 npm):
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {PUBLISHED_PACKAGES.map((pkg) => (
+                  <a
+                    key={pkg.href}
+                    href={pkg.href}
+                    {...linkTargetProps(pkg.href)}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-white/10 bg-navy-midnight/70 px-2.5 py-1.5 font-mono text-xs text-slate-200 hover:border-copper-300/60 hover:text-copper-300 transition-colors"
+                  >
+                    <span>{pkg.name}</span>
+                    <span className="text-slate-400">({pkg.registry})</span>
+                  </a>
+                ))}
+              </div>
+              <p className="mt-2.5 text-xs text-slate-400">
+                Recognition:{' '}
+                <a href={PROCTOR_FINALIST.href} {...linkTargetProps(PROCTOR_FINALIST.href)} className="text-slate-200 underline decoration-white/25 underline-offset-4 hover:text-copper-300">
+                  UiPath AgentHack 2026 finalist
+                </a>{' '}
+                (31 finalists from 203 judged submissions, Track 3; no finale presentation or prize) · Delivered talk:{' '}
+                <Link to="/speaking" className="text-slate-200 underline decoration-white/25 underline-offset-4 hover:text-copper-300">NODES 2026</Link>{' '}
+                (recording live) · Upcoming workshop: OpsWorld 2027 (accepted, Feb 9, 2027).
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -458,7 +562,7 @@ const HomePage = () => {
         </section>
         <section className="meridian-plate rounded-lg p-6 mt-5 sm:mt-0">
           <h2 className="text-2xl sm:text-3xl font-medium tracking-tight text-white">Implementation</h2>
-          <p className="mt-2 max-w-[44ch] text-sm text-slate-300">I work through Orion Intelligence Agency to put one workflow into practice.</p>
+          <p className="mt-2 max-w-[44ch] text-sm text-slate-300">I work through Orion Intelligence Agency on fixed-scope AI workflows: start with a Readiness Scan, then ship one workflow your team can run and own, with zero forced retainers.</p>
           <a href={READINESS_SCAN.href} {...linkTargetProps(READINESS_SCAN.href)} data-cta-location="home_implementation" className={`mt-3 ${HOME_LINK}`}>
             Work with OIA <ExternalLink className="size-3.5" aria-hidden="true" />
           </a>
@@ -471,8 +575,8 @@ const HomePage = () => {
 const OPERATING_MILESTONES = [
   {
     period: 'Operations & Field',
-    role: 'General Manager, 24 Hour Fitness (Escondido) & Mosaic Sales Solutions',
-    detail: 'General Manager at 24 Hour Fitness Escondido with full $3M+ annual commercial P&L scope, staffing, KPI dashboards, and CRM automation after frontline representation for Apple through Mosaic.',
+    role: 'General Manager, 24 Hour Fitness (Escondido) & Field Operations (Mosaic, Nestlé USA)',
+    detail: 'General Manager at 24 Hour Fitness in Escondido (2021-2025) with full $3M+ annual commercial P&L scope, staffing, KPI dashboards, and CRM automation; earlier field sales representing Apple and Diageo via Mosaic Sales Solutions (2006-2009) and financial reporting and analysis at Nestlé USA (2011-2014).',
   },
   {
     period: 'Infrastructure & Systems',
@@ -1037,7 +1141,8 @@ const EvidenceSection = () => {
           return (
             <div
               key={tier.id}
-              className={`border-t pt-6 ${
+              id={tier.id}
+              className={`border-t pt-6 scroll-mt-40 ${
                 isLimits
                   ? 'border-white/15'
                   : 'border-copper-500/40'
@@ -2141,6 +2246,8 @@ const ThoughtsPage = () => {
           </div>
         )}
 
+        <FollowFieldNotes />
+
         {/* Doctrine anchor */}
         <div className="mt-16 border-l-2 border-copper-500/40 pl-6 max-w-2xl">
           <p className="text-slate-400 text-sm font-mono mb-2">Governing Principle</p>
@@ -2720,6 +2827,65 @@ const ConnectPage = () => {
     <Section>
       <SectionHeader as="h1" folio="DISPATCH // DIRECT CHANNELS" title="Contact Dan" subtitle="Email and LinkedIn" />
 
+      {/* Recruiter & Role-Fit Fast-Track */}
+      <section
+        id="recruiter-fast-track"
+        aria-labelledby="recruiter-fast-track-heading"
+        className="scroll-mt-24 mb-10 meridian-plate-accent rounded-lg p-6 sm:p-7"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="max-w-2xl">
+            <p className="folio-index text-copper-400 mb-1.5">HIRING &amp; TECHNICAL SCREENING // DUAL-TRACK</p>
+            <h2 id="recruiter-fast-track-heading" className="text-2xl font-semibold text-white">
+              {RECRUITER_FAST_TRACK.heading}
+            </h2>
+            <p className="mt-2 text-sm sm:text-base leading-relaxed text-slate-200">
+              {RECRUITER_FAST_TRACK.summary}
+            </p>
+            <p className="mt-2 text-xs leading-relaxed text-slate-300">
+              {RECRUITER_FAST_TRACK.logistics}
+            </p>
+            <ul className="mt-4 flex flex-wrap gap-2 list-none p-0">
+              {RECRUITER_FAST_TRACK.proofPills.map((pill) => (
+                <li
+                  key={pill}
+                  className="rounded-sm border border-white/15 bg-navy-midnight/85 px-2.5 py-1 font-mono text-xs text-slate-200"
+                >
+                  {pill}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
+            <a
+              href={RESUME_PDF_PATH}
+              download
+              data-cta-location="connect_resume"
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-sm bg-copper-300 px-5 text-sm font-semibold text-slate-950 hover:bg-copper-400 transition-colors"
+            >
+              <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+              Download 1-page resume (PDF)
+            </a>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <a
+                href={contactHref(CONTACT_INTENTS[0])}
+                data-cta-location="connect_recruiter_email"
+                onClick={() => trackEvent(window, 'generate_lead', { method: 'email', intent: 'employment' })}
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-mono text-copper-300 hover:text-copper-400"
+              >
+                <Mail className="w-3.5 h-3.5" aria-hidden="true" /> Email about a role
+              </a>
+              <Link
+                to="/proof#independent"
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-mono text-slate-300 hover:text-white underline underline-offset-4"
+              >
+                Inspect technical proof <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         <div className="lg:col-span-5 space-y-6">
           <p className="text-xl text-white leading-relaxed">
@@ -2827,7 +2993,8 @@ const ConnectPage = () => {
             </p>
           </div>
         </div>
-        <div className="lg:col-span-7">
+        <div className="lg:col-span-7 space-y-10">
+          <ConnectComposer activeIntentId={selectedIntentId} />
           <SpeakingResources />
         </div>
       </div>
