@@ -3,6 +3,7 @@ title: Capture agent results without filling every selected view
 slug: capture-agent-results-with-byte-bounded-snapshots
 date: 2026-10-18
 reviewed: 2026-10-19
+youtube: lfxVYGI3qNk
 category: Agent tooling
 description: Store complete text privately, pass a byte-bounded snapshot, and recover exact results by reference.
 lead: A small selected view is useful only when the original result remains recoverable and failures stay visible.
