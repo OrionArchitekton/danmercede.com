@@ -1017,6 +1017,12 @@ export const DIAGRAMS_META: Diagram[] = [
 
 export const NOTES_SEO: NoteSeo[] = [
   {
+    "slug": "2026-12-04-write-down-the-no",
+    "title": "Write Down the No",
+    "date": "2026-12-04T19:30:00-08:00",
+    "claim": "When an agent keeps asking for something you already said you don't have, the fix is not a better answer. It is a written rule in agent memory that the thing does not..."
+  },
+  {
     "slug": "2026-11-21-the-default-picked-the-gpu",
     "title": "The Default Picked the GPU",
     "date": "2026-11-21T19:25:00-08:00",

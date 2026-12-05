@@ -24,6 +24,8 @@ export interface Venture {
   slug: string;
 }
 
+import type { ProofCaseEvidenceClass } from './data/proofCases';
+
 export interface Thought {
   title: string;
   preview: string;
@@ -53,6 +55,18 @@ export interface Guide {
   lead: string;          // positioning line rendered under the H1
   body: string;          // full markdown body (rendered by the in-house Markdown renderer)
 }
+
+// A proof case (/proof/cases/<slug>): a real, sourced case narrative compiled from
+// content/cases/*.md with the guides frontmatter contract plus hash-bound review
+// integrity (`reviewed` + `reviewedSha256`) and strict evidence classification.
+// Never automated: a case makes real-world claims, so scripts/compileCases.mjs
+// refuses `automated: true`.
+export type ProofCase = Omit<Guide, 'automated'> & {
+  evidenceClass: ProofCaseEvidenceClass;
+  reviewedSha256?: string;
+  sourceRepo?: string;
+  sourceRepoLabel?: string;
+};
 
 export interface Diagram {
   title: string;
