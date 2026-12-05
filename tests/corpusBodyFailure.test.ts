@@ -17,6 +17,10 @@ globals.window = dom.window;
 globals.document = dom.window.document;
 globals.HTMLElement = dom.window.HTMLElement;
 globals.IS_REACT_ACT_ENVIRONMENT = true;
+// Node 20 (CI) has no navigator global; react-dom/client reads it on import.
+if (!('navigator' in globalThis)) {
+  Object.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true, writable: true });
+}
 
 const React = await import('react');
 const { createRoot } = await import('react-dom/client');
