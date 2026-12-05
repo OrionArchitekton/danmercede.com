@@ -187,3 +187,63 @@ test('the error notice offers a page reload and says so', async () => {
     await act(async () => root.unmount());
   }
 });
+
+// Review cycle 1 on #295 (MEDIUM): if search was closed while the shell was
+// loading and the import rejected afterward, the boundary had already gone,
+// so the rejected lazy import survived and the next open showed the error
+// without trying again.
+test('closing the loading shell before the import fails still retries on the next open', async () => {
+  const container = dom.window.document.getElementById('root')!;
+  const root = createRoot(container);
+  let attempt = 0;
+  let rejectFirst!: (e: Error) => void;
+  const load = () => {
+    attempt += 1;
+    if (attempt === 1) return new Promise<never>((_, reject) => { rejectFirst = reject; });
+    return Promise.resolve({ default: () => React.createElement('div', { role: 'dialog' }, 'palette ready') });
+  };
+  const origError = console.error;
+  console.error = () => {};
+  try {
+    const view = (isOpen: boolean) => React.createElement(SearchPalette, { isOpen, onClose: () => {}, load });
+    await act(async () => { root.render(view(true)); });
+    assert.match(container.textContent ?? '', /Loading search/);
+    await act(async () => { root.render(view(false)); });
+    await act(async () => { rejectFirst(new Error('chunk')); await new Promise((r) => setTimeout(r, 10)); });
+    await act(async () => { root.render(view(true)); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    assert.match(container.textContent ?? '', /palette ready/);
+    assert.equal(attempt, 2);
+  } finally {
+    console.error = origError;
+    await act(async () => root.unmount());
+  }
+});
+
+// Review cycle 1 on #295 (MEDIUM): Tab left the failed-search notice and
+// reached the page behind it while the notice stayed open.
+test('Tab and Shift+Tab stay inside the failed-search notice', async () => {
+  const doc = dom.window.document;
+  const container = doc.getElementById('root')!;
+  const root = createRoot(container);
+  const origError = console.error;
+  console.error = () => {};
+  const tab = (shiftKey = false) => dom.window.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }));
+  try {
+    await act(async () => {
+      root.render(React.createElement(SearchPalette, { isOpen: true, onClose: () => {}, load: () => Promise.reject(new Error('chunk')), reload: () => {} }));
+    });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    const notice = container.querySelector('[role="alertdialog"]')!;
+    assert.equal(notice.getAttribute('aria-modal'), 'true');
+    const [reloadBtn, closeBtn] = [...notice.querySelectorAll('button')];
+    assert.equal(doc.activeElement, closeBtn, 'Close has focus first');
+    tab();
+    assert.equal(doc.activeElement, reloadBtn, 'Tab from the last button wraps to the first');
+    tab(true);
+    assert.equal(doc.activeElement, closeBtn, 'Shift+Tab from the first button wraps to the last');
+  } finally {
+    console.error = origError;
+    await act(async () => root.unmount());
+  }
+});

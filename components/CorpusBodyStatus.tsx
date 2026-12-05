@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 
-// A guide or essay page shows its lead at once and loads the full body chunk
+// A guide, essay or note page shows its lead at once and loads the full body chunk
 // after a client-side visit. If that chunk fails (for example a stale chunk
 // after a deploy), the failure is handled here: the page keeps its lead and
 // says the full text did not load, with a reload, instead of an uncaught
@@ -20,7 +20,7 @@ export function useCorpusBody(needed: boolean, ensure: () => Promise<unknown>): 
   return failed;
 }
 
-export const BodyLoadNotice: React.FC<{ kind: 'guide' | 'essay'; onReload?: () => void }> = ({
+export const BodyLoadNotice: React.FC<{ kind: 'guide' | 'essay' | 'note'; onReload?: () => void }> = ({
   kind,
   onReload = () => window.location.reload(),
 }) => (

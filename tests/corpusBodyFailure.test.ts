@@ -91,3 +91,12 @@ test('guide and essay pages load their body through the handled hook and show th
   assert.match(app, /<BodyLoadNotice kind="guide" \/>/);
   assert.match(app, /<BodyLoadNotice kind="essay" \/>/);
 });
+
+// Review cycle 1 on #295 (MEDIUM): a note detail page had the same unhandled
+// body load as guides and essays.
+test('note pages load their body through the handled hook and show the notice', () => {
+  const notes = readFileSync(path.join(root, 'components', 'NotesViews.tsx'), 'utf8');
+  assert.doesNotMatch(notes, /void ensureNotes\(\)/, 'no fire-and-forget note body import is left');
+  assert.match(notes, /useCorpusBody\(!note && !!seoFallback, ensureNotes\)/);
+  assert.match(notes, /<BodyLoadNotice kind="note" \/>/);
+});

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowRight, Search } from 'lucide-react';
 import { useCorpus } from '../corpusContext';
+import { useCorpusBody, BodyLoadNotice } from './CorpusBodyStatus';
 import { NOTES_SEO } from '../constants.meta.generated';
 import { noteMeta } from '../seoMeta';
 import FollowFieldNotes from './FollowFieldNotes';
@@ -240,11 +241,7 @@ export const NoteDetailView: React.FC<{
   const { ensureNotes } = useCorpus();
   const seoFallback = NOTES_SEO.find((n) => n.slug === slug);
 
-  useEffect(() => {
-    if (!note && seoFallback) {
-      void ensureNotes();
-    }
-  }, [note, seoFallback, ensureNotes]);
+  const bodyFailed = useCorpusBody(!note && !!seoFallback, ensureNotes);
 
   if (!seoFallback && !note) {
     return (
@@ -319,6 +316,8 @@ export const NoteDetailView: React.FC<{
               {p}
             </p>
           ))}
+
+          {bodyFailed && <BodyLoadNotice kind="note" />}
 
           {note?.image && (
             <figure className="my-8 rounded-lg border border-white/10 bg-navy-deep p-3">
