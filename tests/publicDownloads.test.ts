@@ -50,6 +50,11 @@ const REVIEWED_UNSCANNED: Record<string, { sha256: string; review: string; rende
     review: '2026-12-01: refreshed with canonical V2 typography/tokens, $3M+ P&L parity, Chagrin Falls OH commercial address, delivered Neo4j NODES 2026 video + upcoming OpsWorld 2027 workshop, verified OSS links (failclosed GitHub, schemafit/mcp-context-budget PyPI). Zero outcome figures.',
     renderedFrom: { path: 'docs/one-sheets/speaking-one-sheet.html', sha256: 'ae7ba39b538a169f211cf480786e8a5ee0f87c97a9680aa23af217bac013ea35' },
   },
+  'Dan_Mercede_Resume.pdf': {
+    sha256: '8975841ba17d16d92361acff860548a9fe9bddda3e2a6dcaf4490a0e4994f043',
+    review: '2026-12-05: 1-page Letter ATS-safe public candidate resume rendered from docs/one-sheets/dan-mercede-resume.html. Verified $3M+ P&L parity, 5 merged upstream PRs, 5 PyPI + 1 npm packages, NODES 2026 delivered, OpsWorld 2027 accepted, UiPath AgentHack 2026 finalist, Queen\'s University B.A. Economics. Zero phone/Gmail/address PII, zero $6M/50+/Day of Data/31 of 203, zero long dashes (enforced by tests/resumePdf.test.ts).',
+    renderedFrom: { path: 'docs/one-sheets/dan-mercede-resume.html', sha256: 'ef6059038665223779a4b6b4909e77426d77025b8311823595c45a9c045312ed' },
+  },
 };
 
 // Source files that can carry an href to a downloadable document.

@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dan Mercede, Resume</title>
+<meta name="author" content="Dan Mercede">
+<!--
+  Source for /assets/Dan_Mercede_Resume.pdf. Public-safe, zero-PII, ATS-parseable
+  one-page candidate resume. Facts agree with ABOUT_BIO, PROOF_EVIDENCE, SPEAKING,
+  UPCOMING_SPEAKING, UPSTREAM_PROOF_PRS, and PUBLISHED_PACKAGES in constants.ts
+  (enforced by tests/resumePdf.test.ts and tests/publicDownloads.test.ts).
+-->
+<style>
+  @page { size: Letter; margin: 0; }
+  :root {
+    --ink: #020B29;
+    --body: #1E293B;
+    --muted: #475569;
+    --copper: #B85A24;
+    --rule: #CBD5E1;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+    color: var(--body);
+    font-size: 8.55pt;
+    line-height: 1.29;
+    background: #FFFFFF;
+  }
+  .page {
+    width: 8.5in;
+    height: 11in;
+    padding: 0.38in 0.52in;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    border-bottom: 2.5px solid var(--copper);
+    padding-bottom: 7px;
+    margin-bottom: 8px;
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+  }
+  h1 {
+    font-family: "Newsreader", Georgia, serif;
+    font-size: 21pt;
+    line-height: 1.05;
+    margin: 0;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  .role-line {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 7.4pt;
+    color: var(--copper);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    text-align: right;
+  }
+  .contact {
+    margin-top: 4px;
+    font-size: 8.3pt;
+    color: var(--muted);
+  }
+  .contact a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  section {
+    margin-bottom: 7.5px;
+  }
+  h2 {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 7.6pt;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--copper);
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 2px;
+    margin: 0 0 4.5px;
+  }
+  p {
+    margin: 0 0 4px;
+  }
+  .entry {
+    margin-bottom: 6px;
+  }
+  .entry:last-child {
+    margin-bottom: 0;
+  }
+  .entry-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .entry-title {
+    font-weight: 700;
+    color: var(--ink);
+    font-size: 9pt;
+  }
+  .entry-org {
+    font-weight: 600;
+    color: var(--body);
+  }
+  .entry-dates {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 7.7pt;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  ul {
+    margin: 2px 0 0;
+    padding-left: 14px;
+  }
+  li {
+    margin-bottom: 2px;
+  }
+  li:last-child {
+    margin-bottom: 0;
+  }
+  .mono {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 8pt;
+    color: var(--ink);
+  }
+  .nowrap {
+    white-space: nowrap;
+  }
+  .stack-line {
+    margin: 0;
+    font-size: 8.35pt;
+  }
+  .stack-label {
+    font-weight: 700;
+    color: var(--ink);
+  }
+  footer {
+    margin-top: auto;
+    border-top: 1px solid var(--rule);
+    padding-top: 6px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 7.7pt;
+    color: var(--muted);
+  }
+  footer a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="header-top">
+      <h1>Dan Mercede</h1>
+      <div class="role-line">Operator &amp; Systems Builder | AI Systems, Platform &amp; Forward-Deployed Engineering</div>
+    </div>
+    <div class="contact">
+      <a href="mailto:contact@danmercede.com">contact@danmercede.com</a> &middot;
+      <a href="https://www.danmercede.com">www.danmercede.com</a> &middot;
+      <a href="https://github.com/OrionArchitekton">github.com/OrionArchitekton</a> &middot;
+      <a href="https://www.linkedin.com/in/danmercede/">linkedin.com/in/danmercede</a> &middot;
+      US / Remote-Friendly
+    </div>
+  </header>
+
+  <section>
+    <h2>Summary</h2>
+    <p>
+      Operator and systems builder turning AI experiments into workflows teams can actually run. Combines four years of full $3M+ annual P&amp;L general management and fifteen years of commercial operations with hands-on AI systems engineering: fail-closed merge gates, behavioral regression testing, MCP context governance, and production knowledge graphs across Python and TypeScript.
+    </p>
+  </section>
+
+  <section>
+    <h2>Verified Open-Source Contributions &amp; Published Packages</h2>
+    <ul>
+      <li>
+        <strong>5 merged upstream pull requests across 4 public AI repositories (GitHub: <span class="mono nowrap">OrionArchitekton</span>):</strong>
+        <span class="mono nowrap">EleutherAI/lm-evaluation-harness#3916</span> (Gemma3 nested <span class="mono">text_config</span> <span class="mono">max_length</span>),
+        <span class="mono nowrap">truera/trulens#2536</span> &amp; <span class="mono nowrap">#2537</span> (Bedrock and Cortex provider capability tests),
+        <span class="mono nowrap">punkpeye/fastmcp#275</span> (<span class="mono">HEAD</span> support for <span class="mono">/health</span> and <span class="mono">/ready</span>), and
+        <span class="mono nowrap">Arize-ai/openinference#3238</span> (Agno Pydantic JSON MIME type handling).
+      </li>
+      <li>
+        <strong>6 Dan-owned registry packages + core open-source tooling:</strong>
+        5 PyPI packages (<span class="mono nowrap">schemafit</span> v0.5.1, <span class="mono nowrap">mcp-context-budget</span> v0.4.0, <span class="mono nowrap">orion-handoff</span>, <span class="mono nowrap">orion-phone</span>, <span class="mono nowrap">orion-worktree-report</span>), 1 npm package (<span class="mono nowrap">agent-demo-video</span> v0.3.0), plus GitHub-hosted <span class="mono nowrap">failclosed</span> (fail-closed LLM code-review merge admission gate, 59 tests) and <span class="mono nowrap">Proctor</span> (behavioral regression testing for AI agents; UiPath AgentHack 2026 Track 3 Finalist).
+      </li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Experience</h2>
+
+    <div class="entry">
+      <div class="entry-head">
+        <div><span class="entry-title">Founder &amp; Principal</span>, <span class="entry-org">Orion Intelligence Agency</span></div>
+        <div class="entry-dates">2025 - Present</div>
+      </div>
+      <ul>
+        <li>Built and operate a private multi-node AI control plane (decision kernel, immutable receipt store, policy evaluation, and tracing) running continuously on self-managed Linux infrastructure.</li>
+        <li>Deliver diagnostic-first AI workflow engagements for small and mid-sized operators: fixed-scope Readiness Scans followed by scoped implementation sprints with measurable ownership handoffs.</li>
+        <li>Shipped 24 documented public engineering builds and 27 technical implementation guides with runnable verification commands published at <span class="mono nowrap">danmercede.com/proof</span>.</li>
+      </ul>
+    </div>
+
+    <div class="entry">
+      <div class="entry-head">
+        <div><span class="entry-title">Contract Architect (Shared AI Infrastructure)</span>, <span class="entry-org">Multi-Venture AI Studio (NDA)</span></div>
+        <div class="entry-dates">Apr 2026 - Jul 2026</div>
+      </div>
+      <ul>
+        <li>Architected shared production AI infrastructure, agent orchestration harnesses, and reliability guardrails supporting multiple studio ventures under NDA.</li>
+        <li>Standardized verification gates, context boundaries, and operational handoff patterns so teams could ship and maintain agent workflows without silent regressions.</li>
+      </ul>
+    </div>
+
+    <div class="entry">
+      <div class="entry-head">
+        <div><span class="entry-title">General Manager</span>, <span class="entry-org">24 Hour Fitness (Escondido, CA)</span></div>
+        <div class="entry-dates">2021 - 2025</div>
+      </div>
+      <ul>
+        <li>Held full $3M+ annual P&amp;L ownership and led a cross-functional team of about 20 across sales, operations, staffing, and member retention.</li>
+        <li>Built the operational KPI dashboards and CRM automation workflows the club ran on daily; finished above target four consecutive years and earned Sales and GM of the Year awards (2022, 2023, 2024).</li>
+      </ul>
+    </div>
+
+    <div class="entry">
+      <div class="entry-head">
+        <div><span class="entry-title">Sales &amp; Financial Operations (15 Years Prior)</span>, <span class="entry-org">Mosaic Sales Solutions, Diageo, Nestl&eacute; USA</span></div>
+        <div class="entry-dates">Prior Commercial Career</div>
+      </div>
+      <ul>
+        <li>Represented Apple as a field sales rep with Mosaic Sales Solutions; executed quota-carrying field sales at Diageo; delivered financial reporting and analysis at Nestl&eacute; USA.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>Speaking, Recognition &amp; Education</h2>
+    <ul>
+      <li><strong>NODES 2026 by Neo4j (Delivered, Nov 12, 2026):</strong> "Don't Flatten the Tree: Ingesting Branched Conversations into a Knowledge Graph" (official speaker profile &amp; Neo4j YouTube recording live).</li>
+      <li><strong>OpsWorld 2027 (Accepted Upcoming, Feb 9, 2027, Santa Clara, CA):</strong> "Close Incidents With Solution Docs and Check Runbook Freshness" (50-minute hands-on workshop, co-located with DeveloperWeek 2027).</li>
+      <li><strong>UiPath AgentHack 2026 Finalist:</strong> Selected finalist in Track 3 (UiPath Test Cloud) for Proctor, behavioral regression testing for AI agents.</li>
+      <li><strong>Education:</strong> B.A. in Economics, Queen's University.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Technical Stack</h2>
+    <p class="stack-line">
+      <span class="stack-label">Languages &amp; Runtime:</span> Python, TypeScript, JavaScript, Node.js, React, SQL, Bash &middot;
+      <span class="stack-label">Data &amp; Infra:</span> Neo4j, PostgreSQL, SQLite, Docker, Linux / WSL2, Traefik, Cloudflare, GitHub Actions CI &middot;
+      <span class="stack-label">AI Engineering:</span> MCP Servers &amp; Context Budgets, Structured-Output Schema Linting, Deterministic Verification Gates, Behavioral Regression Testing, Knowledge Graphs &amp; Tracing.
+    </p>
+  </section>
+
+  <footer>
+    <span>Public candidate resume (zero private PII) &middot; Direct inquiries: <a href="mailto:contact@danmercede.com">contact@danmercede.com</a></span>
+    <span>Runnable proof &amp; source links: <a href="https://www.danmercede.com/proof">danmercede.com/proof</a></span>
+  </footer>
+</div>
+</body>
+</html>

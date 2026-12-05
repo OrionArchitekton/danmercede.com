@@ -382,6 +382,21 @@ export const SPEAKING_CONTACT = {
   subject: "Speaking inquiry",
 } as const;
 export const SPEAKING_ONE_SHEET_PATH = "/assets/Speaking_One_Sheet.pdf";
+export const RESUME_PDF_PATH = "/assets/Dan_Mercede_Resume.pdf";
+
+export const RECRUITER_FAST_TRACK = {
+  heading: "Recruiter & Role-Fit Fast-Track",
+  summary:
+    "Open to Staff / Principal AI Systems, Platform, and Forward-Deployed Engineering roles (full-time or contract) alongside scoped consulting through Orion Intelligence Agency.",
+  logistics:
+    "US-based, remote-friendly. Available for direct engineering leadership and hands-on architecture discussions. Prior studio architecture contract (April to July 2026) is NDA-protected on client name and terms; public technical proof is runnable below.",
+  proofPills: [
+    "$3M+ annual P&L GM (4 yrs)",
+    "5 merged upstream OSS PRs",
+    "6 PyPI / npm packages",
+    "NODES '26 · OpsWorld '27",
+  ],
+} as const;
 
 export const CONTACT_INTENTS: {
   id: "employment" | "speaking" | "collaboration" | "implementation";
@@ -494,6 +509,22 @@ export const RESOURCES: Resource[] = [
     artifactType: "one-sheet",
     fileType: "pdf",
     fileSize: "103 KB",
+  },
+  {
+    title: "Candidate Resume (1-Page PDF)",
+    description: "ATS-friendly public candidate resume (zero private PII): $3M+ annual P&L general management, AI systems architecture, 5 merged upstream open-source PRs, 6 published PyPI/npm packages, and NODES 2026 / OpsWorld 2027 speaking.",
+    category: "sales-collateral",
+    fileName: "Dan_Mercede_Resume.pdf",
+    downloadLabel: "Candidate resume (PDF)",
+    filePath: RESUME_PDF_PATH,
+    enforcementLayers: [1, 2, 3, 4],
+    enforcementLayer: 4,
+    riskDomain: "Public-safe hiring summary with zero private contact PII",
+    gated: false,
+    enforcementPoint: "Direct candidate screening artifact",
+    artifactType: "one-sheet",
+    fileType: "pdf",
+    fileSize: "94 KB",
   },
 ];
 
