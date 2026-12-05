@@ -1,0 +1,156 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
+
+import {
+  FOOTER_LINKS,
+  GUIDES,
+  IDENTITY_LINE,
+  PROOF_EVIDENCE,
+  PUBLISHED_PACKAGES,
+  RECRUITER_FAST_TRACK,
+  RESUME_PDF_PATH,
+  UPSTREAM_PROOF_PRS,
+  VENTURES,
+} from '../constants';
+import { GUIDE_JOURNEYS, guideJourney } from '../contentDiscovery';
+import { ROUTE_META, PERSON_ID, WEBSITE_ID, routeJsonLdText } from '../seoMeta';
+import ConnectComposer from '../components/ConnectComposer';
+import EcosystemMap from '../components/EcosystemMap';
+import MeridianArtifactStage from '../components/monograph/MeridianArtifactStage';
+import { RelatedContentShelf } from '../components/ArticleEngagement';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+test('D1: upstream PRs and Dan-owned registry packages are verified and accurately framed', () => {
+  assert.equal(UPSTREAM_PROOF_PRS.length, 5);
+  const repos = new Set(UPSTREAM_PROOF_PRS.map((item) => item.repo));
+  assert.equal(repos.size, 4);
+  for (const expected of [
+    'https://github.com/EleutherAI/lm-evaluation-harness/pull/3916',
+    'https://github.com/truera/trulens/pull/2536',
+    'https://github.com/truera/trulens/pull/2537',
+    'https://github.com/punkpeye/fastmcp/pull/275',
+    'https://github.com/Arize-ai/openinference/pull/3238',
+  ]) {
+    assert.ok(UPSTREAM_PROOF_PRS.some((p) => p.href === expected), `missing upstream PR: ${expected}`);
+  }
+
+  assert.equal(PUBLISHED_PACKAGES.filter((p) => p.registry === 'PyPI').length, 5);
+  assert.equal(PUBLISHED_PACKAGES.filter((p) => p.registry === 'npm').length, 1);
+  assert.ok(
+    !PUBLISHED_PACKAGES.some((p) => /pypi\.org\/project\/failclosed/i.test(p.href)),
+    'failclosed must remain GitHub-only, never attributed on PyPI',
+  );
+
+  const independent = PROOF_EVIDENCE.find((tier) => tier.id === 'independent');
+  assert.ok(independent);
+  const indSources = independent.claims.flatMap((c) => c.sources ?? []);
+  assert.ok(indSources.includes('https://github.com/EleutherAI/lm-evaluation-harness/pull/3916'));
+  assert.ok(indSources.includes('https://github.com/truera/trulens/pull/2536'));
+  assert.ok(indSources.includes('https://github.com/truera/trulens/pull/2537'));
+
+  const published = PROOF_EVIDENCE.find((tier) => tier.id === 'published');
+  assert.ok(published);
+  const pubJson = JSON.stringify(published.claims);
+  assert.ok(pubJson.includes('orionintelligenceagency.com/sample-diagnostic'));
+  assert.ok(!pubJson.includes('orionintelligenceagency.com/case-studies'), 'retired 404 /case-studies verifier must be replaced');
+});
+
+test('D2: IDENTITY_LINE stays verbatim, MeridianArtifactStage demotes .glb and explains business outcome, OIA aligns with catalog', () => {
+  assert.equal(
+    IDENTITY_LINE,
+    'Operator and systems builder. I turn AI experiments into workflows teams can actually run.',
+  );
+  const stageHtml = renderToStaticMarkup(
+    React.createElement(MemoryRouter, { initialEntries: ['/'] }, React.createElement(MeridianArtifactStage)),
+  );
+  assert.match(stageHtml, /stop silent model errors/i);
+  const glbAnchor = /<a[^>]*href="\/media\/blender\/meridian-monolith\.glb"[^>]*>/.exec(stageHtml);
+  assert.ok(glbAnchor, 'expected 3D source asset link');
+  assert.doesNotMatch(glbAnchor[0], /text-copper-/, '.glb link must be demoted from primary copper CTA styling');
+
+  const oia = VENTURES.find((v) => v.slug === 'orion-intelligence');
+  assert.ok(oia);
+  assert.match(oia.operatingConstraints, /Readiness Scan/i);
+  assert.match(oia.operatingConstraints, /zero forced monthly retainers/i);
+  assert.doesNotMatch(oia.operatingConstraints, /No public package price list/i);
+});
+
+test('D4 + D6: EcosystemMap shows 3 entities, OIA title is Founder & Principal, and /connect emits ContactPage JSON-LD', () => {
+  const mapHtml = renderToStaticMarkup(
+    React.createElement(EcosystemMap, { selectedSlug: null, onSelect: () => {} }),
+  );
+  assert.match(mapHtml, /3 entities/);
+  assert.doesNotMatch(mapHtml, /6 entities/);
+
+  const oia = VENTURES.find((v) => v.slug === 'orion-intelligence')!;
+  assert.match(oia.ecosystemRole, /Founder & Principal/);
+
+  const connectMeta = ROUTE_META['/connect'];
+  assert.equal(connectMeta.schemaType, 'ContactPage');
+  const parsed = JSON.parse(routeJsonLdText('/connect', connectMeta)) as {
+    '@graph': Array<Record<string, unknown>>;
+  };
+  const contactNode = parsed['@graph'].find((n) => n['@type'] === 'ContactPage');
+  assert.ok(contactNode, '/connect JSON-LD must include a ContactPage node');
+  assert.equal(contactNode['@id'], 'https://www.danmercede.com/connect#contactpage');
+  assert.deepEqual(contactNode.mainEntity, { '@id': PERSON_ID });
+  assert.deepEqual(contactNode.isPartOf, { '@id': WEBSITE_ID });
+  assert.equal(
+    parsed['@graph'].filter((n) => n['@type'] === 'Person').length,
+    0,
+    '/connect route JSON-LD must reference #person, never declare a second Person node',
+  );
+});
+
+test('D3 + D9: ConnectComposer renders zero-backend controls, all 27 guides resolve work mappings, and Footer has 3 columns with Dev.to', () => {
+  assert.equal(RESUME_PDF_PATH, '/assets/Dan_Mercede_Resume.pdf');
+  assert.equal(RECRUITER_FAST_TRACK.proofPills.length, 4);
+
+  const composerHtml = renderToStaticMarkup(
+    React.createElement(MemoryRouter, { initialEntries: ['/connect'] }, React.createElement(ConnectComposer)),
+  );
+  assert.match(composerHtml, /Quick inquiry composer/i);
+  assert.match(composerHtml, /mailto:contact@danmercede\.com/);
+  assert.match(composerHtml, /mail\.google\.com\/mail\/\?view=cm/);
+  assert.match(composerHtml, /Copy formatted inquiry/);
+  assert.match(composerHtml, /orionintelligenceagency\.com\/readiness-scan/);
+  assert.match(composerHtml, /orionintelligenceagency\.com\/contact/);
+
+  for (const guide of GUIDES) {
+    const journey = guideJourney(guide.slug);
+    assert.ok(journey, `guide ${guide.slug} must have a GUIDE_JOURNEYS entry`);
+    assert.ok(journey.work, `guide ${guide.slug} must map to a companion work (${Object.keys(GUIDE_JOURNEYS).length} mapped)`);
+  }
+
+  const essayShelfHtml = renderToStaticMarkup(
+    React.createElement(
+      MemoryRouter,
+      { initialEntries: ['/thoughts/2026-09-30-the-knowledge-graph-my-agents-stopped-asking'] },
+      React.createElement(RelatedContentShelf, {
+        kind: 'essay',
+        currentSlug: '2026-09-30-the-knowledge-graph-my-agents-stopped-asking',
+      }),
+    ),
+  );
+  assert.match(essayShelfHtml, /href="\/connect"/);
+  assert.match(essayShelfHtml, /href="\/proof#independent"/);
+  assert.doesNotMatch(essayShelfHtml, /data-guide-next-step/);
+
+  const groups = new Set(FOOTER_LINKS.map((l) => l.group));
+  assert.deepEqual([...groups].sort(), ['ecosystem', 'explore', 'profiles']);
+  assert.ok(FOOTER_LINKS.some((l) => l.href === 'https://dev.to/danmercede' && l.group === 'profiles'));
+
+  const appSrc = fs.readFileSync(path.join(root, 'App.tsx'), 'utf8');
+  assert.match(appSrc, /id="recruiter-fast-track"/);
+  assert.match(appSrc, /href=\{RESUME_PDF_PATH\}/);
+  assert.match(appSrc, /<ConnectComposer\b/);
+  const thoughtsSection = appSrc.slice(appSrc.indexOf('const ThoughtsPage'), appSrc.indexOf('const ThoughtDetailPage'));
+  assert.match(thoughtsSection, /<FollowFieldNotes\s*\/>/);
+});

@@ -27,20 +27,23 @@ export const NEWSLETTER = {
 export const IDENTITY_ROLE = "Operator and systems builder";
 export const IDENTITY_LINE = "Operator and systems builder. I turn AI experiments into workflows teams can actually run.";
 
-export const FOOTER_LINKS: { label: string; href: string }[] = [
-  { label: 'Speaking', href: '/speaking' },
-  { label: 'Ecosystem', href: '/ecosystem' },
-  { label: 'Notes', href: '/notes' },
-  { label: 'Diagrams', href: '/diagrams' },
-  { label: 'RSS', href: '/feed.xml' },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/danmercede/' },
-  { label: 'X (@danmercede)', href: 'https://x.com/danmercede' },
-  { label: 'GitHub (OrionArchitekton)', href: 'https://github.com/OrionArchitekton' },
-  { label: 'Cosmocrat OS: the Orion tools', href: 'https://www.cosmocrat.ai/tools' },
-  { label: 'YouTube (@danmercede)', href: 'https://www.youtube.com/@danmercede' },
-  { label: 'Sessionize', href: 'https://sessionize.com/dan-mercede/' },
+export type FooterLinkGroup = 'explore' | 'profiles' | 'ecosystem';
+
+export const FOOTER_LINKS: { label: string; href: string; group: FooterLinkGroup }[] = [
+  { label: 'Speaking', href: '/speaking', group: 'explore' },
+  { label: 'Notes', href: '/notes', group: 'explore' },
+  { label: 'Diagrams', href: '/diagrams', group: 'explore' },
+  { label: 'RSS', href: '/feed.xml', group: 'explore' },
   // "Newsletter", not "Subscribe": the footer also renders on the identity-only /about.
-  { label: 'Newsletter', href: NEWSLETTER.href },
+  { label: 'Newsletter', href: NEWSLETTER.href, group: 'explore' },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/danmercede/', group: 'profiles' },
+  { label: 'GitHub (OrionArchitekton)', href: 'https://github.com/OrionArchitekton', group: 'profiles' },
+  { label: 'Dev.to (@danmercede)', href: 'https://dev.to/danmercede', group: 'profiles' },
+  { label: 'X (@danmercede)', href: 'https://x.com/danmercede', group: 'profiles' },
+  { label: 'YouTube (@danmercede)', href: 'https://www.youtube.com/@danmercede', group: 'profiles' },
+  { label: 'Sessionize', href: 'https://sessionize.com/dan-mercede/', group: 'profiles' },
+  { label: 'Ecosystem', href: '/ecosystem', group: 'ecosystem' },
+  { label: 'Cosmocrat OS: the Orion tools', href: 'https://www.cosmocrat.ai/tools', group: 'ecosystem' },
 ];
 
 // Curated entry points; these link to existing content without changing the lists.

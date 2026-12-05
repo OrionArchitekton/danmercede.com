@@ -326,7 +326,7 @@ test('the newsletter renders as an off-site link on Writing and in the footer', 
   const escaped = NEWSLETTER.href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const anchor = new RegExp(`<a href="${escaped}" target="_blank" rel="noopener noreferrer"`, 'g');
   const count = (route: string) => (rootOf(fs.readFileSync(fileFor(route), 'utf8')).inner.match(anchor) ?? []).length;
-  assert.equal(count('/thoughts'), 2, 'Writing links the newsletter beside RSS and in the footer');
+  assert.equal(count('/thoughts'), 3, 'Writing links the newsletter in Start here, FollowFieldNotes, and the footer');
   assert.equal(count('/about'), 1, 'every page carries the footer link');
 });
 

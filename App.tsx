@@ -19,6 +19,7 @@ import { EngineeringFigure, summarizeEvidenceTiers } from './components/Engineer
 import EcosystemMap from './components/EcosystemMap';
 import { DiagramPreview } from './components/DiagramPreview';
 import { SpeakingResources } from './components/SpeakingResources';
+import ConnectComposer from './components/ConnectComposer';
 import SpeakingView from './components/SpeakingView';
 import WorkShowcasePage from './components/WorkShowcasePage';
 import { findRetiredWorkRedirect, findWorkShowcaseSummary, workShowcaseMeta } from './worksShowcaseIndex';
@@ -225,10 +226,16 @@ const Navigation: React.FC<{ onOpenSearch: () => void }> = ({ onOpenSearch }) =>
   );
 };
 
+const FOOTER_COLUMNS = [
+  { id: 'explore', heading: 'Explore' },
+  { id: 'profiles', heading: 'Profiles' },
+  { id: 'ecosystem', heading: 'Ecosystem & Legal' },
+] as const;
+
 const Footer = () => (
   <footer className="border-t border-white/10 bg-navy-deep/50 py-14 mt-20">
-    <div className="max-w-[74rem] mx-auto px-5 sm:px-8 grid grid-cols-1 md:grid-cols-12 gap-10 items-start">
-      <div className="md:col-span-5">
+    <div className="max-w-[74rem] mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      <div className="lg:col-span-4">
         <div className="mb-3">
           <img
             src="/brand/dm-colophon-signature.svg"
@@ -244,21 +251,47 @@ const Footer = () => (
         <p className="mt-3 font-mono text-xs text-slate-400">Meridian Monograph // Midnight &amp; Copper Architecture</p>
       </div>
 
-      <div className="md:col-span-7 flex flex-col items-start md:items-end gap-3 text-slate-300">
-        <div className="flex flex-wrap gap-x-3 gap-y-1">
-          {FOOTER_LINKS.map((l) =>
-            l.href.endsWith('.xml') || /^https?:\/\//.test(l.href) ? (
-              <a key={l.href} href={l.href} {...linkTargetProps(l.href)} className="inline-flex min-h-[44px] items-center px-2 text-xs font-mono hover:text-copper-300 transition-colors">{l.label}</a>
-            ) : (
-              <Link key={l.href} to={l.href} className="inline-flex min-h-[44px] items-center px-2 text-xs font-mono hover:text-copper-300 transition-colors">{l.label}</Link>
-            ),
-          )}
-        </div>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 pt-3 border-t border-white/10 w-full md:w-auto md:justify-end">
-          <Link to="/legal" className="inline-flex min-h-[44px] items-center px-1.5 text-xs hover:text-copper-300 cursor-pointer transition-colors">Legal</Link>
-          <Link to="/privacy" className="inline-flex min-h-[44px] items-center px-1.5 text-xs hover:text-copper-300 cursor-pointer transition-colors">Privacy</Link>
-          <Link to="/imprint" className="inline-flex min-h-[44px] items-center px-1.5 text-xs hover:text-copper-300 cursor-pointer transition-colors">Imprint</Link>
-        </div>
+      <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-8 text-slate-300">
+        {FOOTER_COLUMNS.map((column) => (
+          <div key={column.id} aria-label={column.heading}>
+            <p className="font-mono text-xs text-copper-400 mb-2">{column.heading}</p>
+            <ul className="space-y-0.5 list-none p-0 m-0">
+              {FOOTER_LINKS.filter((l) => l.group === column.id).map((l) => (
+                <li key={l.href}>
+                  {l.href.endsWith('.xml') || /^https?:\/\//.test(l.href) ? (
+                    <a
+                      href={l.href}
+                      {...linkTargetProps(l.href)}
+                      className="inline-flex min-h-[44px] items-center text-xs font-mono hover:text-copper-300 transition-colors"
+                    >
+                      {l.label}
+                    </a>
+                  ) : (
+                    <Link
+                      to={l.href}
+                      className="inline-flex min-h-[44px] items-center text-xs font-mono hover:text-copper-300 transition-colors"
+                    >
+                      {l.label}
+                    </Link>
+                  )}
+                </li>
+              ))}
+              {column.id === 'ecosystem' && (
+                <>
+                  <li>
+                    <Link to="/legal" className="inline-flex min-h-[44px] items-center text-xs font-mono hover:text-copper-300 cursor-pointer transition-colors">Legal</Link>
+                  </li>
+                  <li>
+                    <Link to="/privacy" className="inline-flex min-h-[44px] items-center text-xs font-mono hover:text-copper-300 cursor-pointer transition-colors">Privacy</Link>
+                  </li>
+                  <li>
+                    <Link to="/imprint" className="inline-flex min-h-[44px] items-center text-xs font-mono hover:text-copper-300 cursor-pointer transition-colors">Imprint</Link>
+                  </li>
+                </>
+              )}
+            </ul>
+          </div>
+        ))}
       </div>
     </div>
   </footer>
@@ -2206,6 +2239,8 @@ const ThoughtsPage = () => {
           </div>
         )}
 
+        <FollowFieldNotes />
+
         {/* Doctrine anchor */}
         <div className="mt-16 border-l-2 border-copper-500/40 pl-6 max-w-2xl">
           <p className="text-slate-400 text-sm font-mono mb-2">Governing Principle</p>
@@ -2951,7 +2986,8 @@ const ConnectPage = () => {
             </p>
           </div>
         </div>
-        <div className="lg:col-span-7">
+        <div className="lg:col-span-7 space-y-10">
+          <ConnectComposer activeIntentId={selectedIntentId} />
           <SpeakingResources />
         </div>
       </div>
