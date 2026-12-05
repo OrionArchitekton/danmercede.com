@@ -63,7 +63,12 @@ visible on every change before anyone decides to enforce any of them.
    failing (for example in route meta injection or the feed render), the
    report is NOT RUN with the reason `build step failed`, the pages left
    behind are listed but not checked or scanned, and the detector is never
-   started. Pages left behind are listed best effort: build output that
+   started. The scan step is also told the readiness step outcome
+   (`--preview-ok`): when the build succeeded but readiness failed or timed
+   out, the report is NOT RUN with the reason `preview server did not start`,
+   with no route probes and no detector run, even if the preview answers
+   later. `build step failed` keeps precedence. Pages left behind are listed
+   best effort: build output that
    cannot be listed still ends in a written report. A detector output array with an entry that is not a finding
    object is also NOT RUN, never half counted.
 

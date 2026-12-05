@@ -43,10 +43,13 @@ function parseFindings(stdout) {
   }
 }
 
-function notRunReason({ exitCode, signal, timedOut, deadlineReached, buildFailed, findings, pages, canaryUrl }) {
+function notRunReason({ exitCode, signal, timedOut, deadlineReached, buildFailed, previewFailed, findings, pages, canaryUrl }) {
   // A failed build can leave pages behind; scanning them would report a
   // partial site as RAN, so this outranks every other reason.
   if (buildFailed) return 'build step failed';
+  // A preview that missed its readiness window may answer later; a scan of it
+  // would read RAN while the job is red, so a failed readiness step is final.
+  if (previewFailed) return 'preview server did not start';
   if (deadlineReached) return 'scan deadline reached before the detector could start';
   if (pages.length === 0) return 'no pages to scan';
   if (timedOut) return 'detector timed out';
@@ -63,9 +66,9 @@ function notRunReason({ exitCode, signal, timedOut, deadlineReached, buildFailed
   return null;
 }
 
-export function buildReport({ exitCode, signal = null, timedOut = false, deadlineReached = false, buildFailed = false, stdout = '', pages = [], canaryUrl, detectorVersion = null }) {
+export function buildReport({ exitCode, signal = null, timedOut = false, deadlineReached = false, buildFailed = false, previewFailed = false, stdout = '', pages = [], canaryUrl, detectorVersion = null }) {
   const all = parseFindings(stdout);
-  const reason = notRunReason({ exitCode, signal, timedOut, deadlineReached, buildFailed, findings: all, pages, canaryUrl });
+  const reason = notRunReason({ exitCode, signal, timedOut, deadlineReached, buildFailed, previewFailed, findings: all, pages, canaryUrl });
   const status = reason ? 'NOT_RUN' : 'RAN';
   const findings = all ?? [];
   const canaryFindings = findings.filter((f) => f.file === canaryUrl);
@@ -168,13 +171,18 @@ function argValue(argv, name, fallback) {
   return i >= 0 && argv[i + 1] ? argv[i + 1] : fallback;
 }
 
-// --build-ok carries the Build step outcome from the workflow. Absent (a local
-// run that built by hand) it makes no claim. Present, only the literal "true"
-// counts as a good build: "false", an empty value or anything else fails closed.
-export function buildFailedFrom(argv) {
-  const i = argv.indexOf('--build-ok');
+// --build-ok and --preview-ok carry the Build and preview readiness step
+// outcomes from the workflow. Absent (a local run that built and served by
+// hand) a flag makes no claim. Present, only the literal "true" counts as
+// success: "false", an empty value or anything else fails closed.
+export function stepFailedFrom(argv, flag) {
+  const i = argv.indexOf(flag);
   if (i < 0) return false;
   return argv[i + 1] !== 'true';
+}
+
+export function buildFailedFrom(argv) {
+  return stepFailedFrom(argv, '--build-ok');
 }
 
 async function statusOf(url, timeoutMs) {
@@ -283,6 +291,8 @@ export async function main(argv) {
   mkdirSync(outDir, { recursive: true });
 
   const buildFailed = buildFailedFrom(argv);
+  const previewFailed = !buildFailed && stepFailedFrom(argv, '--preview-ok');
+  const earlyStop = buildFailed ? 'build step failed' : previewFailed ? 'preview server did not start' : null;
   // Listing is best effort: unreadable build output must still end in a
   // written NOT RUN report (no pages to scan, or build step failed).
   let listed = [];
@@ -292,11 +302,11 @@ export async function main(argv) {
   } catch (error) {
     listError = `could not list build output: ${error?.code ?? error?.message ?? error}\n`;
   }
-  // After a failed build the pages left behind are listed but never checked,
-  // and no canary is served: nothing is scanned.
-  const pages = buildFailed ? listed.map((p) => ({ ...p, status: 'not checked: build step failed' })) : await checkPages(listed, deadlineMs);
+  // After a failed build or readiness step the pages are listed but never
+  // checked, and no canary is served: nothing is scanned.
+  const pages = earlyStop ? listed.map((p) => ({ ...p, status: `not checked: ${earlyStop}` })) : await checkPages(listed, deadlineMs);
 
-  const canaryServer = buildFailed ? null : await serveCanary(readFileSync(join(repoRoot, 'scripts', 'designLintCanary.html'), 'utf8'));
+  const canaryServer = earlyStop ? null : await serveCanary(readFileSync(join(repoRoot, 'scripts', 'designLintCanary.html'), 'utf8'));
   const canaryUrl = canaryServer ? `http://127.0.0.1:${canaryServer.address().port}${CANARY_PATH}` : null;
 
   const env = { ...process.env, DO_NOT_TRACK: '1', IMPECCABLE_NO_TELEMETRY: '1', IMPECCABLE_PRO: 'off', CI: process.env.CI || '1' };
@@ -314,7 +324,7 @@ export async function main(argv) {
   const deadlineReached = pages.length > 0 && left < MIN_SCAN_MS;
   const notStarted = (why) => ({ exitCode: null, signal: null, timedOut: false, stdout: '', stderr: `${why}; detector not started\n` });
   let run;
-  if (buildFailed) run = notStarted('build step failed');
+  if (earlyStop) run = notStarted(earlyStop);
   else if (pages.length === 0) run = notStarted('no pages listed');
   else if (deadlineReached) run = notStarted('scan deadline reached');
   else run = await runDetector(bin, args, env, Math.min(timeoutMs, left));
@@ -322,7 +332,7 @@ export async function main(argv) {
 
   writeFileSync(join(outDir, 'findings.json'), run.stdout);
   writeFileSync(join(outDir, 'detector.stderr.txt'), `${listError}${run.stderr}`);
-  const report = buildReport({ ...run, deadlineReached, buildFailed, pages, canaryUrl, detectorVersion });
+  const report = buildReport({ ...run, deadlineReached, buildFailed, previewFailed, pages, canaryUrl, detectorVersion });
   writeFileSync(join(outDir, 'report.json'), `${JSON.stringify({ ...report, args: args.slice(0, 4), pages }, null, 2)}\n`);
   const summary = renderSummary(report);
   writeFileSync(join(outDir, 'summary.md'), summary);

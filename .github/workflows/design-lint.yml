@@ -74,8 +74,9 @@ jobs:
 
       # Each probe is capped at 2 s and the step at 2 minutes, so a server that
       # accepts connections and never answers cannot eat the scan clock; the
-      # scan step still runs and reports NOT RUN.
+      # scan step still runs and reports NOT RUN without probing it.
       - name: Serve the built site locally
+        id: preview
         timeout-minutes: 2
         run: |
           nohup ./node_modules/.bin/vite preview --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/preview.log" 2>&1 &
@@ -95,7 +96,10 @@ jobs:
         # Runs after an earlier failure too, so a broken install, build or
         # server still produces a NOT RUN report and an artifact. The Build
         # outcome is passed in, so pages a failed build left behind are never
-        # scanned and reported as RAN (NOT RUN: build step failed).
+        # scanned and reported as RAN (NOT RUN: build step failed). The
+        # readiness outcome is passed in too, so a preview that answers only
+        # after its readiness window is never scanned (NOT RUN: preview server
+        # did not start).
         if: ${{ !cancelled() }}
         env:
           IMPECCABLE_HOME: ${{ runner.temp }}/impeccable-home
@@ -105,7 +109,7 @@ jobs:
             export IMPECCABLE_BROWSER="$browser"
           fi
           echo "browser: ${browser:-none found}"
-          node scripts/designLint.mjs --build-dir build --origin http://127.0.0.1:4173 --out design-lint --deadline "$DESIGN_LINT_DEADLINE" --build-ok "${{ steps.build.outcome == 'success' }}"
+          node scripts/designLint.mjs --build-dir build --origin http://127.0.0.1:4173 --out design-lint --deadline "$DESIGN_LINT_DEADLINE" --build-ok "${{ steps.build.outcome == 'success' }}" --preview-ok "${{ steps.preview.outcome == 'success' }}"
 
       - name: Upload design-lint report
         if: always()
