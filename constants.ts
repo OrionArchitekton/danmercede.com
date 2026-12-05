@@ -1445,7 +1445,7 @@ export const PRIVACY_SECTIONS: { heading: string; body: string }[] = [
   },
   {
     heading: '5. Embedded Videos',
-    body: "Some guide pages include a YouTube video. Until you press play, the page loads only a preview image from YouTube's image server (i.ytimg.com); like any image request, that shares your IP address and browser details with Google, but not the page address. Pressing play loads YouTube's player from youtube-nocookie.com, YouTube's privacy-enhanced mode. From then on, YouTube's privacy policy applies, and YouTube may store cookies or similar data in your browser. Pages without a video make no request to YouTube.",
+    body: "Some guide and case pages include a YouTube video. Until you press play, the page loads only a preview image from YouTube's image server (i.ytimg.com); like any image request, that shares your IP address and browser details with Google, but not the page address. Pressing play loads YouTube's player from youtube-nocookie.com, YouTube's privacy-enhanced mode. From then on, YouTube's privacy policy applies, and YouTube may store cookies or similar data in your browser. Pages without a video make no request to YouTube.",
   },
   {
     heading: '6. Email Newsletter and Mailing Address',
