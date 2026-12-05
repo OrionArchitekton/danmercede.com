@@ -242,6 +242,21 @@ test('ctaClickParams drops an encoded or over-encoded email address from the lab
   assert.equal(label('100% of the work'), '100% of the work', 'a stray percent sign is ordinary text');
 });
 
+// Review 2026-12-05 (PRRT_kwDOQ-1Kjc7AENJM): an escape can swallow the separator
+// between digit groups (415%555%0132 decodes to 415U5\x0132), so the label is also
+// checked as it is sent, the way the URL cleaner checks a path.
+test('ctaClickParams drops a phone number whose separators are percent escapes from the label', () => {
+  const label = (l: string) => ctaClickParams({ href: '/connect', label: l, location: 'nav', pageHref: 'https://www.danmercede.com/' })!.cta_label;
+  for (const l of ['Call 415%555%0132', 'Call 415%5550132', '415%555%0132', 'Call 415%555%2D0132', 'Call 415%2E555%0132',
+    'Call %28415%29%555%0132', 'Call 415%555%2E0132', 'Call %28415%29555%2D0132']) {
+    assert.equal(label(l), 'connect', l);
+  }
+  assert.equal(label('Read the 2026 guide'), 'Read the 2026 guide');
+  assert.equal(label('Contact Dan'), 'Contact Dan');
+  assert.equal(label('Scope reliability work'), 'Scope reliability work');
+  assert.equal(label('100% of the work'), '100% of the work');
+});
+
 // Review 2026-12-05: an OIA link that cites evidence (the /proof operating-entity
 // source points at the OIA contact page) is a reference, not an inquiry.
 test('a data-cta-kind="reference" marker classifies an OIA link as oia_reference', () => {

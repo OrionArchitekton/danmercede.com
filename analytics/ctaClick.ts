@@ -1,6 +1,6 @@
 import { SITE_ORIGIN } from '../siteOrigin';
-import { analyticsReferrer, trackEvent, type GaDebugTarget } from './gaConfig';
-import { carriesPersonalData } from './personalData';
+import { analyticsReferrer, emittedForCheck, trackEvent, type GaDebugTarget } from './gaConfig';
+import { carriesPersonalData, looksLikePhone } from './personalData';
 import { CASE_STUDIES } from '../constants';
 import { DIAGRAMS_META, GUIDES_META, NOTES_SEO, THOUGHTS_META } from '../constants.meta.generated';
 import { findWorkShowcaseSummary } from '../worksShowcaseIndex';
@@ -59,9 +59,12 @@ export function classifyCtaHref(href: string, pageHref: string = SITE_ORIGIN): C
 function cleanLabel(raw: string | null | undefined, kind: CtaKind): string {
   const text = (raw ?? '').replace(/\s+/g, ' ').trim();
   // A label that is (or decodes to) an email address, such as the /connect direct
-  // email link, or a phone number is never sent (the shared detector).
-  if (carriesPersonalData(text)) return kind === 'email' ? 'email address' : kind;
-  return text ? text.slice(0, MAX_LABEL) : kind;
+  // email link, or a phone number is never sent (the shared detector). The label as
+  // sent is checked too, like a URL path: an escape can swallow the separator
+  // between digit groups (415%555%0132 decodes to 415U5\x0132, but is sent as written).
+  const sent = text.slice(0, MAX_LABEL);
+  if (carriesPersonalData(text) || looksLikePhone(emittedForCheck(sent))) return kind === 'email' ? 'email address' : kind;
+  return sent || kind;
 }
 
 // The source page the event carries: a known route, or a published slug under a

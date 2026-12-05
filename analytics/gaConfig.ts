@@ -198,7 +198,7 @@ function decodeSegmentFully(seg: string): string | null {
 // separator and its hex digits are dropped (%282026%29, %D1%82_2026); one for a
 // letter, digit or control character keeps them, since nothing encodes those for
 // a reason (/415%555%0132 is sent as written).
-function emittedForCheck(sent: string): string {
+export function emittedForCheck(sent: string): string {
   return sent.replace(/%([0-9a-f]{2})|[%+]/gi, (whole: string, hex?: string) => {
     if (!hex) return ' ';
     const byte = parseInt(hex, 16);
