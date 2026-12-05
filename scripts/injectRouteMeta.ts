@@ -28,6 +28,9 @@ import {
   guideMeta,
   guidePaths,
   renderGuideSitemapEntries,
+  proofCaseMeta,
+  proofCasePaths,
+  renderProofCaseSitemapEntries,
   diagramMeta,
   diagramPaths,
   renderDiagramSitemapEntries,
@@ -112,6 +115,10 @@ export function collectRoutes(diagrams: Diagram[] = DIAGRAMS): Array<{ path: str
   for (const gPath of guidePaths()) {
     routes.push({ path: gPath, meta: guideMeta(gPath.split('/').pop()) });
   }
+  // Dynamic per-case routes (/proof/cases/<slug>): full narrative + an Article JSON-LD node.
+  for (const pcPath of proofCasePaths()) {
+    routes.push({ path: pcPath, meta: proofCaseMeta(pcPath.split('/').pop()) });
+  }
   // Dynamic per-diagram routes — each bakes the caption + alt prose (crawlable) and an
   // ImageObject JSON-LD node backref-ing the canonical #person. Pass the SAME corpus to
   // diagramPaths + diagramMeta so an injected test corpus resolves on lookup.
@@ -132,6 +139,7 @@ export function buildSitemapExtraEntries(diagrams: Diagram[] = DIAGRAMS): string
   return [
     renderThoughtSitemapEntries(),
     renderGuideSitemapEntries(),
+    renderProofCaseSitemapEntries(),
     renderDiagramSitemapEntries(diagrams),
     renderNoteSitemapEntries(),
   ]
@@ -256,8 +264,9 @@ async function main() {
     `[injectRouteMeta] wrote ${written} per-route static HTML files ` +
       `(${routes.length} routes: ${Object.keys(ROUTE_META).length - 1} static + ` +
       `${caseStudyPaths().length} case studies + ${thoughtPaths().length} thoughts + ` +
-      `${guidePaths().length} guides + ${diagramPaths().length} diagrams + ${notePaths().length} notes) ` +
-      `+ injected ${thoughtPaths().length} thought + ${guidePaths().length} guide + ` +
+      `${guidePaths().length} guides + ${proofCasePaths().length} proof cases + ` +
+      `${diagramPaths().length} diagrams + ${notePaths().length} notes) ` +
+      `+ injected ${thoughtPaths().length} thought + ${guidePaths().length} guide + ${proofCasePaths().length} proof case + ` +
       `${diagramPaths().length} diagram + ${notePaths().length} note entries into build/sitemap.xml`,
   );
 }

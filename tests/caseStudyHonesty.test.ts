@@ -6,6 +6,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 import { CASE_STUDIES } from '../constants';
+import { PROOF_CASES } from '../constants.cases.generated';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -369,4 +370,17 @@ test('reference-architecture meta and Article descriptions lead with the notice'
     assert.ok(meta.description?.startsWith(REFERENCE_ARCHITECTURE_NOTICE.slice(0, 40)), `${study.slug}: meta description must lead with the notice`);
     assert.ok(meta.articleDescription?.startsWith(REFERENCE_ARCHITECTURE_NOTICE), `${study.slug}: Article description must lead with the notice`);
   }
+});
+
+// Proof cases (/proof/cases) are real narratives, not reference architectures, but the
+// same outcome-shape scanner applies: a percentage, an Nx multiple, or a currency
+// magnitude in a case reads as a measured business result, and none of the current
+// cases claims one. A future case that needs such a figure must first bring the
+// measurement-evidence contract described above.
+test('PROOF_CASES carry no outcome-shaped figures (percentages, multiples, currency)', () => {
+  assert.ok(PROOF_CASES.length > 0, 'expected at least one proof case to scan');
+  const problems = PROOF_CASES.flatMap((c) =>
+    [c.title, c.description, c.lead, c.body].flatMap((text) => scanText(text, `proof case ${c.slug}`)),
+  );
+  assert.deepEqual(problems, [], `proof cases carry outcome-shaped figures:\n  ${problems.join('\n  ')}`);
 });

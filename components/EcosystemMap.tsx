@@ -63,7 +63,7 @@ export const EcosystemMap: React.FC<EcosystemMapProps> = ({ selectedSlug, onSele
           </p>
         </div>
         <span className="font-mono text-xs text-copper-300 tabular-nums">
-          6 entities · clean product boundaries
+          {NODE_POSITIONS.length} entities · clean product boundaries
         </span>
       </div>
 
