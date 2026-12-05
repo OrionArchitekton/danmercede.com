@@ -1,83 +1,122 @@
 import { SITE_ORIGIN } from '../siteOrigin';
-import { redactUrlForAnalytics, trackEvent, type GaDebugTarget } from './gaConfig';
+import { trackEvent, type GaDebugTarget } from './gaConfig';
+import { CASE_STUDIES, WORKS } from '../constants';
+import { DIAGRAMS_META, GUIDES_META, NOTES_SEO, THOUGHTS_META } from '../constants.meta.generated';
+import { WORKS_SHOWCASE_SUMMARIES } from '../worksShowcaseIndex';
 
 // cta_click: one GA4 event per click on a link that leads to an inquiry path, so the
 // site can see which page and which button send visitors to /connect, /speaking,
-// Orion Intelligence Agency, email, or a booking page. These are click intents, not
-// sent emails or booked work. Measurement only: the event carries the destination
-// kind, the destination path (no query, no fragment; email is just "mailto"), the
-// page region, the site's own link label, and the redacted page address. It never
-// carries an email address.
+// Orion Intelligence Agency, or email. These are click intents, not sent emails or
+// booked work. Measurement only: the event carries the destination kind, the
+// destination path (no query, no fragment; email is just "mailto"), the page region,
+// the site's own link label, and the source page as a known route (no query string;
+// an unknown path is bucketed). It never carries an email address.
 
-export type CtaKind = 'connect' | 'speaking' | 'oia' | 'oia_reference' | 'email' | 'booking';
+export type CtaKind = 'connect' | 'speaking' | 'oia' | 'oia_reference' | 'email';
 export interface CtaDestination { kind: CtaKind; destination: string }
 
 const SITE_HOST = new URL(SITE_ORIGIN).hostname.replace(/^www\./, '');
 const OIA_HOST = 'orionintelligenceagency.com';
-// OIA pages that are inquiry paths. Any other OIA link (evidence and source links on
-// /proof, the venture home link) is kind oia_reference, so a funnel can separate them.
+// OIA pages that are inquiry paths. Any other OIA link (the venture home link), and
+// any OIA link marked data-cta-kind="reference" (evidence and source links on /proof,
+// one of which cites the OIA contact page), is kind oia_reference, so a funnel can
+// separate them.
 const OIA_CONVERSION_PATHS = new Set(['/readiness-scan', '/ai-reliability', '/contact', '/partners']);
-const BOOKING_HOSTS = ['calendly.com', 'cal.com', 'tidycal.com', 'savvycal.com'];
+const OIA_REFERENCE: CtaDestination = { kind: 'oia_reference', destination: `${OIA_HOST}/other` };
 const INTERNAL_CTA_PATHS: Record<string, CtaKind> = { '/connect': 'connect', '/speaking': 'speaking' };
 const MAX_LABEL = 80;
 const LOCATION_RE = /^[a-z0-9_]{1,40}$/;
 
 const hostIs = (host: string, base: string) => host === base || host.endsWith(`.${base}`);
 
-export function classifyCtaHref(href: string): CtaDestination | null {
+// A relative href resolves against the page it sits on (pageHref), the way the
+// browser navigates; a same-page fragment is never a CTA.
+export function classifyCtaHref(href: string, pageHref: string = SITE_ORIGIN): CtaDestination | null {
   const raw = (href ?? '').trim();
   if (!raw || raw.startsWith('#')) return null;
   if (/^mailto:/i.test(raw)) return { kind: 'email', destination: 'mailto' };
   let url: URL;
-  try { url = new URL(raw, SITE_ORIGIN); } catch { return null; }
+  let page: URL;
+  try { page = new URL(pageHref, SITE_ORIGIN); url = new URL(raw, page); } catch { return null; }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
   const host = url.hostname.toLowerCase();
   const path = url.pathname.replace(/\/+$/, '') || '/';
-  if (hostIs(host, SITE_HOST)) {
+  if (hostIs(host, SITE_HOST) || url.host === page.host) {
     const kind = INTERNAL_CTA_PATHS[path];
     return kind ? { kind, destination: path } : null;
   }
   if (hostIs(host, OIA_HOST)) {
     if (OIA_CONVERSION_PATHS.has(path)) return { kind: 'oia', destination: `${OIA_HOST}${path}` };
     // Reference paths are bucketed, never echoed, so no free-form path segment is sent.
-    return { kind: 'oia_reference', destination: `${OIA_HOST}${path === '/' ? '/' : '/other'}` };
+    return path === '/' ? { kind: 'oia_reference', destination: `${OIA_HOST}/` } : OIA_REFERENCE;
   }
-  const booking = BOOKING_HOSTS.find((b) => hostIs(host, b));
-  return booking ? { kind: 'booking', destination: booking } : null;
+  return null;
+}
+
+// Decode a value until it stops changing and test for an address. A value still
+// changing at the decode limit, or one that fails to decode, is treated as carrying
+// one (fail closed). A stray % that is not an escape is ordinary text.
+const DECODE_LIMIT = 6;
+function carriesEmail(value: string): boolean {
+  let v = value;
+  for (let i = 0; i < DECODE_LIMIT; i += 1) {
+    if (v.includes('@')) return true;
+    if (!/%[0-9a-f]{2}/i.test(v)) return false;
+    let next: string;
+    try { next = decodeURIComponent(v); } catch { return true; }
+    if (next === v) return false;
+    v = next;
+  }
+  return true;
 }
 
 function cleanLabel(raw: string | null | undefined, kind: CtaKind): string {
   const text = (raw ?? '').replace(/\s+/g, ' ').trim();
-  // A label that is an email address (the /connect direct email link) is never sent.
-  if (text.includes('@')) return kind === 'email' ? 'email address' : kind;
+  // A label that is (or decodes to) an email address, such as the /connect direct
+  // email link, is never sent.
+  if (carriesEmail(text)) return kind === 'email' ? 'email address' : kind;
   return text ? text.slice(0, MAX_LABEL) : kind;
 }
 
-// Fully decode a value (catches double-encoded %2540) and test for an address.
-function carriesEmail(value: string): boolean {
-  let v = value;
-  for (let i = 0; i < 3; i += 1) {
-    if (v.includes('@')) return true;
-    try { const next = decodeURIComponent(v); if (next === v) break; v = next; } catch { return true; }
-  }
-  return v.includes('@');
+// The source page the event carries: a known route, or a published slug under a
+// known section, never a visitor-typed value. The 404 shell renders any path and
+// campaign tags are visitor-controlled, so no query string is sent and an unknown
+// path becomes /other (or /<section>/other).
+const STATIC_ROUTES = new Set(['/', '/about', '/ecosystem', '/proof', '/thoughts', '/works', '/guides', '/diagrams',
+  '/notes', '/speaking', '/connect', '/legal', '/privacy', '/imprint']);
+let sectionSlugs: Record<string, Set<string>> | null = null;
+function slugsFor(section: string): Set<string> | undefined {
+  sectionSlugs ??= {
+    thoughts: new Set(THOUGHTS_META.map((t) => t.slug)),
+    guides: new Set(GUIDES_META.map((g) => g.slug)),
+    diagrams: new Set(DIAGRAMS_META.map((d) => d.slug)),
+    notes: new Set(NOTES_SEO.map((n) => n.slug)),
+    works: new Set([...WORKS.map((w) => w.slug), ...WORKS_SHOWCASE_SUMMARIES.map((w) => w.slug)]),
+    'case-studies': new Set(CASE_STUDIES.map((c) => c.slug)),
+  };
+  return sectionSlugs[section];
 }
 
-// The page address the event carries: the existing page_view redaction, plus no
-// path or campaign value that decodes to an email address (the 404 shell renders
-// any path, and campaign tags are visitor-controlled).
+export function routeForAnalytics(pathname: string): string {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  if (STATIC_ROUTES.has(path)) return path;
+  const [, section = '', slug = ''] = path.split('/');
+  const slugs = slugsFor(section);
+  if (!slugs) return '/other';
+  // /works/:slug/* renders the work page; its sub-path is not sent.
+  return slugs.has(slug) ? `/${section}/${slug}` : `/${section}/other`;
+}
+
 function safePageLocation(pageHref: string): string {
-  const url = new URL(redactUrlForAnalytics(pageHref), SITE_ORIGIN);
-  if (carriesEmail(url.pathname)) url.pathname = '/';
-  const kept = new URLSearchParams();
-  url.searchParams.forEach((value, key) => { if (!carriesEmail(value)) kept.append(key, value); });
-  const query = kept.toString();
-  return `${url.origin}${url.pathname}${query ? `?${query}` : ''}`;
+  let pathname = '/';
+  try { pathname = new URL(pageHref, SITE_ORIGIN).pathname; } catch { return `${SITE_ORIGIN}/other`; }
+  return `${SITE_ORIGIN}${routeForAnalytics(pathname)}`;
 }
 
-export function ctaClickParams(input: { href: string; label?: string | null; location?: string | null; pageHref: string }) {
-  const dest = classifyCtaHref(input.href);
+export function ctaClickParams(input: { href: string; label?: string | null; location?: string | null; pageHref: string; reference?: boolean }) {
+  let dest = classifyCtaHref(input.href, input.pageHref);
   if (!dest) return null;
+  if (input.reference && dest.kind === 'oia') dest = OIA_REFERENCE;
   const location = (input.location ?? '').trim();
   return {
     cta_kind: dest.kind,
@@ -99,6 +138,7 @@ function ctaLocation(anchor: Element): string {
 
 export function ctaClickFromAnchor(anchor: Element, pageHref: string) {
   return ctaClickParams({
+    reference: anchor.closest('[data-cta-kind="reference"]') !== null,
     href: anchor.getAttribute('href') ?? '',
     label: anchor.getAttribute('data-cta-label') ?? anchor.getAttribute('aria-label') ?? anchor.textContent,
     location: ctaLocation(anchor),

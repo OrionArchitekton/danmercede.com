@@ -1078,6 +1078,7 @@ const EvidenceSection = () => {
                               <a
                                 key={si}
                                 href={src}
+                                data-cta-kind="reference"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 aria-label={`${sourceLabel}: ${c.claim}`}

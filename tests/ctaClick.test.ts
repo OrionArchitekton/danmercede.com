@@ -5,14 +5,16 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 import { classifyCtaHref, ctaClickParams, ctaClickFromAnchor, installCtaClickTracking } from '../analytics/ctaClick';
+import { GUIDES_META } from '../constants.meta.generated';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel: string) => readFileSync(path.join(root, rel), 'utf8');
 
 // ---------------------------------------------------------------------------
 // cta_click: one GA4 event per click on a link that leads to an inquiry path
-// (/connect, /speaking, the OIA site, email, or a booking page). Measurement
-// only: it never carries an email address, a query string, or a fragment.
+// (/connect, /speaking, the OIA site, or email). Measurement only: it never
+// carries an email address, a query string, or a fragment, and the source page
+// is a known route (unknown paths are bucketed), never a visitor-typed value.
 // ---------------------------------------------------------------------------
 
 test('classifyCtaHref recognizes internal /connect and /speaking paths without query or fragment', () => {
@@ -54,9 +56,21 @@ test('classifyCtaHref maps every mailto to a bare "mailto" destination (never th
   assert.deepEqual(classifyCtaHref('MAILTO:contact@danmercede.com?subject=Speaking%20inquiry'), { kind: 'email', destination: 'mailto' });
 });
 
-test('classifyCtaHref recognizes booking hosts by host only', () => {
-  assert.deepEqual(classifyCtaHref('https://calendly.com/someone/30min?email=a@b.co'), { kind: 'booking', destination: 'calendly.com' });
-  assert.deepEqual(classifyCtaHref('https://cal.com/x'), { kind: 'booking', destination: 'cal.com' });
+// Review 2026-12-05: the site has no booking links and the privacy text does not
+// name them, so booking hosts are not a CTA kind.
+test('classifyCtaHref does not classify booking hosts', () => {
+  assert.equal(classifyCtaHref('https://calendly.com/someone/30min?email=a@b.co'), null);
+  assert.equal(classifyCtaHref('https://cal.com/x'), null);
+});
+
+// Review 2026-12-05: a relative href resolves against the page it sits on, the
+// way the browser navigates, not against the site root.
+test('classifyCtaHref resolves relative hrefs against the given page URL', () => {
+  const page = 'https://www.danmercede.com/guides/some-guide';
+  assert.equal(classifyCtaHref('connect', page), null, 'navigates to /guides/connect, not /connect');
+  assert.deepEqual(classifyCtaHref('../connect', page), { kind: 'connect', destination: '/connect' });
+  assert.deepEqual(classifyCtaHref('/speaking', page), { kind: 'speaking', destination: '/speaking' });
+  assert.equal(classifyCtaHref('#connect', 'https://www.danmercede.com/connect'), null, 'a same-page fragment is never a CTA');
 });
 
 test('ctaClickParams builds the event params and redacts the page address', () => {
@@ -71,7 +85,7 @@ test('ctaClickParams builds the event params and redacts the page address', () =
     cta_destination: '/connect',
     cta_location: 'works_fold',
     cta_label: 'Scope reliability work',
-    page_location: 'https://www.danmercede.com/works/proctor?utm_source=li',
+    page_location: 'https://www.danmercede.com/works/proctor',
   });
   assert.equal(ctaClickParams({ href: '/works', label: 'Work', location: 'nav', pageHref: 'https://www.danmercede.com/' }), null);
 });
@@ -87,10 +101,71 @@ test('ctaClickParams never forwards an email address, even from a link label or 
 // on the 404 shell, or a double-encoded email in a campaign tag) must not ride along.
 test('ctaClickParams drops an encoded email address from the page path or campaign tags', () => {
   const onPath = ctaClickParams({ href: '/connect', label: 'Contact', location: 'nav', pageHref: 'https://www.danmercede.com/alex%40example.com' })!;
-  assert.equal(onPath.page_location, 'https://www.danmercede.com/');
+  assert.equal(onPath.page_location, 'https://www.danmercede.com/other');
   const doubleEncoded = ctaClickParams({ href: '/connect', label: 'Contact', location: 'nav',
     pageHref: 'https://www.danmercede.com/guides/a?utm_source=li&utm_content=alex%2540example.com' })!;
-  assert.equal(doubleEncoded.page_location, 'https://www.danmercede.com/guides/a?utm_source=li');
+  assert.equal(doubleEncoded.page_location, 'https://www.danmercede.com/guides/other');
+});
+
+// Review 2026-12-05 (HIGH): the source page is built from a known route or a
+// published slug. Unknown paths are bucketed and no query value (campaign tags
+// included) is sent, so a visitor-typed value such as a phone number cannot ride along.
+test('ctaClickParams page_location is a known route with no query string', () => {
+  const at = (pageHref: string) => ctaClickParams({ href: '/connect', label: 'Contact', location: 'nav', pageHref })!.page_location;
+  const guide = GUIDES_META[0].slug;
+  assert.equal(at('https://www.danmercede.com/'), 'https://www.danmercede.com/');
+  assert.equal(at('https://www.danmercede.com/?utm_source=li&utm_content=555-0100'), 'https://www.danmercede.com/');
+  assert.equal(at('https://www.danmercede.com/works/?utm_campaign=x'), 'https://www.danmercede.com/works');
+  assert.equal(at('https://www.danmercede.com/speaking#topics'), 'https://www.danmercede.com/speaking');
+  assert.equal(at(`https://www.danmercede.com/guides/${guide}?utm_term=555-0100`), `https://www.danmercede.com/guides/${guide}`);
+  assert.equal(at('https://www.danmercede.com/guides/555-0100'), 'https://www.danmercede.com/guides/other');
+  assert.equal(at('https://www.danmercede.com/notes/555-0100'), 'https://www.danmercede.com/notes/other');
+  assert.equal(at('https://www.danmercede.com/works/proctor/555-0100'), 'https://www.danmercede.com/works/proctor');
+  assert.equal(at('https://www.danmercede.com/555-0100'), 'https://www.danmercede.com/other');
+  assert.equal(at('https://www.danmercede.com/about/555-0100'), 'https://www.danmercede.com/other');
+  for (const p of ['/?utm_content=555-0100', '/guides/555-0100', '/555-0100']) {
+    assert.doesNotMatch(at(`https://www.danmercede.com${p}`), /555|\?/);
+  }
+});
+
+// Review 2026-12-05: a value that is still changing at the decode limit is
+// treated as carrying an address (fail closed), and a label is checked decoded.
+test('ctaClickParams drops an encoded or over-encoded email address from the label', () => {
+  const label = (l: string) => ctaClickParams({ href: '/connect', label: l, location: 'nav', pageHref: 'https://www.danmercede.com/' })!.cta_label;
+  assert.equal(label('alex%40example.com'), 'connect');
+  assert.equal(label('alex%252540example.com'), 'connect');
+  assert.equal(label(`alex%${'25'.repeat(12)}40example.com`), 'connect', 'still changing at the decode limit: rejected');
+  assert.equal(label('Contact Dan'), 'Contact Dan');
+  assert.equal(label('100% of the work'), '100% of the work', 'a stray percent sign is ordinary text');
+});
+
+// Review 2026-12-05: an OIA link that cites evidence (the /proof operating-entity
+// source points at the OIA contact page) is a reference, not an inquiry.
+test('a data-cta-kind="reference" marker classifies an OIA link as oia_reference', () => {
+  const ref = ctaClickParams({ href: 'https://www.orionintelligenceagency.com/contact', label: 'check it', location: 'content',
+    pageHref: 'https://www.danmercede.com/proof', reference: true })!;
+  assert.deepEqual([ref.cta_kind, ref.cta_destination], ['oia_reference', 'orionintelligenceagency.com/other']);
+  const plain = ctaClickParams({ href: 'https://www.orionintelligenceagency.com/contact', label: 'Contact OIA', location: 'content',
+    pageHref: 'https://www.danmercede.com/proof' })!;
+  assert.deepEqual([plain.cta_kind, plain.cta_destination], ['oia', 'orionintelligenceagency.com/contact']);
+  const dom = makeDom('<main><a id="e" data-cta-kind="reference" href="https://www.orionintelligenceagency.com/contact">check it</a></main>',
+    'https://www.danmercede.com/proof');
+  const fromAnchor = ctaClickFromAnchor(dom.window.document.getElementById('e')!, dom.window.location.href)!;
+  assert.deepEqual([fromAnchor.cta_kind, fromAnchor.cta_destination], ['oia_reference', 'orionintelligenceagency.com/other']);
+});
+
+test('ctaClickFromAnchor resolves a relative href against the page it sits on', () => {
+  const dom = makeDom('<main><a id="rel" href="connect">Contact</a><a id="up" href="../connect">Contact</a></main>',
+    'https://www.danmercede.com/guides/some-guide');
+  const doc = dom.window.document;
+  assert.equal(ctaClickFromAnchor(doc.getElementById('rel')!, dom.window.location.href), null);
+  assert.equal(ctaClickFromAnchor(doc.getElementById('up')!, dom.window.location.href)!.cta_kind, 'connect');
+});
+
+test('the /proof evidence source links carry the reference marker', () => {
+  const app = read('App.tsx');
+  const block = app.slice(app.indexOf('(c.sources ?? []).map('), app.indexOf('(c.sources ?? []).map(') + 900);
+  assert.match(block, /data-cta-kind="reference"/);
 });
 
 test('ctaClickParams caps label length and falls back to the kind when the label is empty', () => {
@@ -153,6 +228,14 @@ test('installCtaClickTracking sends one cta_click per qualifying primary click a
   // Review 2026-12-04: a middle-click opens the link in a new tab (auxclick).
   win.document.getElementById('c')!.dispatchEvent(new dom.window.MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }));
   assert.equal(calls.length, 2, 'middle-click counts once');
+  assert.deepEqual(
+    [calls[1][0], calls[1][1], { ...(calls[1][2] as Record<string, unknown>), debug_mode: undefined }],
+    ['event', 'cta_click', { cta_kind: 'connect', cta_destination: '/connect', cta_location: 'content', cta_label: 'Contact Dan', page_location: 'https://www.danmercede.com/works', debug_mode: undefined }],
+    'the middle-click payload is the same cta_click',
+  );
+  win.document.getElementById('w')!.dispatchEvent(new dom.window.MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }));
+  win.document.getElementById('c')!.dispatchEvent(new dom.window.MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 2 }));
+  assert.equal(calls.length, 2, 'a middle-click on a non-CTA link, or a right auxclick, sends nothing');
 
   uninstall();
   click('c');
