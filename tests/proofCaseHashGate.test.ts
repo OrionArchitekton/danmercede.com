@@ -13,6 +13,7 @@ import {
   evidenceClassScopeNote,
   isValidEvidenceClass,
   isValidReviewSha256,
+  sha256Utf8Hex,
 } from '../data/proofCases';
 import {
   canonicalCasePayload,
@@ -79,6 +80,10 @@ async function compileSingle(md: string, filename = 'fixture-case.md') {
 }
 
 test('data/proofCases.ts and scripts/compileCases.mjs produce identical canonical payloads and SHA-256 digests', async () => {
+  // Standard FIPS 180-4 vectors (empty + "abc").
+  assert.equal(sha256Utf8Hex(''), 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
+  assert.equal(sha256Utf8Hex('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+
   const entry = await compileSingle(makeFixtureMarkdown({
     youtube: 'GaTzq_fDmqU',
     source_repo: 'https://github.com/OrionArchitekton/proctor',
@@ -86,8 +91,8 @@ test('data/proofCases.ts and scripts/compileCases.mjs produce identical canonica
   }));
   assert.equal(canonicalCaseHashPayload(entry), canonicalCasePayload(entry));
   const nodeHash = caseContentSha256(entry);
-  const webHash = await computeCaseSha256(entry);
-  assert.equal(webHash, nodeHash);
+  const pureHash = computeCaseSha256(entry);
+  assert.equal(pureHash, nodeHash);
   assert.ok(isValidReviewSha256(nodeHash));
 });
 
