@@ -121,10 +121,10 @@ export const VENTURES: Venture[] = [
   {
     name: "Orion Intelligence Agency",
     role: "SMB AI Strategy & Consulting",
-    description: "Orion Intelligence Agency helps small and mid-sized operators turn one high-friction workflow into an AI-assisted system the team can run: strategy, leadership facilitation, engineering, and agents.",
-    ecosystemRole: "Orion Intelligence Agency (OIA) is the SMB AI strategy consulting arm. Four offering lines: AI Strategy, AI Leadership and Facilitation, AI Engineering, and AI Agents. Builds and deploys, not just advises.",
+    description: "Orion Intelligence Agency helps small and mid-sized operators turn one high-friction workflow into an AI-assisted system the team can run: start with a fixed-scope Readiness Scan, then ship one scoped implementation sprint with clean ownership handoff.",
+    ecosystemRole: "Orion Intelligence Agency (OIA) is the SMB AI strategy and implementation arm. Diagnostic-first model: start with a fixed-scope Readiness Scan, then move into scoped implementation sprints for one workflow at a time.",
     systemRelationship: "OIA is the commercial delivery lane for operators who need one workflow shipped, adopted, and owned. Cosmocrat remains the Governed AI Operating System product when a control-plane substrate is the right fit.",
-    operatingConstraints: "SMB-focused. One workflow first. Blueprint before build. Transparent scoping on a Readiness Scan call. No public package price list.",
+    operatingConstraints: "SMB-focused. Diagnostic-first: fixed-scope Readiness Scan before scoped implementation sprints, with optional quarterly refresh and zero forced monthly retainers.",
     status: "SMB CONSULTING · LIVE",
     logo: "/oia-shield-only-dark.png",
     slug: "orion-intelligence",
@@ -169,9 +169,9 @@ export const READINESS_SCAN = {
   href: "https://www.orionintelligenceagency.com/readiness-scan?utm_source=danmercede.com&utm_medium=hub_cta&utm_campaign=readiness_scan",
 };
 
-// Track B /ai-reliability and /partners return 404 on live oia-web as of 2026-12-01;
-// gate direct Track B links behind VITE_OIA_TRACK_B_LIVE=true and route visitors to the live
-// Readiness Scan endpoint (HTTP 200) with preserved Track B attribution UTMs until deployed.
+// Track B bridge routing is gated behind VITE_OIA_TRACK_B_LIVE=true (default false)
+// so hub referrals continue routing cleanly to the live Readiness Scan endpoint with
+// preserved Track B attribution UTMs until an explicit flip is approved.
 export const AI_RELIABILITY_BRIDGE = {
   cta: "AI reliability sprints via OIA",
   targetHref: AI_RELIABILITY_TARGET_URL,
@@ -283,6 +283,50 @@ export const PROCTOR_FINALIST = {
   label: "Finalist, UiPath AgentHack 2026",
   href: "https://forum.uipath.com/t/this-years-uipath-agenthack-finalist-teams-are-here/5762660",
 };
+
+// Independently verifiable upstream PR contributions (author: OrionArchitekton) and
+// Dan-owned published registry packages surfaced compactly on the homepage.
+export const UPSTREAM_PROOF_PRS = [
+  {
+    repo: "EleutherAI/lm-evaluation-harness",
+    pr: "#3916",
+    scope: "Gemma3 nested text_config max_length",
+    href: "https://github.com/EleutherAI/lm-evaluation-harness/pull/3916",
+  },
+  {
+    repo: "truera/trulens",
+    pr: "#2536",
+    scope: "Bedrock provider capability tests",
+    href: "https://github.com/truera/trulens/pull/2536",
+  },
+  {
+    repo: "truera/trulens",
+    pr: "#2537",
+    scope: "Cortex provider capability tests",
+    href: "https://github.com/truera/trulens/pull/2537",
+  },
+  {
+    repo: "punkpeye/fastmcp",
+    pr: "#275",
+    scope: "HEAD for /health and /ready",
+    href: "https://github.com/punkpeye/fastmcp/pull/275",
+  },
+  {
+    repo: "Arize-ai/openinference",
+    pr: "#3238",
+    scope: "Agno Pydantic JSON MIME type",
+    href: "https://github.com/Arize-ai/openinference/pull/3238",
+  },
+] as const;
+
+export const PUBLISHED_PACKAGES = [
+  { name: "schemafit", registry: "PyPI", href: "https://pypi.org/project/schemafit/" },
+  { name: "mcp-context-budget", registry: "PyPI", href: "https://pypi.org/project/mcp-context-budget/" },
+  { name: "orion-handoff", registry: "PyPI", href: "https://pypi.org/project/orion-handoff/" },
+  { name: "orion-phone", registry: "PyPI", href: "https://pypi.org/project/orion-phone/" },
+  { name: "orion-worktree-report", registry: "PyPI", href: "https://pypi.org/project/orion-worktree-report/" },
+  { name: "agent-demo-video", registry: "npm", href: "https://www.npmjs.com/package/agent-demo-video" },
+] as const;
 
 export const PRIMARY_VENTURES = ['Cosmocrat', 'Orion Intelligence Agency'];
 
@@ -1033,7 +1077,34 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'A pull request authored by OrionArchitekton is merged into Arize-ai/openinference, a public repository with 1,238 stars, read 2026-09-29.',
+          'A pull request authored by OrionArchitekton is merged into EleutherAI/lm-evaluation-harness, a public repository with 14,594 stars, read 2026-12-05.',
+        verify:
+          'gh api repos/EleutherAI/lm-evaluation-harness/pulls/3916 --jq \'{merged,author:.user.login}\' && gh api repos/EleutherAI/lm-evaluation-harness --jq .stargazers_count',
+        verifyKind: 'command',
+        sources: ['https://github.com/EleutherAI/lm-evaluation-harness/pull/3916'],
+      },
+      {
+        kind: 'check',
+        claim:
+          'Pull request #2536 authored by OrionArchitekton is merged into truera/trulens, a public repository with 3,716 stars, read 2026-12-05.',
+        verify:
+          'gh api repos/truera/trulens/pulls/2536 --jq \'{merged,author:.user.login}\' && gh api repos/truera/trulens --jq .stargazers_count',
+        verifyKind: 'command',
+        sources: ['https://github.com/truera/trulens/pull/2536'],
+      },
+      {
+        kind: 'check',
+        claim:
+          'Pull request #2537 authored by OrionArchitekton is merged into truera/trulens, a public repository with 3,716 stars, read 2026-12-05.',
+        verify:
+          'gh api repos/truera/trulens/pulls/2537 --jq \'{merged,author:.user.login}\' && gh api repos/truera/trulens --jq .stargazers_count',
+        verifyKind: 'command',
+        sources: ['https://github.com/truera/trulens/pull/2537'],
+      },
+      {
+        kind: 'check',
+        claim:
+          'A pull request authored by OrionArchitekton is merged into Arize-ai/openinference, a public repository with 1,352 stars, read 2026-12-05.',
         verify:
           'gh api repos/Arize-ai/openinference/pulls/3238 --jq \'{merged,author:.user.login}\' && gh api repos/Arize-ai/openinference --jq .stargazers_count',
         verifyKind: 'command',
@@ -1042,7 +1113,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'A pull request authored by OrionArchitekton is merged into punkpeye/fastmcp, a public repository with 3,272 stars, read 2026-09-29.',
+          'A pull request authored by OrionArchitekton is merged into punkpeye/fastmcp, a public repository with 3,289 stars, read 2026-12-05.',
         verify:
           'gh api repos/punkpeye/fastmcp/pulls/275 --jq \'{merged,author:.user.login}\' && gh api repos/punkpeye/fastmcp --jq .stargazers_count',
         verifyKind: 'command',
@@ -1240,30 +1311,28 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       },
       {
         kind: 'check',
-        // Narrowed from "carries zero percentage or dollar figures": the raw
-        // HTML contains a Tailwind gradient stop ("transparent_68%"), so a
-        // stranger's grep would surface a percent sign that is not content.
-        // The quote is what the command reproduces cleanly.
+        // Re-verified 2026-12-05 against live OIA /sample-diagnostic (which replaced the
+        // retired /case-studies route). Both disclaimer badges reproduce cleanly in text.
         claim:
-          "OIA's case-studies page publishes anonymized engagement shapes under an explicit disclaimer: Not invented guarantees. They show how we work, not promised metrics.",
+          "OIA's sample-diagnostic page publishes a synthetic reference walkthrough under explicit disclaimers: FIRST-PARTY DEMONSTRATION SPECIMEN and NOT A CASE STUDY.",
         verify:
-          "curl -s https://www.orionintelligenceagency.com/case-studies | sed 's/<[^>]*>/ /g' | tr -s ' ' | grep -oE 'Not invented guarantees|These are anonymized engagement shapes|They show how we work, not promised metrics' | sort -u",
+          "curl -s https://www.orionintelligenceagency.com/sample-diagnostic | sed 's/<[^>]*>/ /g' | tr -s ' ' | grep -oE 'FIRST-PARTY DEMONSTRATION SPECIMEN|NOT A CASE STUDY' | sort -u",
         verifyKind: 'command',
-        sources: ['https://www.orionintelligenceagency.com/case-studies'],
+        sources: ['https://www.orionintelligenceagency.com/sample-diagnostic'],
       },
       {
         kind: 'check',
         claim:
-          'Five primary pages of the OIA site (home, about, services, contact, and case-studies) each disclose the operating entity: Orion Intelligence Agency, LLC, founded 2025 in Ohio. Disclosure on my own site, not an independent registry record.',
+          'Five primary pages of the OIA site (home, about, services, contact, and sample-diagnostic) each disclose the operating entity: Orion Intelligence Agency, LLC. Disclosure on my own site, not an independent registry record.',
         verify:
-          'for p in "" about services contact case-studies; do printf \'/%s: \' "$p"; curl -s "https://www.orionintelligenceagency.com/$p" | grep -c \'Orion Intelligence Agency, LLC, founded 2025 in Ohio\'; done',
+          'for p in "" about services contact sample-diagnostic; do printf \'/%s: \' "$p"; curl -s "https://www.orionintelligenceagency.com/$p" | grep -c \'Orion Intelligence Agency, LLC\'; done',
         verifyKind: 'command',
         sources: [
           'https://www.orionintelligenceagency.com/',
           'https://www.orionintelligenceagency.com/about',
           'https://www.orionintelligenceagency.com/services',
           'https://www.orionintelligenceagency.com/contact',
-          'https://www.orionintelligenceagency.com/case-studies',
+          'https://www.orionintelligenceagency.com/sample-diagnostic',
         ],
       },
     ],

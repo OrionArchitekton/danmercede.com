@@ -26,7 +26,7 @@ import { NotesPage, NoteDetailView } from './components/NotesViews';
 import { useCorpus } from './corpusContext';
 import { estimateReadingMinutes, ReadingProgressBar, ShareStrip, RelatedContentShelf } from './components/ArticleEngagement';
 import { trackEvent } from './analytics/gaConfig';
-import { NAV_ITEMS, IDENTITY_LINE, UPCOMING_SPEAKING, BELIEFS, VENTURES, PRIMARY_VENTURES, READINESS_SCAN, AI_RELIABILITY_BRIDGE, THOUGHT_LANES, FOOTER_DATA, getImageMeta, RESOURCES, CASE_STUDIES, WORKS, worksByPriority, featuredEssays, WORKS_HUB, WORKS_START_HERE, GUIDE_LENSES, guideMatchesLens, GuideLensId, PROOF_EVIDENCE, PRIVACY_SECTIONS, PUBLIC_MAILING_ADDRESS, REFERENCE_ARCHITECTURE_NOTICE, ABOUT_BIO, CONTACT_INTENTS, CONTACT_EMAIL, SELECTED_WORK, PROCTOR_FINALIST, FOOTER_LINKS, START_HERE, proofGroupFor, contactHref, NEWSLETTER } from './constants';
+import { NAV_ITEMS, IDENTITY_LINE, UPCOMING_SPEAKING, BELIEFS, VENTURES, PRIMARY_VENTURES, READINESS_SCAN, AI_RELIABILITY_BRIDGE, THOUGHT_LANES, FOOTER_DATA, getImageMeta, RESOURCES, CASE_STUDIES, WORKS, worksByPriority, featuredEssays, WORKS_HUB, WORKS_START_HERE, GUIDE_LENSES, guideMatchesLens, GuideLensId, PROOF_EVIDENCE, PRIVACY_SECTIONS, PUBLIC_MAILING_ADDRESS, REFERENCE_ARCHITECTURE_NOTICE, ABOUT_BIO, CONTACT_INTENTS, CONTACT_EMAIL, SELECTED_WORK, PROCTOR_FINALIST, UPSTREAM_PROOF_PRS, PUBLISHED_PACKAGES, FOOTER_LINKS, START_HERE, proofGroupFor, contactHref, NEWSLETTER } from './constants';
 import { THOUGHTS_META as THOUGHTS, GUIDES_META as GUIDES, DIAGRAMS_META as DIAGRAMS, NOTES_SEO } from './constants.meta.generated';
 import { selectThoughts, selectLatestThoughts, isLaneGroupedThoughtsView } from './thoughtsIndex';
 import { guideReviewStamp } from './guideStamp';
@@ -302,7 +302,7 @@ const HomePage = () => {
             {IDENTITY_LINE}
           </p>
           <p id="operator-thesis" className="mt-4 max-w-[56ch] scroll-mt-24 text-base leading-relaxed text-slate-300">
-            I ran a club with a <Link to="/about" className="underline decoration-copper-500/60 underline-offset-4 text-white hover:text-copper-300">$3M+ P&amp;L</Link>. Today I build deterministic gates and behavioral checks that tell a team when an AI workflow needs a human decision.
+            I ran a club with a <Link to="/about" className="underline decoration-copper-500/60 underline-offset-4 text-white hover:text-copper-300">$3M+ P&amp;L</Link>. Today I build guardrails and behavioral checks that prevent silent AI failures, keep an auditable trail, and tell a team when a workflow needs a human decision.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-4">
@@ -337,7 +337,7 @@ const HomePage = () => {
             </div>
             <div>
               <dt className="font-mono text-xs text-slate-400">Conference</dt>
-              <dd className="mt-1 font-mono text-sm font-semibold text-copper-300">NODES · OpsWorld</dd>
+              <dd className="mt-1 font-mono text-sm font-semibold text-copper-300">NODES '26 · OpsWorld '27</dd>
             </div>
           </dl>
         </div>
@@ -367,6 +367,64 @@ const HomePage = () => {
               />
             </picture>
           </MeridianStage>
+        </div>
+
+        {/* Compact Independently Verified Technical Proof Ledger (stays inside hero section so #selected-work follows immediately) */}
+        <div
+          id="verified-proof-strip"
+          aria-label="Independently verified technical proof"
+          className="lg:col-span-12 meridian-plate rounded-lg p-5 sm:p-6"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-b border-white/10 pb-3 mb-4">
+            <p className="folio-index text-copper-400">
+              INDEPENDENTLY VERIFIED TECHNICAL PROOF // MERGED UPSTREAM CODE &amp; PACKAGES
+            </p>
+            <Link to="/proof#independent" className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-mono text-copper-300 hover:text-copper-400">
+              Run every verification command <ArrowRight className="size-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+            <div className="md:col-span-7">
+              <p className="font-mono text-xs text-slate-300 mb-2">
+                5 merged upstream PRs across 4 public AI repositories (contributed by OrionArchitekton):
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {UPSTREAM_PROOF_PRS.map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    {...linkTargetProps(item.href)}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-white/15 bg-navy-midnight/80 px-3 py-1.5 font-mono text-xs text-slate-200 hover:border-copper-300/60 hover:text-copper-300 transition-colors"
+                  >
+                    <span>{item.repo}</span>
+                    <span className="text-copper-300">{item.pr}</span>
+                    <ExternalLink className="size-3 shrink-0 opacity-75" aria-hidden="true" />
+                  </a>
+                ))}
+              </div>
+            </div>
+            <div className="md:col-span-5 md:border-l md:border-white/10 md:pl-5">
+              <p className="font-mono text-xs text-slate-300 mb-2">
+                6 published Dan-owned packages (5 PyPI, 1 npm):
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {PUBLISHED_PACKAGES.map((pkg) => (
+                  <a
+                    key={pkg.href}
+                    href={pkg.href}
+                    {...linkTargetProps(pkg.href)}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-white/10 bg-navy-midnight/70 px-2.5 py-1.5 font-mono text-xs text-slate-200 hover:border-copper-300/60 hover:text-copper-300 transition-colors"
+                  >
+                    <span>{pkg.name}</span>
+                    <span className="text-slate-400">({pkg.registry})</span>
+                  </a>
+                ))}
+              </div>
+              <p className="mt-2.5 text-xs text-slate-400">
+                Delivered talk: <Link to="/speaking" className="text-slate-200 underline decoration-white/25 underline-offset-4 hover:text-copper-300">NODES 2026</Link> (recording live) · Upcoming workshop: OpsWorld 2027 (accepted, Feb 9, 2027).
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -458,7 +516,7 @@ const HomePage = () => {
         </section>
         <section className="meridian-plate rounded-lg p-6 mt-5 sm:mt-0">
           <h2 className="text-2xl sm:text-3xl font-medium tracking-tight text-white">Implementation</h2>
-          <p className="mt-2 max-w-[44ch] text-sm text-slate-300">I work through Orion Intelligence Agency to put one workflow into practice.</p>
+          <p className="mt-2 max-w-[44ch] text-sm text-slate-300">I work through Orion Intelligence Agency on fixed-scope AI workflows: start with a Readiness Scan, then ship one workflow your team can run and own, with zero forced retainers.</p>
           <a href={READINESS_SCAN.href} {...linkTargetProps(READINESS_SCAN.href)} data-cta-location="home_implementation" className={`mt-3 ${HOME_LINK}`}>
             Work with OIA <ExternalLink className="size-3.5" aria-hidden="true" />
           </a>
