@@ -1015,7 +1015,7 @@ const EvidenceSection = () => {
   };
 
   return (
-    <div id="evidence" className="mb-16 scroll-mt-32">
+    <div id="evidence" className={`mb-16 ${PROOF_ANCHOR_OFFSET}`}>
       <div className="border-l-2 border-copper-500 pl-6 mb-8">
         <h2 className="text-2xl font-bold text-white mb-1">Checkable Claims</h2>
         <p className="text-sm text-slate-400">
@@ -1126,6 +1126,11 @@ const DownloadCard = ({ resource, className = '' }: { resource: Resource; classN
     </a>
   </div>
 );
+
+// /proof anchor targets sit under the fixed site header (h-20, 80 px) and the
+// sticky section sub-nav below it (about 57 px). scroll-mt-40 (160 px) clears
+// both, so a jump never hides the top of the target heading.
+const PROOF_ANCHOR_OFFSET = 'scroll-mt-40';
 
 const LAYER_JUMP_LINKS = [
   { id: 'evidence-first', label: 'Evidence' },
@@ -1375,15 +1380,15 @@ const ResourcesPage = () => {
         </p>
 
         {/* Evidence first: runnable proof and checkable claims */}
-        <div id="evidence-first">
+        <div id="evidence-first" className={PROOF_ANCHOR_OFFSET}>
           <RunnableProofCallout />
           <EvidenceSection />
         </div>
 
         {/* Approach: how the systems are built (design, not measured outcomes) */}
-        <div id="approach" className="mb-4">
+        <div id="approach" className={`mb-4 ${PROOF_ANCHOR_OFFSET}`}>
           {/* Old layer deep links (#authority, #receipts, #drift, #substrate) land here. */}
-          <span id="authority" /><span id="receipts" /><span id="drift" /><span id="substrate" />
+          <span id="authority" className={PROOF_ANCHOR_OFFSET} /><span id="receipts" className={PROOF_ANCHOR_OFFSET} /><span id="drift" className={PROOF_ANCHOR_OFFSET} /><span id="substrate" className={PROOF_ANCHOR_OFFSET} />
           <div className="border-l-2 border-copper-500 pl-6 mb-8">
             <h2 className="text-2xl font-bold text-white mb-1">How the systems are built</h2>
             <p className="text-sm text-slate-400">
@@ -1391,7 +1396,7 @@ const ResourcesPage = () => {
               <a href="https://www.cosmocrat.ai/platform" {...linkTargetProps('https://www.cosmocrat.ai/platform')} className="text-copper-400 hover:text-copper-300 underline underline-offset-4">Cosmocrat OS: Platform</a>.
             </p>
           </div>
-          <section id="gate-simulator" aria-labelledby="gate-simulator-heading" className="mb-14 scroll-mt-32">
+          <section id="gate-simulator" aria-labelledby="gate-simulator-heading" className={`mb-14 ${PROOF_ANCHOR_OFFSET}`}>
             <h3 id="gate-simulator-heading" className="mb-2 text-2xl font-medium text-white">See fail-closed execution in action</h3>
             <p className="mb-5 text-sm text-slate-300">Interactive example. Compare advisory and gated decisions and inspect the simulated receipt.</p>
             <GateSimulator />
@@ -1500,7 +1505,7 @@ const ResourcesPage = () => {
 
         {/* Reference Enforcement Architectures, Case Studies */}
         {CASE_STUDIES.length > 0 && (
-          <div id="production" className="mb-16">
+          <div id="production" className={`mb-16 ${PROOF_ANCHOR_OFFSET}`}>
             <div className="border-l-2 border-copper-500 pl-6 mb-8">
               <h2 className="text-2xl font-bold text-white mb-1">Reference Enforcement Architectures</h2>
               <p className="text-sm text-slate-400">Reference enforcement architectures by industry and regulatory surface. Illustrative patterns, not measured client outcomes.</p>
@@ -1556,7 +1561,7 @@ const ResourcesPage = () => {
         )}
 
         {/* Commercial and speaking: the speaker one-sheet and the route to Contact, kept apart from evidence */}
-        <div id="commercial" data-cta-location="proof_commercial" className="mb-16">
+        <div id="commercial" data-cta-location="proof_commercial" className={`mb-16 ${PROOF_ANCHOR_OFFSET}`}>
           <div className="border-l-2 border-copper-500 pl-6 mb-8">
             <h2 className="text-2xl font-bold text-white mb-1">Working together</h2>
             <p className="text-sm text-slate-400"><span className="text-copper-400">Commercial and speaking.</span> The speaker one-sheet describes talks, not results. For hiring, collaboration, or implementation work, use the <Link to="/connect" className="text-copper-400 underline underline-offset-4 hover:text-copper-300">Contact page</Link>.</p>

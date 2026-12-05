@@ -308,7 +308,7 @@ export const showcase: WorkShowcase = {
     },
     {
       "label": "What are Agent Skills?",
-      "url": "https://www.agentskills.io"
+      "url": "https://agentskills.io/"
     },
     {
       "label": "All builds on /works",

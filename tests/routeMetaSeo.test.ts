@@ -386,3 +386,17 @@ test('thought titles drop the ": Thought" infix and keep the full text in JSON-L
     assert.equal(art.description, m.articleDescription);
   }
 });
+
+// Live audit 2026-12-05: /ecosystem had no description of its own, so it
+// served the site default and duplicated the homepage meta description.
+test('every static route resolves to its own meta description, within the SERP cap', () => {
+  const seen = new Map<string, string>();
+  for (const [route, meta] of Object.entries(ROUTE_META)) {
+    const { description } = resolveMeta(meta);
+    assert.ok(description.trim().length > 0, `${route} has an empty description`);
+    assert.ok(description.length <= META_DESCRIPTION_MAX, `${route} description is ${description.length} chars`);
+    const other = seen.get(description);
+    assert.equal(other, undefined, `${route} repeats the meta description of ${other}`);
+    seen.set(description, route);
+  }
+});

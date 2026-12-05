@@ -530,3 +530,32 @@ test('built route HTML files satisfy Datadog aeo_structured_data_check.py invari
   const connectDoc = new JSDOM(fs.readFileSync(fileFor('/connect'), 'utf8')).window.document;
   assert.ok(connectDoc.querySelector(`a[href="${AI_RELIABILITY_BRIDGE.href}"]`), '/connect built HTML includes /ai-reliability bridge');
 });
+
+// Live audit 2026-12-05: on /proof the fixed site header (h-20, 80 px) plus
+// the sticky section sub-nav (44 px links, 6 px padding each side, 1 px
+// border) cover about 137 px, so an anchor jump hid the top of the target's
+// heading. Every in-page anchor target on /proof needs a scroll margin that
+// clears both bars with some room to spare.
+test('/proof anchor targets clear both sticky bars on a jump', () => {
+  const dom = new JSDOM(fs.readFileSync(fileFor('/proof'), 'utf8'));
+  const doc = dom.window.document;
+  const MIN_PX = 144;
+  const subNav = doc.querySelector('div.sticky nav');
+  assert.ok(subNav, 'the /proof sticky section sub-nav renders');
+  const ids = new Set(
+    [...subNav.querySelectorAll('a[href^="#"]')].map((a) => a.getAttribute('href')!.slice(1)),
+  );
+  ids.add('gate-simulator');
+  for (const a of doc.querySelectorAll('#root a[href^="#"]')) {
+    const id = a.getAttribute('href')!.slice(1);
+    if (id && id !== 'main-content') ids.add(id);
+  }
+  assert.ok(ids.size >= 5, `expected the sub-nav targets plus #gate-simulator, got ${[...ids].join(', ')}`);
+  for (const id of ids) {
+    const el = doc.getElementById(id);
+    assert.ok(el, `#${id} exists on /proof`);
+    const m = /(?:^|\s)scroll-mt-(\d+)(?:\s|$)/.exec(el.getAttribute('class') ?? '');
+    const px = m ? Number(m[1]) * 4 : 0;
+    assert.ok(px >= MIN_PX, `#${id} scroll margin is ${px} px; it must be at least ${MIN_PX} px`);
+  }
+});
