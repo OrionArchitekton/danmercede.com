@@ -105,12 +105,17 @@ test('every static route and its sitemap path come through the redactor unchange
 test('a 200k-character adversarial input is handled in under 250 ms', () => {
   const inputs = ['1-'.repeat(100_000), '%25'.repeat(66_666) + '41', 'a1'.repeat(100_000), '+'.repeat(200_000), '0'.repeat(200_000),
     '​1'.repeat(100_000), '2026-12-05'.repeat(20_000), '00'.repeat(100_000)];
+  // Fastest of three runs: a busy machine can stall one run, but super-linear
+  // matching is slow on every run.
   for (const v of inputs) {
-    const t0 = performance.now();
-    carriesPersonalData(v);
-    redactUrlForAnalytics(`/?utm_term=${encodeURIComponent(v)}`);
-    redactUrlForAnalytics(`/${v.slice(0, 100_000)}/${v.slice(100_000)}`);
-    const ms = performance.now() - t0;
+    let ms = Infinity;
+    for (let run = 0; run < 3 && ms >= 250; run += 1) {
+      const t0 = performance.now();
+      carriesPersonalData(v);
+      redactUrlForAnalytics(`/?utm_term=${encodeURIComponent(v)}`);
+      redactUrlForAnalytics(`/${v.slice(0, 100_000)}/${v.slice(100_000)}`);
+      ms = Math.min(ms, performance.now() - t0);
+    }
     assert.ok(ms < 250, `${JSON.stringify(v.slice(0, 12))}... took ${ms.toFixed(1)} ms`);
   }
 });
