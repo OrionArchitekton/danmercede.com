@@ -3,9 +3,12 @@ title: "Proctor: regression-testing AI agents that never answer the same way twi
 slug: proctor-agenthack-2026
 date: 2026-07-23
 category: Hackathon finalist
-description: "Proctor, a behavioral regression tester for AI agents, was one of 31 finalists from 203 judged solutions at UiPath AgentHack 2026."
-lead: "Proctor, my regression tester for AI agents whose output is never the same twice, was one of 31 finalists chosen from 203 judged solutions at UiPath AgentHack 2026."
+evidence_class: Demonstration / benchmark
+description: "Proctor, a behavioral regression tester for AI agents, was selected as a Track 3 (UiPath Test Cloud) finalist at UiPath AgentHack 2026."
+lead: "Proctor, my regression tester for AI agents whose output is never the same twice, was selected as a Track 3 (UiPath Test Cloud) finalist at UiPath AgentHack 2026."
 youtube: GaTzq_fDmqU
+source_repo: https://github.com/OrionArchitekton/proctor
+source_repo_label: "Inspect Proctor on GitHub"
 ---
 
 ## Problem
@@ -21,7 +24,7 @@ Change an agent's prompt or model and its output is never byte-identical, so sna
 
 ## Verified outcome
 
-- Finalist, UiPath AgentHack 2026, Track 3 (UiPath Test Cloud): 31 finalists from 203 solutions that reached judging, per UiPath's public announcement.
+- Selected finalist, UiPath AgentHack 2026, Track 3 (UiPath Test Cloud), per UiPath's public finalist announcement. This was a selected hackathon prototype: there was no live finale presentation and no prize was won.
 - Reproduced at a pinned commit on five invoice fixtures: the good path passed 45 of 45 assertions; the degraded path passed 40 of 45, every failure on the invoice-total invariant, verdict real-regression.
 - 77 unit tests and one suspend-and-resume integration cycle passed.
 - Public MIT repo, a demo video of about three minutes, a step-by-step guide and a technical post on the UiPath forum.

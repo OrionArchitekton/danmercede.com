@@ -5,18 +5,23 @@
 // They are deliberately NOT /case-studies, which hold illustrative reference
 // architectures and must say "not a client implementation or measured case study".
 //
-// The frontmatter contract is the guides one (scripts/compileGuides.mjs `parse`),
-// with two additions: a long dash anywhere in the file fails the compile, and
-// `automated: true` is refused, because a case makes real-world claims and needs
-// a human reread, never the automated-guides label.
+// Integrity gate:
+// - Reuses the strict guides frontmatter contract (scripts/compileGuides.mjs `parse`).
+// - Refuses Unicode long dashes (U+2013/2014/2015) and `automated: true`.
+// - Requires an allowlisted `evidence_class` so internal systems and hackathon
+//   benchmarks are never misrepresented as external client engagements.
+// - Binds Dan's review stamp (`reviewed: YYYY-MM-DD`) cryptographically to the
+//   canonical LF-normalized JSON SHA-256 of every visible and metadata field via
+//   `reviewed_sha256: <64-char-hex>`. Half-stamps and malformed hashes fail compile;
+//   post-review text edits hold back the case fail-closed in production and unknown
+//   environments while remaining visible in Vercel preview / CI builds for re-review.
 //
-// Run: node scripts/compileCases.mjs [--all | --check]
-//   (no flag): the build step (prebuild). Writes the publishable cases only; see
-//              publishableCases for the publish gate.
-//   --all:     the authoring compile (`npm run compile:cases`). Writes every case;
-//              this is the committed bundle.
-//   --check:   exit 1 if the committed bundle differs from a fresh --all compile; never writes.
-// tests/proofCases.test.ts also fails CI when the committed bundle is stale.
+// Run: node scripts/compileCases.mjs [--all | --check | --print-hashes]
+//   (no flag):      the build step (prebuild). Writes publishableCases(all) only.
+//   --all:          the authoring compile (`npm run compile:cases`). Writes every case.
+//   --check:        exit 1 if the committed bundle differs from a fresh --all compile; never writes.
+//   --print-hashes: print `<slug>  <sha256>  <status>` for every case; never writes.
+import { createHash } from 'node:crypto';
 import { promises as fs, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,6 +32,51 @@ const CASES_DIR = path.join(ROOT, 'content', 'cases');
 const OUT_FILE = path.join(ROOT, 'constants.cases.generated.ts');
 const LONG_DASH_RE = /[\u2013\u2014\u2015]/;
 
+export const EVIDENCE_CLASSES = [
+  'Internal AI operational outcome',
+  'Demonstration / benchmark',
+  'Commercial operations outcome',
+  'External engineering engagement',
+  'External client outcome',
+];
+
+export const SHA256_HEX = /^[0-9a-f]{64}$/;
+
+const SAFE_SOURCE_REPO_RE = /^(?:https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/.*)?|\/(?:guides|works)\/[A-Za-z0-9_./-]+)$/;
+
+// Canonical LF-normalized JSON payload over every visible and metadata case field,
+// excluding `reviewed` and `reviewedSha256`. Must stay byte-identical to
+// `canonicalCaseHashPayload` in data/proofCases.ts (verified by tests/proofCaseHashGate.test.ts).
+export function canonicalCasePayload(entry) {
+  return JSON.stringify([
+    entry.title,
+    entry.slug,
+    entry.date,
+    entry.modified ?? null,
+    entry.category,
+    entry.evidenceClass,
+    entry.description,
+    entry.lead,
+    entry.youtube ?? null,
+    entry.image ?? null,
+    entry.imageAlt ?? null,
+    entry.sourceRepo ?? null,
+    entry.sourceRepoLabel ?? null,
+    entry.body.replace(/\r\n/g, '\n'),
+  ]);
+}
+
+export function caseContentSha256(entry) {
+  return createHash('sha256').update(canonicalCasePayload(entry), 'utf8').digest('hex');
+}
+
+export function isCaseReviewCurrent(entry) {
+  if (typeof entry.reviewed !== 'string' || entry.reviewed.length === 0) return false;
+  if (typeof entry.reviewedSha256 !== 'string' || !SHA256_HEX.test(entry.reviewedSha256)) return false;
+  if (entry.modified && entry.modified > entry.reviewed) return false;
+  return entry.reviewedSha256 === caseContentSha256(entry);
+}
+
 export async function compileCases(dir = CASES_DIR) {
   const files = (await fs.readdir(dir)).filter((f) => f.endsWith('.md')).sort();
   const seen = new Set();
@@ -36,18 +86,65 @@ export async function compileCases(dir = CASES_DIR) {
     if (LONG_DASH_RE.test(raw)) {
       throw new Error(`${file}: contains a banned Unicode long dash (U+2013/2014/2015)`);
     }
-    const entry = parse(raw, file);
-    if (entry.automated) {
-      throw new Error(`${file}: a case cannot be "automated: true"; it needs a human reread (reviewed: YYYY-MM-DD)`);
+    const parsed = parse(raw, file, {
+      extraOptionalKeys: ['evidence_class', 'reviewed_sha256', 'source_repo', 'source_repo_label'],
+      rejectEmptyOptionalKeys: ['reviewed', 'reviewed_sha256', 'evidence_class', 'source_repo', 'source_repo_label'],
+    });
+    if (parsed.automated) {
+      throw new Error(
+        `${file}: a case cannot be "automated: true"; it needs a human reread (reviewed: YYYY-MM-DD + reviewed_sha256: <64-hex>)`,
+      );
     }
-    // The review stamp gates publication, so it must be a real day on or after the case
-    // date; a malformed stamp fails the compile instead of passing the gate.
-    if ('reviewed' in entry && (!isCalendarDate(entry.reviewed) || entry.reviewed < entry.date)) {
-      throw new Error(`${file}: frontmatter "reviewed" must be a real YYYY-MM-DD on or after the case date, got ${JSON.stringify(entry.reviewed)}`);
+    if (!parsed.evidence_class || !EVIDENCE_CLASSES.includes(parsed.evidence_class)) {
+      throw new Error(
+        `${file}: frontmatter "evidence_class" is required and must be one of [${EVIDENCE_CLASSES.join(', ')}], got ${JSON.stringify(parsed.evidence_class)}`,
+      );
     }
-    if (seen.has(entry.slug)) throw new Error(`${file}: duplicate case slug "${entry.slug}"`);
-    seen.add(entry.slug);
-    cases.push(entry);
+    const hasReviewed = 'reviewed' in parsed;
+    const hasHash = 'reviewed_sha256' in parsed;
+    if (hasReviewed !== hasHash) {
+      throw new Error(
+        `${file}: half-stamp refused; frontmatter "reviewed" and "reviewed_sha256" must be provided together`,
+      );
+    }
+    if (hasReviewed) {
+      if (!isCalendarDate(parsed.reviewed) || parsed.reviewed < parsed.date) {
+        throw new Error(
+          `${file}: frontmatter "reviewed" must be a real YYYY-MM-DD on or after the case date, got ${JSON.stringify(parsed.reviewed)}`,
+        );
+      }
+      if (!SHA256_HEX.test(parsed.reviewed_sha256)) {
+        throw new Error(
+          `${file}: frontmatter "reviewed_sha256" must be a 64-character lowercase hex SHA-256 digest, got ${JSON.stringify(parsed.reviewed_sha256)}`,
+        );
+      }
+    }
+    if ('source_repo' in parsed && !SAFE_SOURCE_REPO_RE.test(parsed.source_repo)) {
+      throw new Error(
+        `${file}: frontmatter "source_repo" must be a public GitHub URL or /guides|/works path, got ${JSON.stringify(parsed.source_repo)}`,
+      );
+    }
+    if ('source_repo_label' in parsed && !('source_repo' in parsed)) {
+      throw new Error(`${file}: frontmatter "source_repo_label" requires "source_repo"`);
+    }
+    if (seen.has(parsed.slug)) throw new Error(`${file}: duplicate case slug "${parsed.slug}"`);
+    seen.add(parsed.slug);
+
+    const {
+      evidence_class: evidenceClass,
+      reviewed_sha256: reviewedSha256,
+      source_repo: sourceRepo,
+      source_repo_label: sourceRepoLabel,
+      ...rest
+    } = parsed;
+
+    cases.push({
+      ...rest,
+      evidenceClass,
+      ...(reviewedSha256 ? { reviewedSha256 } : {}),
+      ...(sourceRepo ? { sourceRepo } : {}),
+      ...(sourceRepoLabel ? { sourceRepoLabel } : {}),
+    });
   }
   // Newest first, stable by slug for ties (deterministic output).
   cases.sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
@@ -55,12 +152,12 @@ export async function compileCases(dir = CASES_DIR) {
 }
 
 // Publish gate. Dan reads each case in the Vercel preview and then records the reread
-// as `reviewed: YYYY-MM-DD`. Unreviewed cases are compiled only on an explicit
-// non-production signal: a Vercel preview build, a GitHub Actions run (which never
-// deploys), or PROOF_CASES_INCLUDE_DRAFTS=1 for a local build. Any other build,
-// including one whose environment is unknown, keeps only reviewed cases, and
-// VERCEL_ENV=production always does. A case changed after its reread (`modified`
-// later than `reviewed`) is held as well.
+// as `reviewed: YYYY-MM-DD` paired with `reviewed_sha256: <64-hex>` matching the
+// canonical digest of the reviewed text. Unreviewed or tampered cases are compiled
+// only on an explicit non-production signal: a Vercel preview build, a GitHub Actions
+// run (which never deploys), or PROOF_CASES_INCLUDE_DRAFTS=1 for a local build. Any
+// other build, including one whose environment is unknown, keeps only hash-verified
+// reviewed cases, and VERCEL_ENV=production always does.
 export function draftsAllowed(env = process.env) {
   if (env.VERCEL_ENV === 'production') return false;
   return env.VERCEL_ENV === 'preview' || env.GITHUB_ACTIONS === 'true' || env.PROOF_CASES_INCLUDE_DRAFTS === '1';
@@ -68,7 +165,7 @@ export function draftsAllowed(env = process.env) {
 
 export function publishableCases(cases, env = process.env) {
   if (draftsAllowed(env)) return cases;
-  return cases.filter((c) => typeof c.reviewed === 'string' && c.reviewed.length > 0 && !(c.modified && c.modified > c.reviewed));
+  return cases.filter((c) => isCaseReviewCurrent(c));
 }
 
 export function renderCasesBundle(cases) {
@@ -82,13 +179,41 @@ export function renderCasesBundle(cases) {
   return `${header}${JSON.stringify(cases, null, 2)};\n`;
 }
 
+function holdReason(entry) {
+  if (!entry.reviewed || !entry.reviewedSha256) {
+    return 'no current reviewed + reviewed_sha256 stamp; not a preview build';
+  }
+  if (entry.modified && entry.modified > entry.reviewed) {
+    return `modified (${entry.modified}) is later than reviewed (${entry.reviewed})`;
+  }
+  const actual = caseContentSha256(entry);
+  if (entry.reviewedSha256 !== actual) {
+    return `reviewed_sha256 mismatch: stamped ${entry.reviewedSha256.slice(0, 12)}, current ${actual.slice(0, 12)}`;
+  }
+  return 'held by publish gate';
+}
+
 async function main() {
   const all = await compileCases();
+
+  if (process.argv.includes('--print-hashes')) {
+    for (const c of all) {
+      const digest = caseContentSha256(c);
+      const status = !c.reviewedSha256
+        ? 'unstamped'
+        : isCaseReviewCurrent(c)
+          ? `current (reviewed ${c.reviewed})`
+          : `stale (stamped ${c.reviewedSha256.slice(0, 12)})`;
+      console.log(`${c.slug}  ${digest}  ${status}`);
+    }
+    return;
+  }
+
   // --check and --all use the committed bundle, which always carries every case.
   const checking = process.argv.includes('--check');
   const cases = checking || process.argv.includes('--all') ? all : publishableCases(all);
   for (const held of all.filter((c) => !cases.includes(c))) {
-    console.log(`compileCases: holding back "${held.slug}" (no current reviewed stamp; not a preview build)`);
+    console.log(`compileCases: holding back "${held.slug}" (${holdReason(held)})`);
   }
   const out = renderCasesBundle(cases);
   if (checking) {

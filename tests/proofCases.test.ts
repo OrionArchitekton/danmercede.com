@@ -6,7 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PROOF_CASES } from '../constants.cases.generated';
-import { compileCases, renderCasesBundle } from '../scripts/compileCases.mjs';
+import { caseContentSha256, compileCases, renderCasesBundle } from '../scripts/compileCases.mjs';
+import { ctaClickParams } from '../analytics/ctaClick';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -24,13 +25,36 @@ test('PROOF_CASES carries the three case narratives with every field', () => {
     ['invisible-hand-profit-only-objective', 'nodes-2026-dont-flatten-the-tree', 'proctor-agenthack-2026'],
   );
   for (const c of PROOF_CASES) {
-    for (const field of ['title', 'slug', 'date', 'category', 'description', 'lead', 'body'] as const) {
+    for (const field of ['title', 'slug', 'date', 'category', 'evidenceClass', 'description', 'lead', 'body'] as const) {
       assert.ok(c[field] && c[field].length > 0, `${c.slug}: field "${field}" is non-empty`);
     }
     for (const heading of ['## Problem', '## What I built', '## Verified outcome', '## What it shows', '## Sources']) {
       assert.ok(c.body.includes(heading), `${c.slug}: body carries "${heading}"`);
     }
   }
+});
+
+test('PROOF_CASES carry strict honest evidence classification, NODES recording, and D2 Proctor hold', () => {
+  const bySlug = Object.fromEntries(PROOF_CASES.map((c) => [c.slug, c]));
+  assert.equal(bySlug['nodes-2026-dont-flatten-the-tree'].evidenceClass, 'Internal AI operational outcome');
+  assert.equal(bySlug['proctor-agenthack-2026'].evidenceClass, 'Demonstration / benchmark');
+  assert.equal(bySlug['invisible-hand-profit-only-objective'].evidenceClass, 'Demonstration / benchmark');
+  for (const c of PROOF_CASES) {
+    assert.notEqual(c.evidenceClass, 'External client outcome', `${c.slug}: must not be classified as external client work`);
+    assert.ok(c.sourceRepo && c.sourceRepo.length > 0, `${c.slug}: requires source_repo for contextual CTA`);
+  }
+
+  // NODES 2026 links and embeds the verified official Neo4j YouTube recording.
+  const nodes = bySlug['nodes-2026-dont-flatten-the-tree'];
+  assert.equal(nodes.youtube, 'UNQyEG5QIO0');
+  assert.ok(nodes.body.includes('https://www.youtube.com/watch?v=UNQyEG5QIO0'));
+
+  // Proctor keeps honest finalist framing and holds back "31 of 203" until Dan opts in (D2).
+  const proctor = bySlug['proctor-agenthack-2026'];
+  const proctorText = [proctor.title, proctor.description, proctor.lead, proctor.body].join('\n');
+  assert.doesNotMatch(proctorText, /\b31\b[\s\S]{0,40}\b203\b/i, 'D2 hold: do not publish 31 of 203 ratio without Dan sign-off');
+  assert.match(proctorText, /no live finale presentation/i);
+  assert.match(proctorText, /no prize/i);
 });
 
 // Drift guard (mirrors tests/guidesBundle.test.ts): the committed bundle MUST equal a
@@ -54,7 +78,8 @@ async function compileFixture(extra: string[]) {
   try {
     writeFileSync(path.join(dir, 'fixture.md'), [
       '---', 'title: Fixture', 'slug: fixture', 'date: 2026-10-01',
-      'category: Talk', 'description: Fixture.', 'lead: Fixture.', ...extra, '---', 'Body.',
+      'category: Talk', 'evidence_class: Internal AI operational outcome',
+      'description: Fixture.', 'lead: Fixture.', ...extra, '---', 'Body.',
     ].join('\n'));
     return (await compileCases(dir))[0];
   } finally {
@@ -63,11 +88,17 @@ async function compileFixture(extra: string[]) {
 }
 
 test('case compiler reuses the strict guides frontmatter contract', async () => {
-  const c = await compileFixture(['youtube: GaTzq_fDmqU', 'reviewed: 2026-10-02']);
+  const base = await compileFixture(['youtube: GaTzq_fDmqU']);
+  const sha = caseContentSha256(base);
+  const c = await compileFixture(['youtube: GaTzq_fDmqU', 'reviewed: 2026-10-02', `reviewed_sha256: ${sha}`]);
   assert.equal(c.youtube, 'GaTzq_fDmqU');
   assert.equal(c.reviewed, '2026-10-02');
+  assert.equal(c.reviewedSha256, sha);
   await assert.rejects(compileFixture(['youtube: not-an-id']), /youtube/);
-  await assert.rejects(compileFixture(['reviewed: 2026-10-02', 'reviewed: 2026-10-03']), /reviewed.*appears 2 times/);
+  await assert.rejects(
+    compileFixture(['reviewed: 2026-10-02', 'reviewed: 2026-10-03', `reviewed_sha256: ${sha}`]),
+    /reviewed.*appears 2 times/,
+  );
 });
 
 test('a case is never automated: a real-world claim needs a human reread', async () => {
@@ -131,9 +162,10 @@ async function linkContext() {
 test('every case source is public: no private repository, internal links resolve', async () => {
   const { publicRepos, internal } = await linkContext();
   assert.ok(publicRepos.size > 0 && internal.size > 0, 'link context must not be empty');
-  const problems = PROOF_CASES.flatMap((c) =>
-    sourceProblems(c.slug, [c.title, c.description, c.lead, c.body].join('\n'), publicRepos, internal),
-  );
+  const problems = PROOF_CASES.flatMap((c) => {
+    const repoLink = c.sourceRepo ? `[source](${c.sourceRepo})` : '';
+    return sourceProblems(c.slug, [c.title, c.description, c.lead, c.body, repoLink].join('\n'), publicRepos, internal);
+  });
   assert.deepEqual(problems, [], problems.join('\n'));
   // Positive evidence that the cases do link real sources.
   assert.ok(PROOF_CASES.every((c) => markdownLinks(c.body).length > 0), 'every case lists at least one source');
@@ -226,12 +258,23 @@ test('/proof/cases/<slug> carries the same security headers as other detail rout
 // non-production signal (a Vercel preview, a GitHub Actions run, or
 // PROOF_CASES_INCLUDE_DRAFTS=1). Anything else, including a build whose environment
 // is unknown, publishes reviewed cases only, and VERCEL_ENV=production always does.
-test('publishableCases holds unreviewed cases unless the build is explicitly non-production', async () => {
+test('publishableCases holds unreviewed or hash-drifted cases unless the build is explicitly non-production', async () => {
   const { publishableCases } = await import('../scripts/compileCases.mjs');
+  const baseFields = {
+    title: 'Fixture',
+    date: '2026-10-01',
+    category: 'Talk',
+    evidenceClass: 'Internal AI operational outcome',
+    description: 'Fixture.',
+    lead: 'Fixture.',
+    body: 'Body.',
+  };
+  const stampedBase = { ...baseFields, slug: 'stamped' };
+  const changedBase = { ...baseFields, slug: 'changed-after-reread', modified: '2026-12-08' };
   const cases = [
-    { slug: 'stamped', date: '2026-10-01', reviewed: '2026-12-06' },
-    { slug: 'unstamped', date: '2026-10-01' },
-    { slug: 'changed-after-reread', date: '2026-10-01', reviewed: '2026-12-06', modified: '2026-12-08' },
+    { ...stampedBase, reviewed: '2026-12-06', reviewedSha256: caseContentSha256(stampedBase) },
+    { ...baseFields, slug: 'unstamped' },
+    { ...changedBase, reviewed: '2026-12-06', reviewedSha256: caseContentSha256(changedBase) },
   ];
   const slugs = (env: Record<string, string>) => publishableCases(cases, env).map((c: { slug: string }) => c.slug);
   const all = ['stamped', 'unstamped', 'changed-after-reread'];
@@ -249,12 +292,13 @@ test('publishableCases holds unreviewed cases unless the build is explicitly non
 });
 
 test('case compiler refuses a review stamp that is not a real day on or after the case date', async () => {
-  await assert.rejects(compileFixture(['reviewed: 2026-11-31']), /fixture\.md:.*reviewed/);
-  await assert.rejects(compileFixture(['reviewed: 2026-09-30']), /fixture\.md:.*reviewed/);
-  await assert.rejects(compileFixture(['reviewed: soon']), /fixture\.md:.*reviewed/);
+  const sha = caseContentSha256(await compileFixture([]));
+  await assert.rejects(compileFixture(['reviewed: 2026-11-31', `reviewed_sha256: ${sha}`]), /fixture\.md:.*reviewed/);
+  await assert.rejects(compileFixture(['reviewed: 2026-09-30', `reviewed_sha256: ${sha}`]), /fixture\.md:.*reviewed/);
+  await assert.rejects(compileFixture(['reviewed: soon', `reviewed_sha256: ${sha}`]), /fixture\.md:.*reviewed/);
 });
 
-test('the case compiler build step writes no unreviewed case unless told the build is not production', () => {
+test('the case compiler build step writes no unreviewed case unless told the build is not production', async () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'proof-case-prod-'));
   try {
     mkdirSync(path.join(dir, 'scripts'));
@@ -264,9 +308,12 @@ test('the case compiler build step writes no unreviewed case unless told the bui
     }
     const write = (slug: string, extra: string[]) => writeFileSync(path.join(dir, 'content', 'cases', `${slug}.md`), [
       '---', 'title: Fixture', `slug: ${slug}`, 'date: 2026-10-01', 'category: Talk',
+      'evidence_class: Internal AI operational outcome',
       'description: Fixture.', 'lead: Fixture.', ...extra, '---', 'Body.',
     ].join('\n'));
-    write('stamped', ['reviewed: 2026-10-02']);
+    write('stamped', []);
+    const sha = caseContentSha256((await compileCases(path.join(dir, 'content', 'cases')))[0]);
+    write('stamped', ['reviewed: 2026-10-02', `reviewed_sha256: ${sha}`]);
     write('unstamped', []);
     const run = (env: Record<string, string>, args: string[] = []) => {
       const clean = { ...process.env, VERCEL_ENV: '', GITHUB_ACTIONS: '', PROOF_CASES_INCLUDE_DRAFTS: '', ...env };
@@ -290,10 +337,26 @@ test('the case compiler build step writes no unreviewed case unless told the bui
 // The back link targets the #cases list on /proof. A client-side <Link> would change
 // only the path, and ScrollToTop then scrolls to the top, skipping the fragment; a
 // plain anchor lets the browser land on the list (as /works#reference-architectures does).
-test('a case page links back to the /proof cases list with a plain anchor', () => {
+test('a case page links back to the /proof cases list with a plain anchor and renders evidence class + contextual CTA', () => {
   const app = readFileSync(path.join(root, 'App.tsx'), 'utf8');
   const page = app.slice(app.indexOf('const ProofCasePage = '), app.indexOf('const WorksPage = '));
   assert.ok(page.length > 0, 'expected ProofCasePage in App.tsx');
   assert.match(page, /<a href="\/proof#cases"/);
   assert.doesNotMatch(page, /<Link to="\/proof#cases"/);
+  assert.match(page, /entry\.evidenceClass/);
+  assert.match(page, /evidenceClassScopeNote\(entry\.evidenceClass\)/);
+  assert.match(page, /data-cta-location="proof_case_cta"/);
+  assert.match(page, /to="\/connect"/);
+
+  // Verify the CTA location attribute is accepted by existing ctaClick without modifying analytics/.
+  const params = ctaClickParams({
+    href: '/connect',
+    label: 'Discuss a similar system (proctor-agenthack-2026)',
+    location: 'proof_case_cta',
+    pageHref: 'https://www.danmercede.com/proof/cases/proctor-agenthack-2026',
+  });
+  assert.ok(params, 'expected ctaClickParams to recognize /connect CTA');
+  assert.equal(params!.cta_kind, 'connect');
+  assert.equal(params!.cta_destination, '/connect');
+  assert.equal(params!.cta_location, 'proof_case_cta');
 });

@@ -3,9 +3,12 @@ title: "Invisible Hand: an agent economy whose objective could only see profit"
 slug: invisible-hand-profit-only-objective
 date: 2026-07-24
 category: Hackathon build
+evidence_class: Demonstration / benchmark
 description: "An agent economy where testnet payments decided which AI agents survived and bred, and the published correction of my own headline reading."
 lead: "In one day I built an agent economy where real testnet payments decided which AI agents survived and bred, then published a correction when my own headline reading turned out to be wrong."
 youtube: XA3-3MLTkAM
+source_repo: https://github.com/OrionArchitekton/invisible-hand
+source_repo_label: "Inspect Invisible Hand on GitHub"
 ---
 
 ## Problem

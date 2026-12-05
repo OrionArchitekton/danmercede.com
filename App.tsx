@@ -31,6 +31,7 @@ import { THOUGHTS_META as THOUGHTS, GUIDES_META as GUIDES, DIAGRAMS_META as DIAG
 import { selectThoughts, selectLatestThoughts, isLaneGroupedThoughtsView } from './thoughtsIndex';
 import { guideReviewStamp } from './guideStamp';
 import { PROOF_CASES } from './constants.cases.generated';
+import { evidenceClassScopeNote } from './data/proofCases';
 
 import { Venture, Resource, CaseStudy, ThoughtMeta as Thought, Work, GuideMeta as Guide, Diagram } from './types';
 import { WorkCard, linkTargetProps } from './components/WorkCard';
@@ -1382,12 +1383,12 @@ const ResourcesPage = () => {
           <EvidenceSection />
         </div>
 
-        {/* Cases: real, sourced narratives (not the illustrative reference architectures below) */}
+        {/* Cases: real, sourced narratives (not illustrative patterns or external client engagements) */}
         {PROOF_CASES.length > 0 && (
           <div id="cases" className="mb-16 scroll-mt-32">
             <div className="border-l-2 border-copper-500 pl-6 mb-8">
               <h2 className="text-2xl font-bold text-white mb-1">Cases</h2>
-              <p className="text-sm text-slate-400"><span className="text-copper-400">Case narratives.</span> What I built, what was verified, and the public sources, one page each.</p>
+              <p className="text-sm text-slate-400"><span className="text-copper-400">Sourced engineering narratives.</span> Personal production systems and public demonstrations, labeled by evidence class and kept separate from external client work.</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {PROOF_CASES.map((c) => (
@@ -1396,7 +1397,10 @@ const ResourcesPage = () => {
                   to={`/proof/cases/${c.slug}`}
                   className="meridian-plate rounded-lg p-6 hover:border-copper-500/45 transition-all group flex flex-col"
                 >
-                  <span className="text-xs font-mono text-copper-400 mb-3">{c.category} · {c.date}</span>
+                  <span className="inline-flex self-start rounded-xs border border-copper-500/35 bg-copper-500/10 px-2 py-0.5 text-[11px] font-mono text-copper-300 mb-2">
+                    {c.evidenceClass}
+                  </span>
+                  <span className="text-xs font-mono text-slate-400 mb-3">{c.category} · {c.date}</span>
                   <h3 className="text-lg font-semibold text-white mb-3 group-hover:text-copper-400 transition-colors">{c.title}</h3>
                   <p className="text-sm text-slate-400 leading-relaxed mb-4">{c.description}</p>
                   <span className="mt-auto inline-flex min-h-11 items-center gap-1 text-sm text-copper-500 group-hover:text-copper-400 font-mono transition-colors">
@@ -1731,6 +1735,8 @@ const ProofCasePage = () => {
 
   const { blocks, headings } = parseMarkdown(entry.body);
   const reviewStamp = guideReviewStamp(entry);
+  const scopeNote = evidenceClassScopeNote(entry.evidenceClass);
+  const isExternalRepo = Boolean(entry.sourceRepo && /^https?:\/\//.test(entry.sourceRepo));
 
   return (
     <div className="pt-20">
@@ -1745,17 +1751,59 @@ const ProofCasePage = () => {
         }>
           <article>
             <h1 className="text-3xl md:text-5xl/none font-bold text-white mb-4 leading-tight">{entry.title}</h1>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-6">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4">
+              <span className="inline-flex items-center rounded-xs border border-copper-500/40 bg-copper-500/10 px-2.5 py-0.5 text-xs font-mono text-copper-300">
+                {entry.evidenceClass}
+              </span>
               <span className={META_ACCENT}>{entry.category}</span>
               <Link to="/about" rel="author" className={`${META} hover:text-copper-300`}>By Dan Mercede</Link>
               <span className={META}>{entry.date}</span>
               {entry.modified && <span className={META}>Updated {entry.modified}</span>}
               {reviewStamp && <span className={META}>{reviewStamp}</span>}
             </div>
+            <p className="text-xs font-mono text-slate-300 mb-6">{scopeNote}</p>
             <p className="text-slate-200 text-lg md:text-xl/7 leading-relaxed mb-10 border-l-2 border-copper-500 pl-5">{entry.lead}</p>
             {entry.youtube ? <GuideVideo key={entry.slug} id={entry.youtube} title={entry.title} /> : null}
             {blocks}
             <ShareStrip title={entry.title} path={`/proof/cases/${entry.slug}`} />
+            <aside aria-label="Next steps" className="mt-10 rounded-lg border border-white/15 bg-navy-deep/70 p-6">
+              <h2 className="text-xl font-semibold text-white">Inspect the work or discuss a similar system</h2>
+              <p className="mt-2 text-sm text-slate-300 leading-relaxed max-w-[60ch]">
+                Review the public source behind this case or get in touch if your team needs comparable verification controls on an AI workflow.
+              </p>
+              <div className="mt-5 flex flex-wrap items-center gap-4">
+                {entry.sourceRepo && (
+                  isExternalRepo ? (
+                    <a
+                      href={entry.sourceRepo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-white/15 bg-navy-midnight/85 px-4 py-2 text-sm font-medium text-slate-100 hover:border-copper-300/60 hover:text-copper-300 transition-colors"
+                    >
+                      {entry.sourceRepoLabel ?? 'Inspect source repository'}
+                      <ExternalLink className="size-3.5" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <Link
+                      to={entry.sourceRepo}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-white/15 bg-navy-midnight/85 px-4 py-2 text-sm font-medium text-slate-100 hover:border-copper-300/60 hover:text-copper-300 transition-colors"
+                    >
+                      {entry.sourceRepoLabel ?? 'Inspect companion guide'}
+                      <ArrowRight className="size-4" aria-hidden="true" />
+                    </Link>
+                  )
+                )}
+                <Link
+                  to="/connect"
+                  data-cta-location="proof_case_cta"
+                  data-cta-label={`Discuss a similar system (${entry.slug})`}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-sm bg-copper-300 px-5 py-2 text-sm font-semibold text-slate-950 hover:bg-copper-400 transition-colors"
+                >
+                  Discuss a similar workflow
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </aside>
           </article>
         </ArticleLayout>
       </Section>

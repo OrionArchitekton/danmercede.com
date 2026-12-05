@@ -41,7 +41,10 @@ export const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 // quotes are stripped); the title legitimately contains a colon, so we split on
 // the FIRST colon only. Exported so scripts/compileCases.mjs (the /proof/cases
 // surface) applies the same strict frontmatter contract instead of a copy.
-export function parse(raw, file) {
+export function parse(raw, file, options = {}) {
+  const extraOptionalKeys = options.extraOptionalKeys ?? [];
+  const rejectEmptyOptionalKeys = new Set(options.rejectEmptyOptionalKeys ?? []);
+  const strictOptionalKeys = [...STRICT_OPTIONAL_KEYS, ...extraOptionalKeys];
   const clean = raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw; // strip a UTF-8 BOM (some Windows editors add one)
   const m = clean.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
   if (!m) throw new Error(`${file}: missing or malformed frontmatter`);
@@ -52,12 +55,12 @@ export function parse(raw, file) {
   for (const line of fm.split(/\r?\n/)) {
     // `youtube :`, an indented `youtube:` or `YouTube:` would otherwise be skipped
     // or stored under another key, shipping the guide with no player. Fail loud.
-    for (const key of STRICT_OPTIONAL_KEYS) {
+    for (const key of strictOptionalKeys) {
       if (new RegExp(`^\\s*${key}\\s*:`, 'i').test(line) && !line.startsWith(`${key}:`)) {
         throw new Error(`${file}: frontmatter line ${JSON.stringify(line)} must be written exactly as "${key}: <value>"`);
       }
     }
-    const mm = line.match(/^([A-Za-z_]+):\s*(.*)$/);
+    const mm = line.match(/^([A-Za-z0-9_]+):\s*(.*)$/);
     if (!mm) continue;
     let [, key, value] = mm;
     // The automated marker is validated as written, before quote stripping, so a
@@ -71,7 +74,12 @@ export function parse(raw, file) {
     ) {
       value = value.slice(1, -1);
     }
-    if (STRICT_OPTIONAL_KEYS.includes(key)) optionalCounts.set(key, (optionalCounts.get(key) ?? 0) + 1);
+    if (strictOptionalKeys.includes(key)) {
+      optionalCounts.set(key, (optionalCounts.get(key) ?? 0) + 1);
+      if (rejectEmptyOptionalKeys.has(key) && !value) {
+        throw new Error(`${file}: frontmatter "${key}" cannot be empty`);
+      }
+    }
     meta[key] = value;
   }
   // A later line overwrites an earlier one, so a repeated `youtube:` would hide a
@@ -111,6 +119,10 @@ export function parse(raw, file) {
       throw new Error(`${file}: frontmatter "image" must be a local raster path under /assets/guides/ with a non-empty "image_alt"; both fields are required together`);
     }
   }
+  const extras = {};
+  for (const key of extraOptionalKeys) {
+    if (key in meta) extras[key] = meta[key];
+  }
   return {
     title: meta.title,
     slug: meta.slug,
@@ -132,6 +144,7 @@ export function parse(raw, file) {
     description: meta.description,
     lead: meta.lead,
     body: body.trim(),
+    ...extras,
   };
 }
 
