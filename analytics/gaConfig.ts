@@ -177,22 +177,39 @@ function strictQueryPairs(search: string): Array<[string, string | null]> {
   });
 }
 
-// A segment made only of digits and phone separators, once decoded: a run of these
-// is also checked joined, so a number split across segments (/415/555/0132) is caught.
-function isNumericSegment(seg: string): boolean {
-  let decoded: string;
-  try { decoded = normalizeForDetection(decodeURIComponent(seg)); } catch { return false; }
-  return /\d/.test(decoded) && /^[\d\s.\-()+]+$/.test(decoded);
+// A path segment decoded until it stops changing, within a bound. Null when it does
+// not decode or is still escaped at the bound: that segment is redacted (refused).
+const SEGMENT_DECODE_LIMIT = 6;
+function decodeSegmentFully(seg: string): string | null {
+  let v = seg;
+  for (let step = 0; ; step += 1) {
+    if (!/%[0-9a-f]{2}/i.test(v)) return v;
+    if (step === SEGMENT_DECODE_LIMIT) return null;
+    let next: string;
+    try { next = decodeURIComponent(v); } catch { return null; }
+    if (next === v) return null;
+    v = next;
+  }
 }
+
+// A segment made only of digits and phone separators once fully decoded (an encoded
+// slash or a double-encoded space included): a run of these is also checked joined,
+// so a number split across segments (/415/555/0132, /415%2F555/0132) is caught.
+const isNumericText = (decoded: string) => {
+  const v = normalizeForDetection(decoded);
+  return /\d/.test(v) && /^[\d\s.\-()+/]+$/.test(v);
+};
 
 function redactPath(pathname: string): string {
   const segs = pathname.split('/');
-  const out = segs.map((seg) => (seg && carriesPersonalData(seg) ? REDACTED_SEGMENT : seg));
+  const decoded = segs.map(decodeSegmentFully);
+  const out = segs.map((seg, i) => (seg && (decoded[i] === null || carriesPersonalData(seg)) ? REDACTED_SEGMENT : seg));
+  const numeric = decoded.map((d) => d !== null && isNumericText(d));
   for (let i = 0; i < segs.length;) {
-    if (!isNumericSegment(segs[i])) { i += 1; continue; }
+    if (!numeric[i]) { i += 1; continue; }
     let j = i;
-    while (j < segs.length && isNumericSegment(segs[j])) j += 1;
-    if (j - i > 1 && carriesPersonalData(segs.slice(i, j).join('/'))) {
+    while (j < segs.length && numeric[j]) j += 1;
+    if (j - i > 1 && carriesPersonalData(decoded.slice(i, j).join('/'))) {
       for (let k = i; k < j; k += 1) out[k] = REDACTED_SEGMENT;
     }
     i = j;

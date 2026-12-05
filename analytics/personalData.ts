@@ -23,9 +23,10 @@ const PHONE_DIGITS = /\d{7,}/;
 // lookbehind (Safari before 16.4 cannot parse it): the character before the date
 // is matched and put back.
 const ISO_DATE = /(^|\D)(?:19|20)\d{2}(-?)(?:0[1-9]|1[0-2])\2(?:0[1-9]|[12]\d|3[01])(?!\d)/g;
-// A plus and a country code mark a phone number, so no date exemption applies
-// (+45 20261205 is a Danish number, not a date).
-const DIALING_PREFIX = /\+[\s.\-()]*\d/;
+// A plus, or a leading 00 or 011 international prefix, and a country code mark a
+// phone number, so no date exemption applies (+45 20261205, 0045 20261205 and
+// 011 45 20261205 are a Danish number, not a date). Country codes never start with 0.
+const DIALING_PREFIX = /\+[\s.\-()]*\d|(?:^|[\s(])(?:00|011)[\s.\-()]*[1-9]/;
 
 function asciiDigit(ch: string): string {
   // Decimal digits sit in runs of ten in Unicode, zero first: step back to the zero.

@@ -343,6 +343,41 @@ test('Analytics.tsx refreshes the page context on the raw path', () => {
   assert.match(effect.slice(0, effect.indexOf("useEffect(")), /\}, \[pathname, search\]\);/);
 });
 
+// PR 286 independent review (HIGH 1): each path segment is decoded fully, with a
+// bound, before the all-digit test, so an encoded slash or a double-encoded space
+// cannot hide a number split across segments. A segment still escaped at the bound
+// is redacted.
+test('redactUrlForAnalytics decodes each path segment fully before the all-digit test', async () => {
+  const { redactUrlForAnalytics } = await import('../analytics/gaConfig');
+  assert.equal(redactUrlForAnalytics('/works/proctor/415%2F555/0132'), '/works/proctor/_redacted/_redacted');
+  assert.equal(redactUrlForAnalytics('/works/proctor/415%2520555/0132'), '/works/proctor/_redacted/_redacted');
+  assert.equal(redactUrlForAnalytics('/works/proctor/415%252F555/0132/'), '/works/proctor/_redacted/_redacted/');
+  let deep = 'demo';
+  for (let i = 0; i < 9; i += 1) deep = encodeURIComponent(`%${deep}`.replace('%', '%25'));
+  assert.equal(redactUrlForAnalytics(`/works/proctor/${deep}`), '/works/proctor/_redacted');
+  assert.equal(redactUrlForAnalytics('/works/proctor/demo/12'), '/works/proctor/demo/12');
+});
+
+// PR 286 independent review (HIGH 2): a leading 00 or 011 international prefix marks
+// a phone number the same as +, so the date exemption does not apply after it. A real
+// date with no prefix keeps the exemption.
+test('carriesPersonalData applies no date exemption after a 00 or 011 international prefix', async () => {
+  const { carriesPersonalData } = await import('../analytics/personalData');
+  const { redactUrlForAnalytics } = await import('../analytics/gaConfig');
+  const { ctaClickParams } = await import('../analytics/ctaClick');
+  const label = (l: string) => ctaClickParams({ href: '/connect', label: l, location: 'nav', pageHref: 'https://www.danmercede.com/' })!.cta_label;
+  for (const v of ['0045 20261205', '011 45 20261205', '00452026-12-05', 'call 0045 20261205']) {
+    assert.equal(carriesPersonalData(v), true, v);
+    assert.equal(redactUrlForAnalytics(`/?utm_source=li&utm_content=${encodeURIComponent(v)}`), '/?utm_source=li', v);
+    assert.equal(label(v), 'connect', v);
+  }
+  for (const v of ['weekly-2026-12-05', '2026-12-05', 'launch_20261205', 'Launch 2026-12-05']) {
+    assert.equal(carriesPersonalData(v), false, v);
+    assert.equal(redactUrlForAnalytics(`/?utm_campaign=${encodeURIComponent(v)}`), `/?utm_campaign=${new URLSearchParams({ x: v }).toString().slice(2)}`, v);
+    assert.equal(label(v), v, v);
+  }
+});
+
 // Issue 283: GA fills dl and dr on page_view and on its automatic click and scroll
 // events from the page context, so the cleaned location and referrer are set
 // globally (gtag set) before config and again on every in-app navigation.
