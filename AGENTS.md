@@ -83,6 +83,42 @@ tutorials), dev-lane — distinct from `/thoughts` (terse substrate doctrine) an
 - Guides are PUBLIC: teach generalized patterns only, never estate-specific
   hostnames, IPs, tunnel/account IDs, secret names, or node names.
 
+## Proof cases surface (`/proof/cases`)
+
+Real, sourced case narratives (a talk, a hackathon finalist, a hackathon build).
+STATIC + in-repo, NOT substrate-sourced. Not `/case-studies`, which holds
+illustrative reference architectures that must say they are not client work.
+
+- **Source of truth:** `content/cases/<slug>.md`, the guides frontmatter contract
+  (`scripts/compileGuides.mjs` `parse`) plus required `evidence_class` (strict allowlist
+  in `data/proofCases.ts`, e.g. `Internal AI operational outcome` or
+  `Demonstration / benchmark`), optional `source_repo`/`source_repo_label`, and
+  hash-bound review integrity (`reviewed: YYYY-MM-DD` paired with
+  `reviewed_sha256: <64-hex>` matching the canonical LF-normalized JSON SHA-256 of
+  every visible and metadata field). File name equals slug. `automated: true`,
+  half-stamps, and malformed hashes are refused at compile time. The build step
+  (prebuild) compiles unreviewed or hash-drifted cases only on an explicit
+  non-production signal (Vercel preview, GitHub Actions, or
+  `PROOF_CASES_INCLUDE_DRAFTS=1` locally); production and any unknown environment
+  publish hash-verified reviewed cases only (`publishableCases`). Run
+  `npm run compile:cases -- --print-hashes` to read exact digests for stamping. A
+  local `npm run build` without that variable rewrites the bundle without drafts:
+  rerun `npm run compile:cases` before committing. `date` is the event date, never
+  emitted as `datePublished` or sitemap `lastmod`.
+- **Compile:** `npm run compile:cases` (`scripts/compileCases.mjs --all`, `--check`
+  to verify, `--print-hashes` for stamping) regenerates the COMMITTED
+  `constants.cases.generated.ts` (`PROOF_CASES`). Both CI (`compile:cases -- --check`)
+  and `tests/proofCases.test.ts` fail when the bundle is stale; `tests/proofCaseHashGate.test.ts`
+  pins tamper detection.
+- **Routes:** `/proof` lists every case in `#cases` right after the evidence;
+  `/proof/cases/:slug` renders the body (`ProofCasePage`), baked by
+  `injectRouteMeta.ts` via `proofCasePaths()`/`proofCaseMeta()` with Article JSON-LD
+  and generated sitemap entries. `vercel.json` carries the detail-route security
+  headers for `/proof/cases/([^/]+)`.
+- **Guards:** no long dashes, no unqualified "exactly once", no outcome-shaped
+  figures (`tests/caseStudyHonesty.test.ts`), GitHub links only to repositories in
+  the public `WORKS` catalog, and every internal link resolves to a published page.
+
 ## Substrate-Consumer Contract
 
 This repo consumes substrate canonicals via `scripts/compileContent.ts`. The

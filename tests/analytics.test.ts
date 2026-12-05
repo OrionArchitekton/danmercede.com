@@ -292,7 +292,7 @@ test('Analytics.tsx gates the beacon on VITE_CF_BEACON_TOKEN and loads it from a
 // beacons to cloudflareinsights.com (the /cdn-cgi/rum endpoint).
 test('page CSPs allow exactly the Cloudflare beacon script host and report host', () => {
   const cfg = JSON.parse(read('vercel.json')) as { headers?: { source: string; headers: { key: string; value: string }[] }[] };
-  let pageCsps = 0;
+  const pageCspSources: string[] = [];
   for (const rule of cfg.headers ?? []) {
     for (const h of rule.headers) {
       if (h.key.toLowerCase() !== 'content-security-policy') continue;
@@ -301,7 +301,7 @@ test('page CSPs allow exactly the Cloudflare beacon script host and report host'
         assert.doesNotMatch(h.value, /cloudflareinsights/, `${rule.source}: sandboxed asset CSP must not change`);
         continue;
       }
-      pageCsps += 1;
+      pageCspSources.push(rule.source);
       const parsed = h.value.split(';').map((d) => d.trim()).filter(Boolean).map((d) => {
         const [name, ...sources] = d.split(/\s+/);
         return [name.toLowerCase(), sources] as const;
@@ -325,7 +325,23 @@ test('page CSPs allow exactly the Cloudflare beacon script host and report host'
       }
     }
   }
-  assert.equal(pageCsps, 7, 'expected the seven page CSP rules (positive control)');
+  // Positive control: every page CSP rule was checked, by name, so a new page
+  // rule (for example the /proof/cases pages) cannot ship without the beacon hosts.
+  assert.deepEqual(
+    [...pageCspSources].sort(),
+    [
+      '/',
+      '/(about|ecosystem|proof|works|thoughts|guides|diagrams|notes|speaking|connect|legal|privacy|imprint)',
+      '/(about|ecosystem|proof|works|thoughts|guides|diagrams|notes|speaking|connect|legal|privacy|imprint)/',
+      '/(case-studies|thoughts|guides|diagrams|notes)/([^/]+)',
+      '/(case-studies|thoughts|guides|diagrams|notes)/([^/]+)/',
+      '/proof/cases/([^/]+)',
+      '/proof/cases/([^/]+)/',
+      '/works/([^/]+)',
+      '/works/([^/]+)/',
+    ].sort(),
+    'expected the nine page CSP rules (positive control)',
+  );
 });
 
 test('ensureCfBeacon: a malformed token passed directly never loads the beacon', async () => {

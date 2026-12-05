@@ -6,6 +6,20 @@ import type { NoteMeta } from './types';
 
 export const NOTES_META: NoteMeta[] = [
   {
+    "title": "Write Down the No",
+    "slug": "2026-12-04-write-down-the-no",
+    "date": "2026-12-04T19:30:00-08:00",
+    "type": "short-essay",
+    "context": "failure-modes",
+    "tags": [
+      "failure-modes",
+      "workflow-ownership",
+      "execution"
+    ],
+    "claim": "When an agent keeps asking for something you already said you don't have, the fix is not a better answer. It is a written rule in agent memory that the thing does not exist, plus striking it from the plans that keep producing the question.",
+    "implication": "Treat a repeated ask as a cost, not diligence. Any default an agent inherits from a playbook or template needs a durable negative rule when it doesn't apply, or every new session will rediscover it and ask you again."
+  },
+  {
     "title": "The Default Picked the GPU",
     "slug": "2026-11-21-the-default-picked-the-gpu",
     "date": "2026-11-21T19:25:00-08:00",

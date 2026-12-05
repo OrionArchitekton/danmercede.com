@@ -32,7 +32,9 @@ test('every public page stays reachable from the nav or the footer', () => {
   const legalFooter = new Set(['/', '/legal', '/privacy', '/imprint']);
   const orphaned = Object.keys(ROUTE_META).filter((p) => !legalFooter.has(p) && !reachable.has(p));
   assert.deepEqual(orphaned, [], 'these routes left the nav without a footer link');
-  assert.match(appSrc, /FOOTER_LINKS\.map\(/, 'the footer must render FOOTER_LINKS');
+  assert.match(appSrc, /FOOTER_LINKS\.(?:filter\([\s\S]*?\)\.)?map\(/, 'the footer must render FOOTER_LINKS');
+  assert.ok(FOOTER_LINKS.some((l) => l.href === 'https://dev.to/danmercede'), 'the footer profiles column must include active Dev.to');
+  assert.ok(!FOOTER_LINKS.some((l) => /hashnode/i.test(l.href) || /hashnode/i.test(l.label)), 'the footer must never link retired Hashnode');
 });
 
 test('same-site project links open in place; off-site links open a new tab', () => {

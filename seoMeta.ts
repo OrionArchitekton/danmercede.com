@@ -3,6 +3,7 @@ import type {
   BlogPosting,
   BreadcrumbList,
   CollectionPage,
+  ContactPage,
   Event,
   Graph,
   ImageObject,
@@ -15,7 +16,8 @@ import { CASE_STUDIES, WORKS, REFERENCE_ARCHITECTURE_NOTICE } from './constants'
 import { SPEAKING_JSONLD } from './speakingData';
 import { workShowcaseMeta, workShowcasePaths } from './worksShowcaseIndex';
 import { THOUGHTS_META, GUIDES_META, DIAGRAMS_META, NOTES_SEO } from './constants.meta.generated';
-import type { Diagram, Guide, NoteSeo } from './types';
+import { PROOF_CASES } from './constants.cases.generated';
+import type { Diagram, Guide, NoteSeo, ProofCase } from './types';
 import { KNOWLEDGE_GRAPH_CONTEXT } from './contentDiscovery';
 
 // Single source of truth for per-route <head> SEO meta. Consumed by BOTH the
@@ -65,7 +67,7 @@ export interface RouteMeta {
   // are SoftwareSourceCode nodes, all backref-ing the canonical #person.
   // ImageObject drives the /diagrams/<slug> surface: a figure whose author/
   // publisher backref the canonical #person. BlogPosting drives /notes/<slug>.
-  schemaType?: 'Article' | 'BlogPosting' | 'ProfilePage' | 'CollectionPage' | 'ImageObject';
+  schemaType?: 'Article' | 'BlogPosting' | 'ProfilePage' | 'CollectionPage' | 'ContactPage' | 'ImageObject';
   // Diagram-route fields consumed by the ImageObject JSON-LD branch: the absolute
   // image contentUrl and the alt text (rendered as the ImageObject.description).
   diagramSrc?: string;
@@ -163,6 +165,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     title: 'Contact: Roles, Speaking, and Collaboration | Dan Mercede',
     description:
       'Contact Dan Mercede about hiring or team roles, speaking, open-source collaboration, or AI implementation work through Orion Intelligence Agency.',
+    schemaType: 'ContactPage',
   },
   '/legal': {
     title: 'Legal Notice | Dan Mercede',
@@ -322,6 +325,60 @@ export function renderGuideSitemapEntries(
   if (blocks.length === 0) return '';
   return (
     '  <!-- Guides corpus (per-guide routes; generated at build from GUIDES) -->\n' +
+    blocks.join('\n')
+  );
+}
+
+// Dynamic per-case meta for /proof/cases/<slug> (mirrors guideMeta). A proof case is
+// a real, sourced narrative, so it is an Article authored by the canonical #person;
+// it never borrows the illustrative reference-architecture framing of caseStudyMeta.
+// A case's `date` is when the event happened (a talk, a submission), not when the
+// page was published, so it is never emitted as datePublished: the dateless article
+// branch applies unless an explicit `modified` content date exists.
+export function proofCaseMeta(
+  slug: string | undefined,
+  corpus: Pick<ProofCase, 'slug' | 'title' | 'date' | 'modified' | 'description' | 'image' | 'imageAlt'>[] = PROOF_CASES,
+): RouteMeta {
+  const entry = corpus.find((c) => c.slug === slug);
+  if (!entry) {
+    return { title: 'Case Not Found | Dan Mercede' };
+  }
+  return {
+    title: `${entry.title} | Dan Mercede`,
+    description: truncateForMeta(entry.description),
+    articleDescription: entry.description,
+    headline: entry.title,
+    ogType: 'article',
+    ...(entry.modified ? { dateModified: entry.modified } : {}),
+    ...(entry.image ? { ogImage: entry.image, ogImageAlt: entry.imageAlt } : {}),
+    schemaType: 'Article',
+  };
+}
+
+// All per-case route paths, derived from the committed PROOF_CASES corpus.
+export function proofCasePaths(corpus: Pick<ProofCase, 'slug'>[] = PROOF_CASES): string[] {
+  return corpus.filter((c) => c.slug).map((c) => `/proof/cases/${c.slug}`);
+}
+
+// Per-case <url> sitemap blocks, generated at build time (mirrors
+// renderGuideSitemapEntries). lastmod appears only for an explicit `modified` content
+// date: the event date is not a page change, and the reread stamp never is.
+export function renderProofCaseSitemapEntries(
+  corpus: Pick<ProofCase, 'slug' | 'date' | 'modified'>[] = PROOF_CASES,
+): string {
+  const blocks = corpus.filter((c) => c.slug).map((c) =>
+    [
+      '  <url>',
+      `    <loc>${SITE_ORIGIN}/proof/cases/${c.slug}</loc>`,
+      ...(c.modified ? [`    <lastmod>${c.modified}</lastmod>`] : []),
+      '    <changefreq>monthly</changefreq>',
+      '    <priority>0.7</priority>',
+      '  </url>',
+    ].join('\n'),
+  );
+  if (blocks.length === 0) return '';
+  return (
+    '  <!-- Proof cases (per-case routes; generated at build from PROOF_CASES) -->\n' +
     blocks.join('\n')
   );
 }
@@ -622,6 +679,7 @@ export function routeMetaFor(pathname: string, diagrams: Diagram[] = DIAGRAMS_ME
   if (caseStudyPaths().includes(route)) return caseStudyMeta(slug);
   if (thoughtPaths().includes(route)) return thoughtMeta(slug);
   if (guidePaths().includes(route)) return guideMeta(slug);
+  if (proofCasePaths().includes(route)) return proofCaseMeta(slug);
   if (diagramPaths(diagrams).includes(route)) return diagramMeta(slug, diagrams);
   if (notePaths().includes(route)) return noteMeta(slug);
   if (route.startsWith('/works/') && worksMicrositePaths().includes(`${route}/`)) {
@@ -645,6 +703,7 @@ type RouteGraphNode =
   | BlogPosting
   | ProfilePage
   | CollectionPage
+  | ContactPage
   | ImageObject
   | Event
   | VideoObject
@@ -719,6 +778,17 @@ function routeJsonLdDoc(path: string, m: RouteMeta): Graph {
       ...(parts.length > 0 ? { hasPart: parts } : {}),
     };
     graph.push(node);
+  } else if (m.schemaType === 'ContactPage') {
+    const node: ContactPage = {
+      '@type': 'ContactPage',
+      '@id': `${canonical}#contactpage`,
+      name: r.title,
+      description: r.description,
+      url: canonical,
+      mainEntity: { '@id': PERSON_ID },
+      isPartOf: { '@id': WEBSITE_ID },
+    };
+    graph.push(node);
   } else if (m.schemaType === 'ImageObject') {
     // /diagrams/<slug>: the figure as an ImageObject; author/publisher backref the
     // canonical #person (NO second Person node, identityCanonical.test.ts). NB:
@@ -756,7 +826,7 @@ function renderBreadcrumb(path: string, leafName: string): BreadcrumbList {
   const items: Array<{ name: string; url: string }> = [
     { name: 'Home', url: `${SITE_ORIGIN}/` },
   ];
-  if (path.startsWith('/case-studies/')) {
+  if (path.startsWith('/case-studies/') || path.startsWith('/proof/cases/')) {
     items.push({ name: 'Proof', url: new URL('/proof', SITE_ORIGIN).toString() });
   }
   // Per-thought detail pages sit under the /thoughts index: Home > Thoughts > Title.
