@@ -56,8 +56,9 @@ jobs:
       # be exactly what content/notes compiles to. Runs BEFORE Build because
       # prebuild rewrites the bundles and would hide drift. Notes first: the
       # meta compile reads the committed constants.notes.generated.ts.
-      - name: Notes bundles match sources (fail-closed)
+      - name: Notes and proof case bundles match sources (fail-closed)
         run: |
+          npm run compile:cases -- --check
           npm run compile:notes -- --check
           npm run compile:meta -- --check
 

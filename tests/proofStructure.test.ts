@@ -19,8 +19,8 @@ const proofPage = appSrc.slice(appSrc.indexOf('const ResourcesPage = '), appSrc.
  * commercial/speaking material, and downloads carry no enforcement-layer labels.
  */
 
-test('the Proof page leads with evidence, then approach, then reference, then commercial', () => {
-  const order = ['id="evidence-first"', 'id="approach"', 'id="production"', 'id="commercial"'].map((needle) => {
+test('the Proof page leads with evidence, then cases, then approach, then reference, then commercial', () => {
+  const order = ['id="evidence-first"', 'id="cases"', 'id="approach"', 'id="production"', 'id="commercial"'].map((needle) => {
     const at = proofPage.indexOf(needle);
     assert.ok(at >= 0, `expected ${needle} on the Proof page`);
     return at;
@@ -30,6 +30,16 @@ test('the Proof page leads with evidence, then approach, then reference, then co
     proofPage.indexOf('<EvidenceSection />') < proofPage.indexOf('id="approach"'),
     'checkable claims must come before the architecture explanations',
   );
+});
+
+// Real, sourced case narratives sit directly after the checkable claims, and link to
+// /proof/cases/<slug>, never to /case-studies (illustrative reference architectures).
+test('the Proof page lists every proof case right after the evidence, linked under /proof/cases', () => {
+  const cases = proofPage.slice(proofPage.indexOf('id="cases"'), proofPage.indexOf('id="approach"'));
+  assert.ok(cases.length > 0 && proofPage.indexOf('id="cases"') > proofPage.indexOf('<EvidenceSection />'));
+  assert.match(cases, /PROOF_CASES\.map\(/);
+  assert.match(cases, /to=\{`\/proof\/cases\/\$\{c\.slug\}`\}/);
+  assert.doesNotMatch(cases, /case-studies/);
 });
 
 test('every download lands in exactly one plainly labeled group', () => {

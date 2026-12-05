@@ -90,6 +90,9 @@ export const MeridianArtifactStage: React.FC<{ sectionId?: string }> = ({ sectio
               How execution stays governed under failure
             </h2>
             <p className="folio-index text-copper-400 mt-1">TEST BENCH // FOUR-LAYER CONTROL PLANE</p>
+            <p className="mt-2 max-w-[60ch] text-sm leading-relaxed text-slate-300">
+              In plain terms: stop silent model errors, keep an auditable trail of every AI action, and catch regressions before customers or ops teams feel them.
+            </p>
           </div>
         </div>
         <span className="font-mono text-xs text-slate-300 tabular-nums">
@@ -111,9 +114,9 @@ export const MeridianArtifactStage: React.FC<{ sectionId?: string }> = ({ sectio
             <div className="mt-1 flex justify-center">
               <a
                 href="/media/blender/meridian-monolith.glb"
-                className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs text-copper-300 hover:text-copper-400 underline underline-offset-4"
+                className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-[11px] text-slate-300/80 hover:text-slate-100 underline decoration-white/20 underline-offset-4 transition-colors"
               >
-                Inspect Blender asset (.glb · 26 KB)
+                Inspect 3D source asset (.glb · 26 KB)
               </a>
             </div>
         </div>
