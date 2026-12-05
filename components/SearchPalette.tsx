@@ -91,11 +91,11 @@ const PaletteShell: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   );
 };
 
-type BoundaryProps = { onDismiss: () => void; children: React.ReactNode };
+type BoundaryProps = { onDismiss: () => void; onError: () => void; onReload: () => void; children: React.ReactNode };
 
 // Contains a failed palette load (for example a chunk that is gone after a
-// deploy) so it cannot unmount the page. The notice is dismissible; closing it
-// closes search, and the next open retries the import.
+// deploy) so it cannot unmount the page. The notice is dismissible; however
+// search is closed, the next open retries the import.
 class PaletteBoundary extends React.Component<BoundaryProps, { failed: boolean }> {
   state = { failed: false };
 
@@ -104,46 +104,84 @@ class PaletteBoundary extends React.Component<BoundaryProps, { failed: boolean }
   }
 
   componentDidCatch() {
-    // Contained on purpose: the page and navigation stay usable.
+    // Contained on purpose: the page and navigation stay usable. Renew the
+    // import now, so a retry never depends on how search gets closed.
+    this.props.onError();
   }
 
   render() {
     if (!this.state.failed) return this.props.children;
-    return (
-      <div
-        role="alertdialog"
-        aria-labelledby="search-unavailable"
-        className="fixed inset-x-4 top-24 z-[70] mx-auto flex max-w-md items-center justify-between gap-4 rounded-sm border border-white/15 bg-slate-950 px-4 py-3 text-sm text-slate-200 shadow-lg"
-      >
-        <p id="search-unavailable">Search is unavailable, try again.</p>
+    return <PaletteUnavailable onDismiss={this.props.onDismiss} onReload={this.props.onReload} />;
+  }
+}
+
+// The failed-load notice: it takes focus on its Close button, Escape or Close
+// dismisses it, and focus returns to the Search button. Chromium does not
+// fetch a failed import again, so reopening search may not recover; Reload
+// page loads the current chunks.
+const PaletteUnavailable: React.FC<{ onDismiss: () => void; onReload: () => void }> = ({ onDismiss, onReload }) => {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const dismiss = () => {
+    focusSearchTrigger(null);
+    onDismiss();
+  };
+  const dismissRef = useRef(dismiss);
+  dismissRef.current = dismiss;
+  useEffect(() => {
+    closeRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        dismissRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+  return (
+    <div
+      role="alertdialog"
+      aria-labelledby="search-unavailable"
+      className="fixed inset-x-4 top-24 z-[70] mx-auto flex max-w-md items-center justify-between gap-4 rounded-sm border border-white/15 bg-slate-950 px-4 py-3 text-sm text-slate-200 shadow-lg"
+    >
+      <p id="search-unavailable">Search did not load. Reload the page to try again.</p>
+      <div className="flex shrink-0 gap-2">
         <button
           type="button"
-          onClick={this.props.onDismiss}
+          onClick={onReload}
+          className="inline-flex min-h-[44px] items-center rounded-sm border border-white/15 px-3 text-slate-200 hover:border-copper-500/55 hover:text-white"
+        >
+          Reload page
+        </button>
+        <button
+          ref={closeRef}
+          type="button"
+          onClick={dismiss}
           className="inline-flex min-h-[44px] items-center rounded-sm border border-white/15 px-3 text-slate-200 hover:border-copper-500/55 hover:text-white"
         >
           Close
         </button>
       </div>
-    );
-  }
-}
+    </div>
+  );
+};
 
 export interface SearchPaletteProps extends PaletteProps {
   /** Test seam: how the palette module is loaded. */
   load?: () => Promise<PaletteModule>;
+  /** Test seam: how the page reloads from the failed-load notice. */
+  reload?: () => void;
 }
 
-export const SearchPalette: React.FC<SearchPaletteProps> = ({ isOpen, onClose, load = paletteLoader.load }) => {
+export const SearchPalette: React.FC<SearchPaletteProps> = ({ isOpen, onClose, load = paletteLoader.load, reload = () => window.location.reload() }) => {
   const [Palette, setPalette] = useState(() => React.lazy(load));
   if (!isOpen) return null;
-  const dismiss = () => {
-    // React.lazy keeps a rejected import for good; a fresh one lets the next
-    // open retry.
-    setPalette(() => React.lazy(load));
-    onClose();
-  };
+  // React.lazy keeps a rejected import for good; a fresh one lets the next open
+  // retry. The boundary unmounts when search closes, so the next open starts
+  // clean whether search was closed by the notice, Escape or Ctrl+K.
+  const renew = () => setPalette(() => React.lazy(load));
   return (
-    <PaletteBoundary onDismiss={dismiss}>
+    <PaletteBoundary onDismiss={onClose} onError={renew} onReload={reload}>
       <React.Suspense fallback={<PaletteShell onClose={onClose} />}>
         <Palette isOpen={isOpen} onClose={onClose} />
       </React.Suspense>

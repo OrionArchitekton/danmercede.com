@@ -7,7 +7,11 @@ import { WorkShowcaseProvider } from './components/WorkShowcaseContext';
 import { claimPreloadReload, planMount } from './clientPreload';
 import { normalizePath } from './hydration';
 import { trackEvent } from './analytics/gaConfig';
+import { captureEarlySearchClicks } from './earlySearch';
 import './index.css';
+
+// Remember a Search click made before the page hydrates (see earlySearch.ts).
+captureEarlySearchClicks(document);
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

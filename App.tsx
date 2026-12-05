@@ -56,6 +56,8 @@ import {
 } from './seoMeta';
 
 import { SearchPalette, preloadSearchPalette } from './components/SearchPalette';
+import { takeEarlySearchClick } from './earlySearch';
+import { useCorpusBody, BodyLoadNotice } from './components/CorpusBodyStatus';
 import { ScrollToTop } from './scrollOnNavigate';
 
 // --- Shared Components ---
@@ -2410,11 +2412,7 @@ const ThoughtDetailPage = () => {
   const thought = thoughts?.find((t) => t.slug === slug);
   usePageMeta(thoughtMeta(slug), { noindex: !thoughtMetaEntry });
 
-  useEffect(() => {
-    if (!thought && thoughtMetaEntry) {
-      void ensureThoughts();
-    }
-  }, [thought, thoughtMetaEntry, ensureThoughts]);
+  const bodyFailed = useCorpusBody(!thought && !!thoughtMetaEntry, ensureThoughts);
 
   if (!thoughtMetaEntry) {
     return (
@@ -2457,6 +2455,7 @@ const ThoughtDetailPage = () => {
             </div>
             <p className="text-slate-200 text-lg leading-relaxed mb-8 italic">{thoughtMetaEntry.preview}</p>
             {thoughtMetaEntry.slug === KNOWLEDGE_GRAPH_SLUG && <KnowledgeGraphContext />}
+            {bodyFailed && <BodyLoadNotice kind="essay" />}
             {blocks}
             <ShareStrip title={thoughtMetaEntry.title} path={`/thoughts/${thoughtMetaEntry.slug}`} />
             <RelatedContentShelf kind="essay" currentSlug={thoughtMetaEntry.slug} />
@@ -2692,11 +2691,7 @@ const GuideDetailPage = () => {
   const guide = guides?.find((g) => g.slug === slug);
   usePageMeta(guideMeta(slug), { noindex: !guideMetaEntry });
 
-  useEffect(() => {
-    if (!guide && guideMetaEntry) {
-      void ensureGuides();
-    }
-  }, [guide, guideMetaEntry, ensureGuides]);
+  const bodyFailed = useCorpusBody(!guide && !!guideMetaEntry, ensureGuides);
 
   if (!guideMetaEntry) {
     return (
@@ -2742,6 +2737,7 @@ const GuideDetailPage = () => {
             </div>
             <p className="text-slate-200 text-lg md:text-xl/7 leading-relaxed mb-10 border-l-2 border-copper-500 pl-5">{guideMetaEntry.lead}</p>
             {(() => { const guide = guideMetaEntry; return guide.youtube ? <GuideVideo key={guide.slug} id={guide.youtube} title={guide.title} /> : null; })()}
+            {bodyFailed && <BodyLoadNotice kind="guide" />}
             {blocks}
             <ShareStrip title={guideMetaEntry.title} path={`/guides/${guideMetaEntry.slug}`} />
             <RelatedContentShelf kind="guide" currentSlug={guideMetaEntry.slug} />
@@ -3269,6 +3265,11 @@ const NotFoundPage = () => {
 // (index.tsx), StaticRouter in the build-time render (entry-server.tsx).
 const App: React.FC = () => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+
+  // A Search click made before hydration had no handler; honour it now.
+  useEffect(() => {
+    if (takeEarlySearchClick(document)) setIsSearchOpen(true);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
