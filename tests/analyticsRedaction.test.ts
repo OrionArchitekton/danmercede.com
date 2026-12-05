@@ -216,3 +216,30 @@ test('an over-long path or value is redacted before normalization, quickly', () 
   assert.equal(carriesPersonalData('a'.repeat(5000)), true);
   assert.equal(carriesPersonalData('ﷺ'.repeat(200_000)), true);
 });
+
+// Master n1498: an explicit telephone context removes the date exemption. A tel:,
+// callto: or sms: scheme, or a label starting with Call, Tel, Phone or Text, checked
+// case-insensitively once the value is decoded. A slug without a scheme keeps it.
+test('a date in an explicit telephone context is a phone number', () => {
+  for (const v of ['tel:20261205', 'TEL:20261205', 'callto:20261205', 'sms:20261205', 'Sms:2026-12-05', 'Call 20261205',
+    'PHONE 2026-12-05', 'text 20261205', 'Telephone: 2026_12_05']) {
+    assert.equal(carriesPersonalData(v), true, v);
+    assert.equal(carriesPersonalData(encodeURIComponent(v)), true, `encoded ${v}`);
+  }
+  for (const raw of ['tel:20261205', 'tel%3A20261205', 'tel%253A20261205', 'TEL%3a20261205', 'callto%3A20261205', 'sms%3A20261205']) {
+    assert.equal(redactUrlForAnalytics(`/?utm_source=li&utm_term=${raw}`), '/?utm_source=li', `utm ${raw}`);
+  }
+  for (const p of ['/tel:20261205', '/tel%3A20261205', '/x/callto:20261205', '/sms:20261205']) {
+    assert.equal(redactUrlForAnalytics(p).replace(/\/x\//, '/'), '/_redacted', `path ${p}`);
+  }
+  for (const l of ['Call 20261205', 'PHONE 2026-12-05', 'Text 20261205', 'Tel: 2026-12-05', 'call tel:20261205']) {
+    assert.equal(label(l), 'connect', `label ${l}`);
+  }
+  // Date controls without a telephone context keep the exemption.
+  for (const v of ['launch-2026-12-05', 'call-20261205', 'call_2026_12_05', 'weekly 20261205', 'hotel:20261205', 'textbook-2026-12-05']) {
+    assert.equal(carriesPersonalData(v), false, v);
+    assert.equal(keptUtm(`/connect?utm_campaign=${encodeURIComponent(v)}`, 'utm_campaign'), v, `utm ${v}`);
+  }
+  assert.equal(redactUrlForAnalytics('/notes/call-20261205'), '/notes/call-20261205');
+  assert.equal(label('Speaking 2026-12-05'), 'Speaking 2026-12-05');
+});

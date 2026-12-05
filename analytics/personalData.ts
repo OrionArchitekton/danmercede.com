@@ -43,6 +43,12 @@ export const MAX_CHECKED_LENGTH = 4096;
 // 011 45 20261205 are a Danish number, not a date). Country codes never start with 0.
 // The gap after the prefix is bounded, so the check stays linear on long input.
 const DIALING_PREFIX = /\+[^\p{L}\p{N}]{0,3}\d|(?:^|[^\p{L}\p{N}])(?:00|011)[^\p{L}\p{N}]{0,3}[1-9]/u;
+// An explicit telephone context removes the date exemption too (master n1498): a
+// tel:, callto: or sms: scheme, or a value that starts with Call, Tel, Phone or Text
+// followed by a space or a colon (Call 20261205, PHONE 2026-12-05, Telephone: ...).
+// Case-insensitive, and read on the decoded value. A slug such as call-20261205 or
+// call_2026_12_05 has no scheme and is not a label, so it keeps the exemption.
+const TELEPHONE_CONTEXT = /(?:^|[^\p{L}\p{N}])(?:tel|callto|sms):|^[^\p{L}\p{N}]*(?:call|tel|phone|text)\p{L}*[\s:]/iu;
 
 // Walk from i in direction step past separators; true when the first letter or digit
 // found is a letter, or none is found. Each separator run is walked at most twice.
@@ -89,7 +95,7 @@ function hasAddress(value: string): boolean {
 export function looksLikePhone(value: string): boolean {
   if (value.length > MAX_CHECKED_LENGTH) return true;
   const v = normalizeForDetection(value).replace(INVISIBLE_IN_NUMBERS, '');
-  const undated = DIALING_PREFIX.test(v) ? v : withoutExemptDates(v);
+  const undated = DIALING_PREFIX.test(v) || TELEPHONE_CONTEXT.test(v) ? v : withoutExemptDates(v);
   return PHONE_DIGITS.test(undated.replace(NOT_LETTER_OR_DIGIT, ''));
 }
 
