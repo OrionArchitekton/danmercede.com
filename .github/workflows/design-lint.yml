@@ -10,10 +10,11 @@ name: design-lint
 # job-level `if:`, so a later promotion cannot inherit a silent skip.
 # tests/requiredChecksWorkflow.test.ts and tests/designLint.test.mjs hold that.
 #
-# Status: RAN (findings or not) concludes success. NOT RUN (the detector could
-# not scan, its output is unusable, a page did not serve 200, or the canary
-# page was not flagged) raises an error and concludes failure, which is loud
-# but cannot block a merge because the check is not required.
+# Status: RAN (findings or not) concludes success. NOT RUN (the build step
+# did not succeed, the detector could not scan, its output is unusable, a
+# page did not serve 200, or the canary page was not flagged) raises an error
+# and concludes failure, which is loud but cannot block a merge because the
+# check is not required.
 #
 # Untrusted lane, like ci.yml: PR-controlled code runs here, so the token is
 # read-only, credentials are not persisted, and no secret is referenced.
@@ -67,6 +68,7 @@ jobs:
         run: npm ci
 
       - name: Build
+        id: build
         timeout-minutes: 6
         run: npm run build
 
@@ -87,7 +89,9 @@ jobs:
 
       - name: Scan served pages (report-only)
         # Runs after an earlier failure too, so a broken install, build or
-        # server still produces a NOT RUN report and an artifact.
+        # server still produces a NOT RUN report and an artifact. The Build
+        # outcome is passed in, so pages a failed build left behind are never
+        # scanned and reported as RAN (NOT RUN: build step failed).
         if: ${{ !cancelled() }}
         env:
           IMPECCABLE_HOME: ${{ runner.temp }}/impeccable-home
@@ -97,7 +101,7 @@ jobs:
             export IMPECCABLE_BROWSER="$browser"
           fi
           echo "browser: ${browser:-none found}"
-          node scripts/designLint.mjs --build-dir build --origin http://127.0.0.1:4173 --out design-lint --deadline "$DESIGN_LINT_DEADLINE"
+          node scripts/designLint.mjs --build-dir build --origin http://127.0.0.1:4173 --out design-lint --deadline "$DESIGN_LINT_DEADLINE" --build-ok "${{ steps.build.outcome == 'success' }}"
 
       - name: Upload design-lint report
         if: always()

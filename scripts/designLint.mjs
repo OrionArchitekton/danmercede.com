@@ -43,7 +43,10 @@ function parseFindings(stdout) {
   }
 }
 
-function notRunReason({ exitCode, signal, timedOut, deadlineReached, findings, pages, canaryUrl }) {
+function notRunReason({ exitCode, signal, timedOut, deadlineReached, buildFailed, findings, pages, canaryUrl }) {
+  // A failed build can leave pages behind; scanning them would report a
+  // partial site as RAN, so this outranks every other reason.
+  if (buildFailed) return 'build step failed';
   if (deadlineReached) return 'scan deadline reached before the detector could start';
   if (pages.length === 0) return 'no pages to scan';
   if (timedOut) return 'detector timed out';
@@ -60,9 +63,9 @@ function notRunReason({ exitCode, signal, timedOut, deadlineReached, findings, p
   return null;
 }
 
-export function buildReport({ exitCode, signal = null, timedOut = false, deadlineReached = false, stdout = '', pages = [], canaryUrl, detectorVersion = null }) {
+export function buildReport({ exitCode, signal = null, timedOut = false, deadlineReached = false, buildFailed = false, stdout = '', pages = [], canaryUrl, detectorVersion = null }) {
   const all = parseFindings(stdout);
-  const reason = notRunReason({ exitCode, signal, timedOut, deadlineReached, findings: all, pages, canaryUrl });
+  const reason = notRunReason({ exitCode, signal, timedOut, deadlineReached, buildFailed, findings: all, pages, canaryUrl });
   const status = reason ? 'NOT_RUN' : 'RAN';
   const findings = all ?? [];
   const canaryFindings = findings.filter((f) => f.file === canaryUrl);
@@ -163,6 +166,15 @@ export function listBuiltPages(buildDir, origin) {
 function argValue(argv, name, fallback) {
   const i = argv.indexOf(name);
   return i >= 0 && argv[i + 1] ? argv[i + 1] : fallback;
+}
+
+// --build-ok carries the Build step outcome from the workflow. Absent (a local
+// run that built by hand) it makes no claim. Present, only the literal "true"
+// counts as a good build: "false", an empty value or anything else fails closed.
+export function buildFailedFrom(argv) {
+  const i = argv.indexOf('--build-ok');
+  if (i < 0) return false;
+  return argv[i + 1] !== 'true';
 }
 
 async function statusOf(url, timeoutMs) {
@@ -270,8 +282,10 @@ export async function main(argv) {
   const deadlineMs = deadlineArg ? Number(deadlineArg) * 1000 : Number.POSITIVE_INFINITY;
   mkdirSync(outDir, { recursive: true });
 
+  const buildFailed = buildFailedFrom(argv);
   const listed = existsSync(buildDir) ? listBuiltPages(buildDir, origin) : [];
-  const pages = await checkPages(listed, deadlineMs);
+  // After a failed build the pages left behind are listed but never checked.
+  const pages = buildFailed ? listed.map((p) => ({ ...p, status: 'not checked: build step failed' })) : await checkPages(listed, deadlineMs);
 
   const canaryServer = await serveCanary(readFileSync(join(repoRoot, 'scripts', 'designLintCanary.html'), 'utf8'));
   const canaryUrl = `http://127.0.0.1:${canaryServer.address().port}${CANARY_PATH}`;
@@ -291,14 +305,15 @@ export async function main(argv) {
   const deadlineReached = pages.length > 0 && left < MIN_SCAN_MS;
   const notStarted = (why) => ({ exitCode: null, signal: null, timedOut: false, stdout: '', stderr: `${why}; detector not started\n` });
   let run;
-  if (pages.length === 0) run = notStarted('no pages listed');
+  if (buildFailed) run = notStarted('build step failed');
+  else if (pages.length === 0) run = notStarted('no pages listed');
   else if (deadlineReached) run = notStarted('scan deadline reached');
   else run = await runDetector(bin, args, env, Math.min(timeoutMs, left));
   canaryServer.close();
 
   writeFileSync(join(outDir, 'findings.json'), run.stdout);
   writeFileSync(join(outDir, 'detector.stderr.txt'), run.stderr);
-  const report = buildReport({ ...run, deadlineReached, pages, canaryUrl, detectorVersion });
+  const report = buildReport({ ...run, deadlineReached, buildFailed, pages, canaryUrl, detectorVersion });
   writeFileSync(join(outDir, 'report.json'), `${JSON.stringify({ ...report, args: args.slice(0, 4), pages }, null, 2)}\n`);
   const summary = renderSummary(report);
   writeFileSync(join(outDir, 'summary.md'), summary);
