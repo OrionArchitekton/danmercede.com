@@ -23,6 +23,7 @@ const FORBIDDEN_PATTERNS: Array<{ label: string; re: RegExp }> = [
   { label: 'unapproved 31 of 203 finalist ratio', re: /\b31\s+of\s+203\b/i },
   { label: 'wrong PyPI failclosed attribution', re: /pypi\.org\/project\/failclosed/i },
   { label: 'direct Apple employment phrasing', re: /\b(?:at|for)\s+Apple\b/i },
+  { label: 'direct Diageo employment phrasing', re: /field\s+sales\s+at\s+Diageo|\bat\s+Diageo\b/i },
   { label: 'wrong club city Carlsbad', re: /\bCarlsbad\b/i },
   { label: 'Unicode long dash (U+2013/2014/2015)', re: /[\u2013\u2014\u2015]/ },
 ];
@@ -35,6 +36,8 @@ const REQUIRED_FACTS = [
   '24 Hour Fitness',
   'Mosaic Sales Solutions',
   'Diageo',
+  '2006-2009',
+  '2011-2014',
   'EleutherAI/lm-evaluation-harness#3916',
   'truera/trulens#2536',
   'punkpeye/fastmcp#275',

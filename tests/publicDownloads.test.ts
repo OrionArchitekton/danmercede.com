@@ -46,14 +46,14 @@ const REVIEWED_UNSCANNED: Record<string, { sha256: string; review: string; rende
     review: '2026-09-29: blank template. Field labels only (e.g. ROI Scorecard, Baseline KPI) with no figures, percentages, or currency. The case-study scanner is not applied because it bans those labels as claim shapes.',
   },
   'Speaking_One_Sheet.pdf': {
-    sha256: '71c1fcca67189cffdabcbb7468f3a1bbfa472441817937d211ab2ddba828330c',
-    review: '2026-12-01: refreshed with canonical V2 typography/tokens, $3M+ P&L parity, Chagrin Falls OH commercial address, delivered Neo4j NODES 2026 video + upcoming OpsWorld 2027 workshop, verified OSS links (failclosed GitHub, schemafit/mcp-context-budget PyPI). Zero outcome figures.',
-    renderedFrom: { path: 'docs/one-sheets/speaking-one-sheet.html', sha256: 'ae7ba39b538a169f211cf480786e8a5ee0f87c97a9680aa23af217bac013ea35' },
+    sha256: 'dc06cf134cd51a5c01eb20432706057d6fee63f78bde919a2aead2e27cfacec7',
+    review: '2026-12-05: refreshed with Dan-confirmed master n1380 chronology (Apple and Diageo via Mosaic Sales Solutions 2006-2009, Nestle USA 2011-2014), $3M+ P&L parity, Chagrin Falls OH commercial address, delivered Neo4j NODES 2026 video + upcoming OpsWorld 2027 workshop, verified OSS links. Zero outcome figures.',
+    renderedFrom: { path: 'docs/one-sheets/speaking-one-sheet.html', sha256: '81e2c4b942daae456e3e9ddc2f28e0ef931ca67110654c1d34192217bbcd285e' },
   },
   'Dan_Mercede_Resume.pdf': {
-    sha256: '8975841ba17d16d92361acff860548a9fe9bddda3e2a6dcaf4490a0e4994f043',
-    review: '2026-12-05: 1-page Letter ATS-safe public candidate resume rendered from docs/one-sheets/dan-mercede-resume.html. Verified $3M+ P&L parity, 5 merged upstream PRs, 5 PyPI + 1 npm packages, NODES 2026 delivered, OpsWorld 2027 accepted, UiPath AgentHack 2026 finalist, Queen\'s University B.A. Economics. Zero phone/Gmail/address PII, zero $6M/50+/Day of Data/31 of 203, zero long dashes (enforced by tests/resumePdf.test.ts).',
-    renderedFrom: { path: 'docs/one-sheets/dan-mercede-resume.html', sha256: 'ef6059038665223779a4b6b4909e77426d77025b8311823595c45a9c045312ed' },
+    sha256: 'b5891ff5d0a49f79cf9b3329d4633198f59b1c54fd12fa6c6a8e3e2ee6bc268e',
+    review: '2026-12-05: 1-page Letter ATS-safe public candidate resume rendered from docs/one-sheets/dan-mercede-resume.html with Dan-confirmed master n1380 chronology (Apple and Diageo via Mosaic Sales Solutions 2006-2009, Nestle USA 2011-2014, B.A. Economics Queen\'s University), $3M+ P&L parity, 5 merged upstream PRs, 5 PyPI + 1 npm packages, NODES 2026 delivered, OpsWorld 2027 accepted, UiPath AgentHack 2026 finalist. Zero phone/Gmail/address PII, zero $6M/50+/Day of Data/31 of 203, zero long dashes (enforced by tests/resumePdf.test.ts).',
+    renderedFrom: { path: 'docs/one-sheets/dan-mercede-resume.html', sha256: 'b912ba435788b4fad745043fe739ce92f070884fd80a55a45db6ba474e418e99' },
   },
 };
 

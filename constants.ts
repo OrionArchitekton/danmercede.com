@@ -345,7 +345,7 @@ export const ABOUT_BIO = {
       heading: "Operating background",
       paragraphs: [
         "From 2021 to 2025 I was General Manager at 24 Hour Fitness in Escondido, California, with full $3M+ annual P&L ownership and a team of about 20. I built the KPI dashboards and CRM automation the club ran on, and it finished above target four years in a row. I received Sales and GM of the Year awards in 2022, 2023, and 2024.",
-        "Before that I spent fifteen years in sales and financial operations: representing Apple as a field sales rep with Mosaic Sales Solutions, quota-carrying field sales at Diageo, and financial reporting and analysis at Nestl\u00e9 USA. I hold a B.A. in Economics from Queen's University.",
+        "Before that I spent fifteen years in sales and financial operations: representing Apple as a field sales rep with Mosaic Sales Solutions and Diageo via Mosaic (2006-2009), and financial reporting and analysis at Nestl\u00e9 USA (2011-2014). I hold a B.A. in Economics from Queen's University.",
       ],
     },
     {
@@ -527,7 +527,7 @@ export const RESOURCES: Resource[] = [
     enforcementPoint: "Direct candidate screening artifact",
     artifactType: "one-sheet",
     fileType: "pdf",
-    fileSize: "94 KB",
+    fileSize: "95 KB",
   },
 ];
 

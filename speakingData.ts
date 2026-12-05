@@ -14,7 +14,7 @@ export const SPEAKING_IDENTITY = {
   microBio50w:
     'Dan Mercede is an operator and systems builder who turns AI experiments into workflows teams can run without losing control. Drawing on 4 years as a $3M+ P&L general manager, he builds fail-closed AI engineering gates and open-source tools (failclosed, schemafit, mcp-context-budget), spoke at Neo4j NODES 2026, and leads an OpsWorld 2027 workshop.',
   standardBio100w:
-    'Dan Mercede is an operator, systems builder, and Founder & Principal of Orion Intelligence Agency focused on making AI workflows safe to own in production. Before building AI infrastructure, he spent four years as a general manager with full $3M+ P&L responsibility and fifteen years across sales and financial operations (representing Apple as a field sales rep with Mosaic Sales Solutions, Diageo, and Nestle USA). Today he builds deterministic guardrails for agentic engineering: failclosed (AI code-review merge gates), schemafit (structured-output CI linting), mcp-context-budget (static MCP token governance), and Proctor (UiPath AgentHack 2026 finalist). He spoke at NODES 2026 by Neo4j and leads a hands-on workshop at OpsWorld 2027.',
+    'Dan Mercede is an operator, systems builder, and Founder & Principal of Orion Intelligence Agency focused on making AI workflows safe to own in production. Before building AI infrastructure, he spent four years as a general manager with full $3M+ P&L responsibility and fifteen years across sales and financial operations (representing Apple as a field sales rep with Mosaic Sales Solutions and Diageo via Mosaic, 2006-2009, and financial reporting and analysis at Nestle USA, 2011-2014). Today he builds deterministic guardrails for agentic engineering: failclosed (AI code-review merge gates), schemafit (structured-output CI linting), mcp-context-budget (static MCP token governance), and Proctor (UiPath AgentHack 2026 finalist). He spoke at NODES 2026 by Neo4j and leads a hands-on workshop at OpsWorld 2027.',
   spokenIntro30s:
     'Our next speaker is Dan Mercede, an operator and systems builder who spent years running a $3M+ P&L before building AI reliability tooling like failclosed, schemafit, and mcp-context-budget. After speaking at Neo4j NODES 2026 and ahead of his OpsWorld 2027 workshop, Dan focuses on turning fragile AI demos into governed workflows teams can actually run. Please welcome Dan Mercede.',
   businessAddress: 'Orion Intelligence Agency, LLC, 46 Shopping Plaza, Chagrin Falls, OH 44022',
@@ -231,7 +231,7 @@ export const CORPORATE_WORKSHOPS: readonly CorporateWorkshop[] = [
 export const ORGANIZER_PRESS_KIT = {
   oneSheetPath: '/assets/Speaking_One_Sheet.pdf',
   oneSheetSizeLabel: '103 KB',
-  oneSheetSha256: '71c1fcca67189cffdabcbb7468f3a1bbfa472441817937d211ab2ddba828330c',
+  oneSheetSha256: 'dc06cf134cd51a5c01eb20432706057d6fee63f78bde919a2aead2e27cfacec7',
   pressKitZipFilename: 'dan-mercede-press-kit.zip',
   cleanPortraits: [
     {

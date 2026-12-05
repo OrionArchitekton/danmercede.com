@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 
 import {
+  ABOUT_BIO,
   FOOTER_LINKS,
   GUIDES,
   IDENTITY_LINE,
@@ -18,6 +19,7 @@ import {
   UPSTREAM_PROOF_PRS,
   VENTURES,
 } from '../constants';
+import { SPEAKING_IDENTITY } from '../speakingData';
 import { GUIDE_JOURNEYS, guideJourney } from '../contentDiscovery';
 import { ROUTE_META, PERSON_ID, WEBSITE_ID, routeJsonLdText } from '../seoMeta';
 import ConnectComposer from '../components/ConnectComposer';
@@ -162,4 +164,20 @@ test('Proof EvidenceSection emits anchor-safe tier ids (including #independent) 
   assert.match(evidenceSrc, /key=\{tier\.id\}\s+id=\{tier\.id\}/, 'EvidenceSection must emit id={tier.id} on each tier container');
   assert.match(evidenceSrc, /\bscroll-mt-40\b/, 'EvidenceSection tier anchors must clear both sticky bars with scroll-mt-40');
   assert.match(RECRUITER_FAST_TRACK.logistics, /runnable at \/proof\./);
+});
+
+test('master n1380 chronology: Apple and Diageo via Mosaic (2006-2009), Nestle USA (2011-2014), zero direct Diageo employment phrasing', () => {
+  const surfaces: Array<[string, string]> = [
+    ['ABOUT_BIO', ABOUT_BIO.sections.flatMap((s) => s.paragraphs).join('\n')],
+    ['SPEAKING_IDENTITY', SPEAKING_IDENTITY.standardBio100w],
+    ['App.tsx OPERATING_MILESTONES', fs.readFileSync(path.join(root, 'App.tsx'), 'utf8')],
+    ['dan-mercede-resume.html', fs.readFileSync(path.join(root, 'docs/one-sheets/dan-mercede-resume.html'), 'utf8')],
+    ['speaking-one-sheet.html', fs.readFileSync(path.join(root, 'docs/one-sheets/speaking-one-sheet.html'), 'utf8')],
+  ];
+  for (const [label, text] of surfaces) {
+    assert.doesNotMatch(text, /field\s+sales\s+at\s+Diageo|\bat\s+Diageo\b/i, `${label} must not read as direct Diageo employment`);
+    for (const required of ['Mosaic', 'Diageo', '2006-2009', '2011-2014']) {
+      assert.ok(text.includes(required), `${label} must include settled n1380 token: ${required}`);
+    }
+  }
 });
