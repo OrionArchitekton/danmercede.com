@@ -20,12 +20,18 @@ const UNICODE_DIGITS = /[^\P{Nd}0-9]/gu;
 // zero-width space or middle dot between the groups is removed like a space or a
 // hyphen. Letters stay, so a word still separates two numbers.
 const NOT_LETTER_OR_DIGIT = /[^\p{L}\p{N}]/gu;
+// Characters that count as letters or marks but read as nothing, or as a dash,
+// between digit groups: modifier letters (the Japanese long-vowel mark U+30FC, which
+// the halfwidth U+FF70 becomes under NFKC), combining marks, the invisible Hangul
+// fillers, and U+4E00 (a common mis-conversion of the long-vowel mark). They are
+// removed before any other check, so they never split a digit run.
+const INVISIBLE_IN_NUMBERS = /[\p{Lm}\p{M}\u115F\u1160\u3164\uFFA0\u4E00]/gu;
 const PHONE_DIGITS = /\d{7,}/;
-// An ISO date is not a phone number: YYYY-MM-DD, or YYYYMMDD set off from other
+// An ISO date is not a phone number: YYYY-MM-DD, YYYY_MM_DD, or YYYYMMDD set off from other
 // digits. Only the date's own digits are exempt; any other digits still count. No
 // lookbehind (Safari before 16.4 cannot parse it): the character before the date
 // is matched and put back, and the date becomes a letter so it still splits runs.
-const ISO_DATE = /(^|\D)(?:19|20)\d{2}(-?)(?:0[1-9]|1[0-2])\2(?:0[1-9]|[12]\d|3[01])(?!\d)/g;
+const ISO_DATE = /(^|\D)(?:19|20)\d{2}([-_]?)(?:0[1-9]|1[0-2])\2(?:0[1-9]|[12]\d|3[01])(?!\d)/g;
 // A plus, or a leading 00 or 011 international prefix, and a country code mark a
 // phone number, so no date exemption applies (+45 20261205, 0045 20261205 and
 // 011 45 20261205 are a Danish number, not a date). Country codes never start with 0.
@@ -53,7 +59,7 @@ function hasAddress(value: string): boolean {
 }
 
 export function looksLikePhone(value: string): boolean {
-  const v = normalizeForDetection(value);
+  const v = normalizeForDetection(value).replace(INVISIBLE_IN_NUMBERS, '');
   const undated = DIALING_PREFIX.test(v) ? v : v.replace(ISO_DATE, '$1D');
   return PHONE_DIGITS.test(undated.replace(NOT_LETTER_OR_DIGIT, ''));
 }

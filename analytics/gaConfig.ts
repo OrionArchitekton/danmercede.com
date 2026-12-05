@@ -192,6 +192,12 @@ function decodeSegmentFully(seg: string): string | null {
   }
 }
 
+// The exact text that is sent, read for the phone check: a % (escape) or + (space in
+// a query value) is a separator, so the escape's hex digits stay visible as digits.
+function emittedForCheck(sent: string): string {
+  return sent.replace(/[%+]/g, ' ');
+}
+
 // The whole decoded path is also checked once, segments joined and empty segments
 // skipped, so a number split across segments is caught whatever sits between the
 // groups (/415//555//0132, /call-415-555/0132, /415/x/555/0132). If it carries a
@@ -206,16 +212,30 @@ function redactPath(pathname: string): string {
       if (d !== null && /\d/.test(normalizeForDetection(d))) out[i] = REDACTED_SEGMENT;
     });
   }
+  // The path as it will be sent is checked too, with % read as a separator: an escape
+  // can swallow the separator between digit groups (/415%555%0132 decodes to
+  // 415U5\x0132, but is sent as written).
+  if (looksLikePhone(emittedForCheck(out.filter((seg) => seg && seg !== REDACTED_SEGMENT).join('/')))) {
+    out.forEach((seg, i) => {
+      if (/\d/.test(seg) && seg !== REDACTED_SEGMENT) out[i] = REDACTED_SEGMENT;
+    });
+  }
   return out.join('/');
 }
 
 export function redactUrlForAnalytics(href: string): string {
   const absolute = /^[a-z][a-z0-9+.-]*:/i.test(href);
-  const url = new URL(href, 'https://www.danmercede.com');
+  let url: URL;
+  // An address the URL parser rejects is sent as a placeholder, never as written, and
+  // never throws into the Analytics subtree.
+  try { url = new URL(href, 'https://www.danmercede.com'); } catch { return `/${REDACTED_SEGMENT}`; }
   const kept = new URLSearchParams();
   for (const [key, value] of strictQueryPairs(url.search)) {
-    // Campaign values are free text; one carrying personal data is dropped too.
-    if (CAMPAIGN_PARAMS.has(key) && value !== null && !carriesPersonalData(value)) kept.append(key, value);
+    // Campaign values are free text; one carrying personal data is dropped too, judged
+    // both decoded and as it will be sent.
+    if (!CAMPAIGN_PARAMS.has(key) || value === null || carriesPersonalData(value)) continue;
+    if (looksLikePhone(emittedForCheck(new URLSearchParams([[key, value]]).toString().slice(key.length + 1)))) continue;
+    kept.append(key, value);
   }
   const query = kept.toString();
   const path = redactPath(url.pathname);

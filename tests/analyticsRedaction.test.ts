@@ -119,3 +119,55 @@ test('a 200k-character adversarial input is handled in under 250 ms', () => {
     assert.ok(ms < 250, `${JSON.stringify(v.slice(0, 12))}... took ${ms.toFixed(1)} ms`);
   }
 });
+
+// Cycle 2 review (PR 294 at 93bfd35).
+const label = (l: string) => ctaClickParams({ href: '/connect', label: l, location: 'nav', pageHref: 'https://www.danmercede.com/' })!.cta_label;
+
+// Item 1: modifier letters (the Japanese long-vowel mark U+30FC and its halfwidth form
+// U+FF70), combining marks, the invisible Hangul fillers and U+4E00 between digit
+// groups do not hide a phone number.
+test('a long-vowel mark, combining mark, Hangul filler or U+4E00 between digit groups is still a phone number', () => {
+  const inputs = ['090ー1234ー5678', '０９０ー１２３４ー５６７８',
+    '+81ー90ー1234ー5678', '090一1234一5678', '090ｰ1234ｰ5678', '415́555́0132',
+    '415ㅤ555ㅤ0132', '415ﾠ555ﾠ0132', '415ᅟ555ᅠ0132'];
+  for (const v of inputs) {
+    assert.equal(carriesPersonalData(v), true, `detector ${JSON.stringify(v)}`);
+    assert.equal(redactUrlForAnalytics(`/?utm_source=li&utm_term=${encodeURIComponent(v)}`), '/?utm_source=li', `utm ${JSON.stringify(v)}`);
+    assert.equal(redactUrlForAnalytics(`/x/${v}`), '/x/_redacted', `path ${JSON.stringify(v)}`);
+    assert.equal(label(`Call ${v}`), 'connect', `label ${JSON.stringify(v)}`);
+  }
+  for (const v of ['ニュースレター', 'ニュース_2026']) {
+    assert.equal(carriesPersonalData(v), false, v);
+  }
+});
+
+// Item 2: the check also runs on the exact string that is sent, with % read as a
+// separator, so an escape cannot swallow the separator between digit groups.
+test('a percent escape that swallows a separator does not hide a phone number in what is sent', () => {
+  assert.equal(redactUrlForAnalytics('/415%555%0132'), '/_redacted');
+  assert.equal(redactUrlForAnalytics('https://www.danmercede.com/a/415%555%0132'), 'https://www.danmercede.com/a/_redacted');
+  assert.equal(redactUrlForAnalytics('/?utm_source=li&utm_term=415%25555%250132'), '/?utm_source=li');
+  for (const href of ['/?utm_campaign=launch+20261205', '/?utm_content=caf%C3%A9', '/notes/2026-12-04-write-down-the-no']) {
+    assert.equal(redactUrlForAnalytics(href), href, href);
+  }
+});
+
+// Item 3: an underscore may separate the parts of an ISO date; a dialing prefix
+// still removes the exemption.
+test('an ISO date with underscores is not a phone number unless a dialing prefix comes first', () => {
+  for (const v of ['newsletter_2026_12_05', '2026_12_05']) {
+    assert.equal(carriesPersonalData(v), false, v);
+    assert.equal(redactUrlForAnalytics(`/connect?utm_campaign=${v}`), `/connect?utm_campaign=${v}`, v);
+    assert.equal(redactUrlForAnalytics(`/notes/${v}`), `/notes/${v}`, v);
+  }
+  for (const v of ['+45_2026_12_05', '0045_2026_12_05', '011_45_2026_12_05']) assert.equal(carriesPersonalData(v), true, v);
+});
+
+// Item 4: an address the URL parser rejects is sent as a placeholder, never raw, and
+// never throws into the Analytics subtree.
+test('an unparseable address becomes a redacted placeholder without throwing', () => {
+  for (const href of ['//[x', 'http://[x', 'https://exa mple.com:99999/415-555-0132']) {
+    assert.doesNotThrow(() => redactUrlForAnalytics(href), href);
+    assert.equal(redactUrlForAnalytics(href), '/_redacted', href);
+  }
+});
