@@ -44,12 +44,10 @@ export async function preloadCorpusForPath(pathname: string): Promise<CorpusStat
     const mod = await import('./constants.notes.index');
     out.notesMeta = mod.NOTES_META;
   } else if (clean.startsWith('/notes/')) {
-    const [idxMod, fullMod] = await Promise.all([
-      import('./constants.notes.index'),
-      import('./constants.notes.generated'),
-    ]);
-    out.notesMeta = idxMod.NOTES_META;
-    out.notes = fullMod.NOTES;
+    // A note detail page renders from the full bundle only; the archive index loads
+    // when /notes is visited, so an index chunk failure cannot block this page.
+    const mod = await import('./constants.notes.generated');
+    out.notes = mod.NOTES;
   }
   return out;
 }

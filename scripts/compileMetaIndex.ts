@@ -2,9 +2,9 @@
 // so client entry bundles, seoMeta.ts, and index pages stay compact (<250 KB)
 // while SSR and detail chunks lazily/synchronously access full bodies.
 // Run: tsx scripts/compileMetaIndex.ts
-import { promises as fs } from 'node:fs';
+import { promises as fs, realpathSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import * as generatedBundle from '../constants.generated';
 import { GUIDES } from '../constants.guides.generated';
 import { NOTES } from '../constants.notes.generated';
@@ -139,7 +139,20 @@ async function main() {
   );
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Run main() only when this file is the process entry. Compare real paths: Node loads
+// the entry module from its resolved path, so a symlinked invocation path (or one that
+// URL-encodes differently, such as a checkout path with a space) must still match.
+// A mismatch here would skip main() and exit 0, silently passing --check in CI.
+function isEntryPoint(): boolean {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isEntryPoint()) {
   main().catch((err) => {
     console.error(err);
     process.exit(1);
