@@ -85,7 +85,9 @@ const GoogleAnalytics = () => {
       });
     });
     return () => cancelAnimationFrame(raf);
-  }, [analyticsPath]);
+    // Keyed on the raw path: two addresses that clean to the same value are still
+    // two navigations, and each refreshes the referrer.
+  }, [pathname, search]);
 
   useEffect(() => {
     if (!gaConfig || !pathname.startsWith('/guides/')) return;

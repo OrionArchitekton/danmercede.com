@@ -310,6 +310,39 @@ test('cta_click reads the in-app referrer that the page context set', async () =
   assert.doesNotMatch(read('components/CommandPalette.tsx'), /referrer: document\.referrer/);
 });
 
+// PR 286 cycle 3 (HIGH): a phone number split across path segments
+// (/works/proctor/415/555/0132) is caught by checking the path joined as well as
+// each segment. Slash, dot, space and dash all separate phone digits.
+test('redactUrlForAnalytics catches a phone number split across path segments', async () => {
+  const { redactUrlForAnalytics } = await import('../analytics/gaConfig');
+  const { carriesPersonalData } = await import('../analytics/personalData');
+  assert.equal(redactUrlForAnalytics('https://www.danmercede.com/works/proctor/415/555/0132'),
+    'https://www.danmercede.com/works/proctor/_redacted/_redacted/_redacted');
+  assert.equal(redactUrlForAnalytics('/works/proctor/415.555/0132/'), '/works/proctor/_redacted/_redacted/');
+  assert.equal(redactUrlForAnalytics('/x/415%20555/01-32?utm_source=li'), '/x/_redacted/_redacted?utm_source=li');
+  assert.equal(redactUrlForAnalytics('/guides/2026/a-guide/12'), '/guides/2026/a-guide/12');
+  for (const v of ['555/010/0199', '415 555.0132', '415-555/0132']) assert.equal(carriesPersonalData(v), true, v);
+  assert.equal(redactUrlForAnalytics('/?utm_source=li&utm_content=555%2F010%2F0199'), '/?utm_source=li');
+});
+
+// PR 286 cycle 3 (HIGH): a + and a country code mark a phone number, so a date-shaped
+// subscriber number after them is not exempt.
+test('carriesPersonalData applies no date exemption after a + and country code', async () => {
+  const { carriesPersonalData } = await import('../analytics/personalData');
+  const { redactUrlForAnalytics } = await import('../analytics/gaConfig');
+  for (const v of ['+45 20261205', '+45-2026-12-05', '+4520121105', '+1 (2026) 12-05']) assert.equal(carriesPersonalData(v), true, v);
+  assert.equal(redactUrlForAnalytics('/?utm_source=li&utm_content=%2B45+20261205'), '/?utm_source=li');
+  assert.equal(carriesPersonalData('weekly-2026-12-05'), false);
+});
+
+// PR 286 cycle 3: the page-context effect re-runs on the raw path, so two URLs that
+// clean to the same value still refresh the referrer.
+test('Analytics.tsx refreshes the page context on the raw path', () => {
+  const src = read('components/Analytics.tsx');
+  const effect = src.slice(src.indexOf('ensureGtagLoaded(gaConfig);'));
+  assert.match(effect.slice(0, effect.indexOf("useEffect(")), /\}, \[pathname, search\]\);/);
+});
+
 // Issue 283: GA fills dl and dr on page_view and on its automatic click and scroll
 // events from the page context, so the cleaned location and referrer are set
 // globally (gtag set) before config and again on every in-app navigation.

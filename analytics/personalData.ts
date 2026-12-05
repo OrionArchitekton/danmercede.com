@@ -13,13 +13,19 @@ const ESCAPE = /%[0-9a-f]{2}/i;
 // reads as an ASCII hyphen, and every decimal digit in any script as its ASCII digit.
 const UNICODE_DASHES = /[\p{Pd}−­]/gu;
 const UNICODE_DIGITS = /\p{Nd}/gu;
-// A phone number: seven or more digits once spaces, dots, hyphens, parentheses and
-// a plus are removed (555-0100, (555) 010-0199, +1 555.010.0199).
-const PHONE_SEPARATORS = /[\s.\-()+]/g;
+// A phone number: seven or more digits once spaces, dots, hyphens, slashes,
+// parentheses and a plus are removed (555-0100, (555) 010-0199, +1 555.010.0199,
+// 555/010/0199).
+const PHONE_SEPARATORS = /[\s.\-()+/]/g;
 const PHONE_DIGITS = /\d{7,}/;
 // An ISO date is not a phone number: YYYY-MM-DD, or YYYYMMDD set off from other
-// digits. Only the date's own digits are exempt; any other digits still count.
-const ISO_DATE = /(?<!\d)(?:19|20)\d{2}(-?)(?:0[1-9]|1[0-2])\1(?:0[1-9]|[12]\d|3[01])(?!\d)/g;
+// digits. Only the date's own digits are exempt; any other digits still count. No
+// lookbehind (Safari before 16.4 cannot parse it): the character before the date
+// is matched and put back.
+const ISO_DATE = /(^|\D)(?:19|20)\d{2}(-?)(?:0[1-9]|1[0-2])\2(?:0[1-9]|[12]\d|3[01])(?!\d)/g;
+// A plus and a country code mark a phone number, so no date exemption applies
+// (+45 20261205 is a Danish number, not a date).
+const DIALING_PREFIX = /\+[\s.\-()]*\d/;
 
 function asciiDigit(ch: string): string {
   // Decimal digits sit in runs of ten in Unicode, zero first: step back to the zero.
@@ -42,7 +48,9 @@ function hasAddress(value: string): boolean {
 }
 
 function looksLikePhone(value: string): boolean {
-  return PHONE_DIGITS.test(normalizeForDetection(value).replace(ISO_DATE, '_').replace(PHONE_SEPARATORS, ''));
+  const v = normalizeForDetection(value);
+  const undated = DIALING_PREFIX.test(v) ? v : v.replace(ISO_DATE, '$1_');
+  return PHONE_DIGITS.test(undated.replace(PHONE_SEPARATORS, ''));
 }
 
 export function carriesPersonalData(value: string): boolean {

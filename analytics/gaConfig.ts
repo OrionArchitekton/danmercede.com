@@ -7,7 +7,7 @@
 // id, a GTM id, a typo — resolves to null and the component is a no-op. So dev,
 // preview, and any deploy where VITE_GA_MEASUREMENT_ID is not set emit nothing.
 
-import { carriesPersonalData } from './personalData';
+import { carriesPersonalData, normalizeForDetection } from './personalData';
 
 export interface GaConsentDefaults {
   ad_storage: 'denied';
@@ -177,6 +177,29 @@ function strictQueryPairs(search: string): Array<[string, string | null]> {
   });
 }
 
+// A segment made only of digits and phone separators, once decoded: a run of these
+// is also checked joined, so a number split across segments (/415/555/0132) is caught.
+function isNumericSegment(seg: string): boolean {
+  let decoded: string;
+  try { decoded = normalizeForDetection(decodeURIComponent(seg)); } catch { return false; }
+  return /\d/.test(decoded) && /^[\d\s.\-()+]+$/.test(decoded);
+}
+
+function redactPath(pathname: string): string {
+  const segs = pathname.split('/');
+  const out = segs.map((seg) => (seg && carriesPersonalData(seg) ? REDACTED_SEGMENT : seg));
+  for (let i = 0; i < segs.length;) {
+    if (!isNumericSegment(segs[i])) { i += 1; continue; }
+    let j = i;
+    while (j < segs.length && isNumericSegment(segs[j])) j += 1;
+    if (j - i > 1 && carriesPersonalData(segs.slice(i, j).join('/'))) {
+      for (let k = i; k < j; k += 1) out[k] = REDACTED_SEGMENT;
+    }
+    i = j;
+  }
+  return out.join('/');
+}
+
 export function redactUrlForAnalytics(href: string): string {
   const absolute = /^[a-z][a-z0-9+.-]*:/i.test(href);
   const url = new URL(href, 'https://www.danmercede.com');
@@ -186,7 +209,7 @@ export function redactUrlForAnalytics(href: string): string {
     if (CAMPAIGN_PARAMS.has(key) && value !== null && !carriesPersonalData(value)) kept.append(key, value);
   }
   const query = kept.toString();
-  const path = url.pathname.split('/').map((seg) => (seg && carriesPersonalData(seg) ? REDACTED_SEGMENT : seg)).join('/');
+  const path = redactPath(url.pathname);
   const rest = `${path}${query ? `?${query}` : ''}`;
   return absolute ? `${url.origin}${rest}` : rest;
 }
