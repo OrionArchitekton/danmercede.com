@@ -9,6 +9,8 @@ lead: "In one day I built an agent economy where real testnet payments decided w
 youtube: XA3-3MLTkAM
 source_repo: https://github.com/OrionArchitekton/invisible-hand
 source_repo_label: "Inspect Invisible Hand on GitHub"
+reviewed: 2026-12-05
+reviewed_sha256: b5fe9f609dcb2af083536d745926d6f65ead25daee55e0668779ced38bbd2c77
 ---
 
 ## Problem

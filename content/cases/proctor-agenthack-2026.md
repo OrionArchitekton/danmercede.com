@@ -9,6 +9,8 @@ lead: "Proctor, my regression tester for AI agents whose output is never the sam
 youtube: GaTzq_fDmqU
 source_repo: https://github.com/OrionArchitekton/proctor
 source_repo_label: "Inspect Proctor on GitHub"
+reviewed: 2026-12-05
+reviewed_sha256: 1b1a5cab18e35f8a9086fc8bbb0846a5ad308473923911f4be92979167d97813
 ---
 
 ## Problem

@@ -9,6 +9,8 @@ lead: "I spoke at Neo4j NODES 2026 on keeping branched AI conversations intact i
 youtube: UNQyEG5QIO0
 source_repo: /guides/preserving-conversation-branches-neo4j
 source_repo_label: "Inspect companion guide and validator"
+reviewed: 2026-12-05
+reviewed_sha256: a2851debe31a70510f5e7d892422f2a3d3c15348961957b294bc0da81f8fe9cc
 ---
 
 ## Problem
