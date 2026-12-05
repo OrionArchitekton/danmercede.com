@@ -181,3 +181,39 @@ test('master n1380 chronology: Apple and Diageo via Mosaic (2006-2009), Nestle U
     }
   }
 });
+
+test('Decisions H, D, and I: verified UiPath 31/203 finalist framing without prize/finale overclaim, clean sameAs, Tier 1 browser-native composer', () => {
+  const independent = PROOF_EVIDENCE.find((tier) => tier.id === 'independent')!;
+  const uipathClaim = independent.claims.find((c) => /UiPath AgentHack 2026/.test(c.claim));
+  assert.ok(uipathClaim, 'PROOF_EVIDENCE independent tier must carry UiPath AgentHack 2026 claim');
+  assert.match(uipathClaim.claim, /31 finalists[\s\S]*203 judged submissions/);
+  assert.match(uipathClaim.claim, /no finale presentation and no prize/i);
+  assert.ok(
+    (uipathClaim.sources ?? []).includes('https://forum.uipath.com/t/this-years-uipath-agenthack-finalist-teams-are-here/5762660'),
+  );
+
+  const uipathSurfaces: Array<[string, string]> = [
+    ['App.tsx homepage proof strip', fs.readFileSync(path.join(root, 'App.tsx'), 'utf8')],
+    ['dan-mercede-resume.html', fs.readFileSync(path.join(root, 'docs/one-sheets/dan-mercede-resume.html'), 'utf8')],
+    ['speaking-one-sheet.html', fs.readFileSync(path.join(root, 'docs/one-sheets/speaking-one-sheet.html'), 'utf8')],
+  ];
+  for (const [label, text] of uipathSurfaces) {
+    assert.match(text, /31 finalists from 203 judged submissions/, `${label} must use verified UiPath 31/203 finalist wording`);
+    assert.match(text, /no finale presentation or prize/i, `${label} must explicitly state no finale presentation or prize`);
+    assert.doesNotMatch(
+      text,
+      /AgentHack[^.\n]{0,120}\b(?:winner|won\s+(?:first|1st|a\s+prize|the\s+prize|award)|presented\s+at\s+the\s+finale)\b/i,
+      `${label} must never imply a prize, win, or finale presentation`,
+    );
+  }
+
+  // Decision D: index.html Person.sameAs stays clean of redirected satellites and same-origin paths.
+  const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  for (const excluded of ['danielmercede.com', 'danmercede.info', 'danielmercede.info', 'danmercede.com/notes']) {
+    assert.ok(!indexHtml.includes(excluded), `index.html Person.sameAs must not contain ${excluded}`);
+  }
+
+  // Decision I: ConnectComposer stays Tier 1 browser-native with zero server-side form APIs.
+  const composerSrc = fs.readFileSync(path.join(root, 'components/ConnectComposer.tsx'), 'utf8');
+  assert.doesNotMatch(composerSrc, /\bfetch\s*\(|\/api\/|resend/i, 'ConnectComposer must remain strictly Tier 1 browser-native');
+});

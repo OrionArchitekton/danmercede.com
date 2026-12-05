@@ -230,8 +230,8 @@ export const CORPORATE_WORKSHOPS: readonly CorporateWorkshop[] = [
 
 export const ORGANIZER_PRESS_KIT = {
   oneSheetPath: '/assets/Speaking_One_Sheet.pdf',
-  oneSheetSizeLabel: '103 KB',
-  oneSheetSha256: 'dc06cf134cd51a5c01eb20432706057d6fee63f78bde919a2aead2e27cfacec7',
+  oneSheetSizeLabel: '104 KB',
+  oneSheetSha256: 'd5a289fe39c706614e1a9261749696f5de03ba5a18d55606e55645d2ac8f127a',
   pressKitZipFilename: 'dan-mercede-press-kit.zip',
   cleanPortraits: [
     {

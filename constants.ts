@@ -283,7 +283,7 @@ export const SELECTED_WORK = [
 ] as const satisfies readonly { title: string; status: WorkStatus; summary: string; href: string; action: string }[];
 
 export const PROCTOR_FINALIST = {
-  label: "Finalist, UiPath AgentHack 2026",
+  label: "Finalist, UiPath AgentHack 2026 (31 of 203 judged submissions, Track 3)",
   href: "https://forum.uipath.com/t/this-years-uipath-agenthack-finalist-teams-are-here/5762660",
 };
 
@@ -511,7 +511,7 @@ export const RESOURCES: Resource[] = [
     enforcementPoint: "Physical isolation at execution substrate, capability removal over restriction",
     artifactType: "one-sheet",
     fileType: "pdf",
-    fileSize: "103 KB",
+    fileSize: "104 KB",
   },
   {
     title: "Candidate Resume (1-Page PDF)",
@@ -1100,7 +1100,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'Proctor was named a finalist in UiPath AgentHack 2026, Track 3 (UiPath Test Cloud). 31 finalists were selected from the 203 solutions that reached judging, and Track 3 accounted for 11 of them.',
+          'Proctor was named a finalist in UiPath AgentHack 2026, Track 3 (UiPath Test Cloud): 31 finalists were selected from 203 judged submissions (11 in Track 3); finalist recognition only, with no finale presentation and no prize.',
         verify:
           'https://forum.uipath.com/t/this-years-uipath-agenthack-finalist-teams-are-here/5762660',
         verifyKind: 'url',

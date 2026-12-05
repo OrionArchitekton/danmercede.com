@@ -461,7 +461,13 @@ const HomePage = () => {
                 ))}
               </div>
               <p className="mt-2.5 text-xs text-slate-400">
-                Delivered talk: <Link to="/speaking" className="text-slate-200 underline decoration-white/25 underline-offset-4 hover:text-copper-300">NODES 2026</Link> (recording live) · Upcoming workshop: OpsWorld 2027 (accepted, Feb 9, 2027).
+                Recognition:{' '}
+                <a href={PROCTOR_FINALIST.href} {...linkTargetProps(PROCTOR_FINALIST.href)} className="text-slate-200 underline decoration-white/25 underline-offset-4 hover:text-copper-300">
+                  UiPath AgentHack 2026 finalist
+                </a>{' '}
+                (31 finalists from 203 judged submissions, Track 3; no finale presentation or prize) · Delivered talk:{' '}
+                <Link to="/speaking" className="text-slate-200 underline decoration-white/25 underline-offset-4 hover:text-copper-300">NODES 2026</Link>{' '}
+                (recording live) · Upcoming workshop: OpsWorld 2027 (accepted, Feb 9, 2027).
               </p>
             </div>
           </div>

@@ -20,7 +20,10 @@ const FORBIDDEN_PATTERNS: Array<{ label: string; re: RegExp }> = [
   { label: 'unverified 50+ direct reports', re: /\b50\+\s*(?:direct\s+reports|team|staff|employees)\b|\b50\+\b/i },
   { label: 'incorrect School of Business degree wording', re: /School\s+of\s+Business/i },
   { label: 'undelivered Day of Data citation', re: /Day\s+of\s+Data/i },
-  { label: 'unapproved 31 of 203 finalist ratio', re: /\b31\s+of\s+203\b/i },
+  {
+    label: 'UiPath winner/prize/finale overclaim',
+    re: /AgentHack[^.\n]{0,120}\b(?:winner|won\s+(?:first|1st|a\s+prize|the\s+prize|award)|presented\s+at\s+the\s+finale|live\s+finale\s+presenter)\b/i,
+  },
   { label: 'wrong PyPI failclosed attribution', re: /pypi\.org\/project\/failclosed/i },
   { label: 'direct Apple employment phrasing', re: /\b(?:at|for)\s+Apple\b/i },
   { label: 'direct Diageo employment phrasing', re: /field\s+sales\s+at\s+Diageo|\bat\s+Diageo\b/i },
@@ -50,6 +53,8 @@ const REQUIRED_FACTS = [
   'NODES 2026',
   'OpsWorld 2027',
   'UiPath AgentHack 2026',
+  '31 finalists from 203 judged submissions',
+  'no finale presentation or prize',
 ];
 
 function extractPdfTitle(pdfLatin1: string): string {
