@@ -137,3 +137,32 @@ test('the Search buttons preload the palette on hover and focus', async () => {
     assert.match(t, /onFocus=\{preloadSearchPalette\}/);
   }
 });
+
+test('the loading shell takes focus, keeps Tab inside, and hands focus back when dismissed', async () => {
+  const trigger = doc.querySelector<HTMLElement>('[data-search-trigger]')!;
+  trigger.focus();
+  const root = createRoot(doc.getElementById('root')!);
+  let closed = 0;
+  const never = () => new Promise<never>(() => {});
+  const view = (isOpen: boolean) => React.createElement(SearchPalette, { isOpen, onClose: () => { closed += 1; }, load: never });
+  try {
+    await act(async () => { root.render(view(true)); });
+    await tick();
+    const shell = doc.querySelector('[role="dialog"][aria-busy="true"]')!;
+    const close = shell.querySelector<HTMLElement>('button');
+    assert.ok(close, 'the shell has a close button');
+    assert.equal(doc.activeElement, close, 'focus moves into the shell');
+    key(close!, 'Tab');
+    assert.ok(shell.contains(doc.activeElement), 'Tab stays inside the shell');
+    (doc.getElementById('bg') as HTMLElement).focus();
+    key(doc.getElementById('bg')!, 'Tab');
+    assert.ok(shell.contains(doc.activeElement), 'Tab from the page is pulled back into the shell');
+    key(doc.activeElement!, 'Escape');
+    assert.equal(closed, 1, 'Escape closes the shell');
+    await act(async () => { root.render(view(false)); });
+    await tick();
+    assert.equal(doc.activeElement, trigger, 'focus returns to the Search button');
+  } finally {
+    await act(async () => root.unmount());
+  }
+});

@@ -4,6 +4,17 @@ import { useLocation } from 'react-router-dom';
 // How many 16 ms ticks to wait for a fragment target to render.
 const FRAGMENT_FRAMES = 10;
 
+// A malformed escape (for example #100%) must never throw out of the effect
+// and unmount the page; fall back to the literal fragment.
+function fragmentId(hash: string): string {
+  const raw = hash ? hash.slice(1) : '';
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
 // Scroll handling for client-side navigations.
 // Skip the first mount: a route rendered at build time is readable before the
 // scripts load, and a visitor who has already scrolled must not be sent back
@@ -21,7 +32,7 @@ export const ScrollToTop = () => {
       firstMount.current = false;
       return;
     }
-    const id = hash ? decodeURIComponent(hash.slice(1)) : '';
+    const id = fragmentId(hash);
     if (!id) {
       if (pathChanged) window.scrollTo(0, 0);
       return;

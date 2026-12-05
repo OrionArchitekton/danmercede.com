@@ -54,3 +54,29 @@ test('navigating to a route with a fragment scrolls to the fragment, not to the 
   assert.equal(toTop, 1, 'a plain navigation still starts at the top');
   await act(async () => root.unmount());
 });
+
+test('a malformed fragment never crashes the page', async () => {
+  let navigate!: ReturnType<typeof useNavigate>;
+  function Probe() {
+    navigate = useNavigate();
+    return null;
+  }
+  dom.window.scrollTo = (() => {}) as typeof dom.window.scrollTo;
+  const Page = () => React.createElement('p', { id: 'page' }, 'still here');
+  const container = dom.window.document.getElementById('root')!;
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(React.createElement(MemoryRouter, { initialEntries: ['/proof'] },
+      React.createElement(ScrollToTop), React.createElement(Probe),
+      React.createElement(Routes, null,
+        React.createElement(Route, { path: '/proof', element: React.createElement(Page) }),
+        React.createElement(Route, { path: '/about', element: React.createElement(Page) }))));
+  });
+  await act(async () => { navigate('/proof#100%'); });
+  await act(async () => { await new Promise((r) => setTimeout(r, 250)); });
+  assert.equal(dom.window.document.getElementById('page')?.textContent, 'still here', 'same-page malformed hash');
+  await act(async () => { navigate('/about#%E0%A4%A'); });
+  await act(async () => { await new Promise((r) => setTimeout(r, 250)); });
+  assert.equal(dom.window.document.getElementById('page')?.textContent, 'still here', 'new route with a malformed hash');
+  await act(async () => root.unmount());
+});

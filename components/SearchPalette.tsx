@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 type PaletteProps = { isOpen: boolean; onClose: () => void };
 type PaletteModule = { default: React.ComponentType<PaletteProps> };
@@ -28,31 +28,63 @@ export function createPaletteLoader(importer: () => Promise<PaletteModule>) {
 const paletteLoader = createPaletteLoader(() => import('./CommandPalette'));
 export const preloadSearchPalette = paletteLoader.preload;
 
+const focusSearchTrigger = (opener: HTMLElement | null) => {
+  const trigger = opener && opener.isConnected
+    ? opener
+    : Array.from(document.querySelectorAll<HTMLElement>('[data-search-trigger]')).find((el) => el.offsetParent !== null)
+      ?? document.querySelector<HTMLElement>('[data-search-trigger]');
+  trigger?.focus();
+};
+
 // Shown at once while the palette chunk loads, so the first click always
-// answers. Escape or a click on the backdrop closes it.
+// answers. It is a real modal: focus moves to its Close button and Tab stays
+// there; Escape, the backdrop or Close dismisses it and focus returns to the
+// Search button. When the palette arrives it takes over focus itself.
 const PaletteShell: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   useEffect(() => {
+    const active = document.activeElement;
+    openerRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
+    closeRef.current?.focus();
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        dismiss();
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        closeRef.current?.focus();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  }, []);
+  const dismiss = () => {
+    focusSearchTrigger(openerRef.current);
+    onCloseRef.current();
+  };
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Search site"
       aria-busy="true"
-      onClick={onClose}
+      onClick={dismiss}
       className="fixed inset-0 z-[70] flex items-start justify-center bg-slate-950/85 backdrop-blur-sm px-4 pt-16 sm:pt-24"
     >
       <div className="meridian-plate-accent w-full max-w-2xl rounded-lg shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
-        <div className="flex min-h-[68px] items-center border-b border-white/10 px-4 py-3 bg-navy-midnight/85 text-sm text-slate-300">
-          Loading search
+        <div className="flex min-h-[68px] items-center justify-between gap-4 border-b border-white/10 px-4 py-3 bg-navy-midnight/85 text-sm text-slate-300">
+          <span>Loading search</span>
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={dismiss}
+            className="inline-flex min-h-[44px] items-center rounded-sm border border-white/15 px-3 text-slate-200 hover:border-copper-500/55 hover:text-white"
+          >
+            Close
+          </button>
         </div>
       </div>
     </div>
