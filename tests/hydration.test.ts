@@ -50,8 +50,9 @@ test('the app shell carries no router of its own, so the build can use StaticRou
 });
 
 test('ScrollToTop does not scroll on first mount', () => {
-  const app = read('App.tsx');
-  const block = app.slice(app.indexOf('const ScrollToTop'), app.indexOf('const App'));
+  // ScrollToTop moved to scrollOnNavigate.tsx (fragment-aware, #290); App renders it.
+  assert.match(read('App.tsx'), /import \{ ScrollToTop \} from '\.\/scrollOnNavigate';/);
+  const block = read('scrollOnNavigate.tsx');
   assert.match(block, /firstMount\.current/, 'a visitor who scrolled before hydration must not be sent back to the top');
 });
 

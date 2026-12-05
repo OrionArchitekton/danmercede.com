@@ -243,3 +243,11 @@ test('failclosed and orion-skills static social card, favicon, and webmanifest a
     ),
   );
 });
+
+// Live audit 2026-12-05: www.agentskills.io has no DNS record, so the link
+// was dead; the apex host serves the Agent Skills overview.
+test('the orion-skills Agent Skills link points at a host that resolves', () => {
+  const link = WORKS_SHOWCASE_BY_SLUG['orion-skills'].links.find((l) => /agent skills/i.test(l.label));
+  assert.ok(link, 'the orion-skills showcase links to the Agent Skills overview');
+  assert.equal(link.url, 'https://agentskills.io/');
+});
