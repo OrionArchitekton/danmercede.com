@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
-import { classifyCtaHref, ctaClickParams, ctaClickFromAnchor, installCtaClickTracking } from '../analytics/ctaClick';
+import { classifyCtaHref, ctaClickParams, ctaClickFromAnchor, installCtaClickTracking, routeForAnalytics } from '../analytics/ctaClick';
 import { GUIDES_META } from '../constants.meta.generated';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -126,6 +126,61 @@ test('ctaClickParams page_location is a known route with no query string', () =>
   for (const p of ['/?utm_content=555-0100', '/guides/555-0100', '/555-0100']) {
     assert.doesNotMatch(at(`https://www.danmercede.com${p}`), /555|\?/);
   }
+});
+
+// Review 2026-12-05 (round 3): a first segment that names a built-in object
+// property is an unknown path, never a lookup that throws.
+test('routeForAnalytics buckets paths that name built-in object properties without throwing', () => {
+  for (const p of ['/constructor', '/__proto__', '/toString', '/hasOwnProperty/x', '/valueOf/constructor']) {
+    assert.equal(routeForAnalytics(p), '/other', p);
+  }
+  assert.equal(routeForAnalytics('/guides/constructor'), '/guides/other');
+  assert.equal(routeForAnalytics('/works/__proto__'), '/works/other');
+  assert.doesNotThrow(() => ctaClickParams({ href: '/connect', label: 'Contact', location: 'command_palette', pageHref: 'https://www.danmercede.com/constructor' }));
+});
+
+// Review 2026-12-05 (round 3): only /works/:slug/* renders a page for a deeper
+// path; anywhere else an extra segment is the 404 shell, not the published page.
+test('routeForAnalytics accepts extra segments only under /works', () => {
+  const guide = GUIDES_META[0].slug;
+  assert.equal(routeForAnalytics(`/guides/${guide}`), `/guides/${guide}`);
+  assert.equal(routeForAnalytics(`/guides/${guide}/`), `/guides/${guide}`);
+  assert.equal(routeForAnalytics(`/guides/${guide}/missing`), '/guides/other');
+  assert.equal(routeForAnalytics('/works/proctor/demo/step'), '/works/proctor');
+  assert.equal(routeForAnalytics('/works/not-a-work/demo'), '/works/other');
+});
+
+// Review 2026-12-05 (round 3): GA4 fills page_referrer from document.referrer,
+// which can hold a same-site URL with a visitor-typed query. cta_click sends a
+// cleaned page_referrer: a known route for this site, the origin only for any
+// other site, and nothing when there is no referrer.
+test('ctaClickParams sends a cleaned page_referrer', () => {
+  const ref = (referrer: string | null | undefined) =>
+    ctaClickParams({ href: '/connect', label: 'Contact', location: 'nav', pageHref: 'https://www.danmercede.com/connect', referrer });
+  const guide = GUIDES_META[0].slug;
+  assert.equal(ref('https://www.danmercede.com/?utm_content=555-0100')!.page_referrer, 'https://www.danmercede.com/');
+  assert.equal(ref(`https://www.danmercede.com/guides/${guide}?q=alex%40example.com#x`)!.page_referrer, `https://www.danmercede.com/guides/${guide}`);
+  assert.equal(ref('https://www.danmercede.com/555-0100')!.page_referrer, 'https://www.danmercede.com/other');
+  assert.equal(ref('https://danmercede.com/speaking')!.page_referrer, 'https://www.danmercede.com/speaking');
+  assert.equal(ref('https://www.linkedin.com/in/someone/?trk=555-0100')!.page_referrer, 'https://www.linkedin.com/');
+  assert.equal(ref('http://news.example:8080/item?id=555-0100')!.page_referrer, 'http://news.example:8080/');
+  for (const none of ['', null, undefined, 'not a url', 'android-app://com.example/']) {
+    assert.equal('page_referrer' in ref(none)!, false, `no page_referrer for ${String(none)}`);
+  }
+});
+
+test('installCtaClickTracking sends the cleaned document referrer', () => {
+  const dom = new JSDOM('<!doctype html><html><body><a id="c" href="/connect">Contact</a></body></html>',
+    { url: 'https://www.danmercede.com/works', referrer: 'https://www.danmercede.com/?utm_content=555-0100' });
+  const win = dom.window as unknown as Window & { gtag?: (...a: unknown[]) => void };
+  const calls: unknown[][] = [];
+  win.gtag = (...a: unknown[]) => { calls.push(a); };
+  win.document.addEventListener('click', (e) => e.preventDefault());
+  const uninstall = installCtaClickTracking(win);
+  win.document.getElementById('c')!.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+  uninstall();
+  assert.equal((calls[0][2] as Record<string, unknown>).page_referrer, 'https://www.danmercede.com/');
+  assert.doesNotMatch(JSON.stringify(calls), /555/);
 });
 
 // Review 2026-12-05: a value that is still changing at the decode limit is
@@ -269,6 +324,15 @@ test('the command palette reports CTA navigations through ctaClickParams', () =>
   const src = read('components/CommandPalette.tsx');
   assert.match(src, /ctaClickParams\(/);
   assert.match(src, /trackEvent\(\s*window\s*,\s*['"]cta_click['"]/);
+  assert.match(src, /referrer:\s*document\.referrer/);
+});
+
+// Review 2026-12-05 (round 3): navigation never depends on analytics. The palette's
+// tracking call sits in its own try/catch, before onClose and navigate.
+test('the command palette isolates its cta_click call from navigation', () => {
+  const src = read('components/CommandPalette.tsx');
+  const activate = src.slice(src.indexOf('const activate = '), src.indexOf('onClose();', src.indexOf('const activate = ')));
+  assert.match(activate, /try\s*\{[\s\S]*?ctaClickParams\([\s\S]*?trackEvent\([\s\S]*?\}\s*catch\s*\{/);
 });
 
 test('every mapped CTA source site carries a data-cta-location', () => {

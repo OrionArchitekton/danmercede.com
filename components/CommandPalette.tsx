@@ -102,8 +102,13 @@ export const CommandPalette: React.FC<{ isOpen: boolean; onClose: () => void }> 
   const activate = (item: PaletteItem) => {
     // Palette jumps navigate without an anchor, so the site-wide cta_click listener
     // cannot see them; report the Contact jump here through the same helper.
-    const cta = ctaClickParams({ href: item.href, label: item.title, location: 'command_palette', pageHref: window.location.href });
-    if (cta) trackEvent(window, 'cta_click', cta);
+    // Navigation never depends on analytics: a failure here is swallowed.
+    try {
+      const cta = ctaClickParams({ href: item.href, label: item.title, location: 'command_palette', pageHref: window.location.href, referrer: document.referrer });
+      if (cta) trackEvent(window, 'cta_click', cta);
+    } catch {
+      // Measurement only; continue to navigate.
+    }
     onClose();
     let isMicrosite = false;
     try {

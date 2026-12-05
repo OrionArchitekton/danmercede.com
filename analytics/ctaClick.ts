@@ -9,8 +9,10 @@ import { WORKS_SHOWCASE_SUMMARIES } from '../worksShowcaseIndex';
 // Orion Intelligence Agency, or email. These are click intents, not sent emails or
 // booked work. Measurement only: the event carries the destination kind, the
 // destination path (no query, no fragment; email is just "mailto"), the page region,
-// the site's own link label, and the source page as a known route (no query string;
-// an unknown path is bucketed). It never carries an email address.
+// the site's own link label, the source page as a known route (no query string;
+// an unknown path is bucketed), and a cleaned referrer (a known route for this site,
+// the origin only for any other site, none when there is no referrer). It never
+// carries an email address.
 
 export type CtaKind = 'connect' | 'speaking' | 'oia' | 'oia_reference' | 'email';
 export interface CtaDestination { kind: CtaKind; destination: string }
@@ -84,26 +86,30 @@ function cleanLabel(raw: string | null | undefined, kind: CtaKind): string {
 // path becomes /other (or /<section>/other).
 const STATIC_ROUTES = new Set(['/', '/about', '/ecosystem', '/proof', '/thoughts', '/works', '/guides', '/diagrams',
   '/notes', '/speaking', '/connect', '/legal', '/privacy', '/imprint']);
-let sectionSlugs: Record<string, Set<string>> | null = null;
+// A Map, not an object: a visitor-typed segment such as "constructor" must never
+// resolve to an inherited property.
+let sectionSlugs: Map<string, Set<string>> | null = null;
 function slugsFor(section: string): Set<string> | undefined {
-  sectionSlugs ??= {
-    thoughts: new Set(THOUGHTS_META.map((t) => t.slug)),
-    guides: new Set(GUIDES_META.map((g) => g.slug)),
-    diagrams: new Set(DIAGRAMS_META.map((d) => d.slug)),
-    notes: new Set(NOTES_SEO.map((n) => n.slug)),
-    works: new Set([...WORKS.map((w) => w.slug), ...WORKS_SHOWCASE_SUMMARIES.map((w) => w.slug)]),
-    'case-studies': new Set(CASE_STUDIES.map((c) => c.slug)),
-  };
-  return sectionSlugs[section];
+  sectionSlugs ??= new Map([
+    ['thoughts', new Set(THOUGHTS_META.map((t) => t.slug))],
+    ['guides', new Set(GUIDES_META.map((g) => g.slug))],
+    ['diagrams', new Set(DIAGRAMS_META.map((d) => d.slug))],
+    ['notes', new Set(NOTES_SEO.map((n) => n.slug))],
+    ['works', new Set([...WORKS.map((w) => w.slug), ...WORKS_SHOWCASE_SUMMARIES.map((w) => w.slug)])],
+    ['case-studies', new Set(CASE_STUDIES.map((c) => c.slug))],
+  ]);
+  return sectionSlugs.get(section);
 }
 
 export function routeForAnalytics(pathname: string): string {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (STATIC_ROUTES.has(path)) return path;
-  const [, section = '', slug = ''] = path.split('/');
+  const [, section = '', slug = '', ...rest] = path.split('/');
   const slugs = slugsFor(section);
   if (!slugs) return '/other';
-  // /works/:slug/* renders the work page; its sub-path is not sent.
+  // Only /works/:slug/* renders the published page for a deeper path (its sub-path
+  // is not sent); anywhere else an extra segment is the 404 shell.
+  if (rest.length > 0 && section !== 'works') return `/${section}/other`;
   return slugs.has(slug) ? `/${section}/${slug}` : `/${section}/other`;
 }
 
@@ -113,10 +119,24 @@ function safePageLocation(pageHref: string): string {
   return `${SITE_ORIGIN}${routeForAnalytics(pathname)}`;
 }
 
-export function ctaClickParams(input: { href: string; label?: string | null; location?: string | null; pageHref: string; reference?: boolean }) {
+// GA4 fills page_referrer from document.referrer, which can hold a same-site URL
+// with a visitor-typed path or query. This site becomes a known route; any other
+// site becomes its origin only; no (or an unusable) referrer sends none.
+function safeReferrer(referrer: string | null | undefined): string | undefined {
+  const raw = (referrer ?? '').trim();
+  if (!raw) return undefined;
+  let url: URL;
+  try { url = new URL(raw); } catch { return undefined; }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return undefined;
+  if (hostIs(url.hostname.toLowerCase(), SITE_HOST)) return `${SITE_ORIGIN}${routeForAnalytics(url.pathname)}`;
+  return `${url.origin}/`;
+}
+
+export function ctaClickParams(input: { href: string; label?: string | null; location?: string | null; pageHref: string; reference?: boolean; referrer?: string | null }) {
   let dest = classifyCtaHref(input.href, input.pageHref);
   if (!dest) return null;
   if (input.reference && dest.kind === 'oia') dest = OIA_REFERENCE;
+  const referrer = safeReferrer(input.referrer);
   const location = (input.location ?? '').trim();
   return {
     cta_kind: dest.kind,
@@ -124,6 +144,7 @@ export function ctaClickParams(input: { href: string; label?: string | null; loc
     cta_location: LOCATION_RE.test(location) ? location : 'content',
     cta_label: cleanLabel(input.label, dest.kind),
     page_location: safePageLocation(input.pageHref),
+    ...(referrer ? { page_referrer: referrer } : {}),
   };
 }
 
@@ -136,8 +157,9 @@ function ctaLocation(anchor: Element): string {
   return 'content';
 }
 
-export function ctaClickFromAnchor(anchor: Element, pageHref: string) {
+export function ctaClickFromAnchor(anchor: Element, pageHref: string, referrer?: string | null) {
   return ctaClickParams({
+    referrer,
     reference: anchor.closest('[data-cta-kind="reference"]') !== null,
     href: anchor.getAttribute('href') ?? '',
     label: anchor.getAttribute('data-cta-label') ?? anchor.getAttribute('aria-label') ?? anchor.textContent,
@@ -159,7 +181,7 @@ export function installCtaClickTracking(win: CtaWindow): () => void {
     const target = event.target as { closest?: (s: string) => Element | null } | null;
     const anchor = typeof target?.closest === 'function' ? target.closest('a[href]') : null;
     if (!anchor) return;
-    const params = ctaClickFromAnchor(anchor, win.location.href);
+    const params = ctaClickFromAnchor(anchor, win.location.href, win.document.referrer);
     if (params) trackEvent(win, 'cta_click', params);
   };
   win.document.addEventListener('click', onClick, true);
