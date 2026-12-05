@@ -36,6 +36,22 @@ const PERSONAL_ROUTES: readonly PersonalRouteOption[] = [
 const OIA_CONTACT_URL =
   'https://www.orionintelligenceagency.com/contact?utm_source=danmercede.com&utm_medium=hub_cta&utm_campaign=connect_composer';
 
+// Static hrefs for the two draft links: no typed text, no address in a query.
+const STATIC_MAILTO_HREF = `mailto:${CONTACT_EMAIL}`;
+const STATIC_GMAIL_HREF = 'https://mail.google.com/mail/?view=cm&fs=1';
+
+// Opens a prefilled draft. An object so tests can capture the URL; the browser path
+// is a new tab for Gmail and a same-tab navigation for the mail app.
+export const composerDraftOpener = {
+  open(url: string, newTab: boolean): void {
+    if (newTab) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } else {
+      window.location.href = url;
+    }
+  },
+};
+
 export interface ConnectComposerProps {
   activeIntentId?: string;
 }
@@ -76,8 +92,12 @@ export const ConnectComposer: React.FC<ConnectComposerProps> = ({ activeIntentId
     ...(signatureLines.length > 0 ? ['', signatureLines.join(' | ')] : []),
   ].join('\n');
 
-  const mailtoHref = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(composedSubject)}&body=${encodeURIComponent(composedBody)}`;
-  const gmailHref = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(CONTACT_EMAIL)}&su=${encodeURIComponent(composedSubject)}&body=${encodeURIComponent(composedBody)}`;
+  // The prefilled draft URLs are built here but opened only from the click handler.
+  // The rendered anchors keep static hrefs (STATIC_*_HREF), because GA4 Enhanced
+  // Measurement reports an outbound click's full href as link_url: a draft in the
+  // href would reach Google Analytics the moment the visitor clicks.
+  const mailtoDraftUrl = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(composedSubject)}&body=${encodeURIComponent(composedBody)}`;
+  const gmailDraftUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(CONTACT_EMAIL)}&su=${encodeURIComponent(composedSubject)}&body=${encodeURIComponent(composedBody)}`;
 
   const formattedPlaintext = [
     `To: ${CONTACT_EMAIL}`,
@@ -126,11 +146,17 @@ export const ConnectComposer: React.FC<ConnectComposerProps> = ({ activeIntentId
       });
       return;
     }
+    event.preventDefault();
     setFeedback({
       tone: 'ok',
       text: method === 'composer_gmail' ? 'Opening prefilled draft in Gmail.' : 'Opening prefilled draft in your email app.',
     });
     trackEvent(window, 'generate_lead', { method, intent: routeId });
+    if (method === 'composer_gmail') {
+      composerDraftOpener.open(gmailDraftUrl, true);
+    } else {
+      composerDraftOpener.open(mailtoDraftUrl, false);
+    }
   };
 
   return (
@@ -233,7 +259,7 @@ export const ConnectComposer: React.FC<ConnectComposerProps> = ({ activeIntentId
 
       <div className="flex flex-wrap items-center gap-2.5">
         <a
-          href={mailtoHref}
+          href={STATIC_MAILTO_HREF}
           data-cta-location="connect_composer_mailto"
           onClick={(e) => handleLaunchClick('composer_mailto', e)}
           className="inline-flex min-h-[44px] items-center gap-2 rounded-sm bg-copper-300 px-4 text-xs sm:text-sm font-semibold text-slate-950 hover:bg-copper-400 transition-colors"
@@ -242,7 +268,7 @@ export const ConnectComposer: React.FC<ConnectComposerProps> = ({ activeIntentId
           Open in email app
         </a>
         <a
-          href={gmailHref}
+          href={STATIC_GMAIL_HREF}
           target="_blank"
           rel="noopener noreferrer"
           data-cta-location="connect_composer_gmail"
