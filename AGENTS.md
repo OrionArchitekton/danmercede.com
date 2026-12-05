@@ -92,12 +92,15 @@ illustrative reference architectures that must say they are not client work.
 - **Source of truth:** `content/cases/<slug>.md`, the guides frontmatter contract
   (`scripts/compileGuides.mjs` `parse`). File name equals slug. `automated: true` is
   refused: a case makes real-world claims and needs a human reread, recorded as
-  `reviewed: YYYY-MM-DD` once Dan has reread it. A production build
-  (`VERCEL_ENV=production`) compiles only reviewed cases (`publishableCases`), so an
-  unreviewed case shows in previews but never on the live site. `date` is the event
-  date, never emitted as `datePublished` or sitemap `lastmod`.
-- **Compile:** `npm run compile:cases` (`scripts/compileCases.mjs`, `--check` to
-  verify) regenerates the COMMITTED `constants.cases.generated.ts` (`PROOF_CASES`).
+  `reviewed: YYYY-MM-DD` once Dan has reread it. The build step (prebuild) compiles
+  unreviewed cases only on an explicit non-production signal (Vercel preview, GitHub
+  Actions, or `PROOF_CASES_INCLUDE_DRAFTS=1` locally); production and any unknown
+  environment publish reviewed cases only (`publishableCases`). A local
+  `npm run build` without that variable therefore rewrites the bundle without the
+  drafts: rerun `npm run compile:cases` before committing. `date` is the event date,
+  never emitted as `datePublished` or sitemap `lastmod`.
+- **Compile:** `npm run compile:cases` (`scripts/compileCases.mjs --all`, `--check`
+  to verify) regenerates the COMMITTED `constants.cases.generated.ts` (`PROOF_CASES`).
   `tests/proofCases.test.ts` fails CI when the bundle is stale.
 - **Routes:** `/proof` lists every case in `#cases` right after the evidence;
   `/proof/cases/:slug` renders the body (`ProofCasePage`), baked by

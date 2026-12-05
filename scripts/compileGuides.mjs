@@ -26,7 +26,7 @@ const FRONTMATTER_KEYS = ['title', 'slug', 'date', 'category', 'description', 'l
 const STRICT_OPTIONAL_KEYS = ['youtube', 'modified', 'image', 'image_alt', 'automated', 'reviewed'];
 const GUIDE_IMAGE_PATH = /^\/assets\/guides\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.(?:webp|png|jpe?g)$/;
 
-function isCalendarDate(value) {
+export function isCalendarDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00Z`);
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;

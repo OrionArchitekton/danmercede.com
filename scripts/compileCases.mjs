@@ -10,13 +10,17 @@
 // `automated: true` is refused, because a case makes real-world claims and needs
 // a human reread, never the automated-guides label.
 //
-// Run: node scripts/compileCases.mjs [--check]
-// --check: exit 1 if the committed bundle differs from a fresh compile; never writes.
+// Run: node scripts/compileCases.mjs [--all | --check]
+//   (no flag): the build step (prebuild). Writes the publishable cases only; see
+//              publishableCases for the publish gate.
+//   --all:     the authoring compile (`npm run compile:cases`). Writes every case;
+//              this is the committed bundle.
+//   --check:   exit 1 if the committed bundle differs from a fresh --all compile; never writes.
 // tests/proofCases.test.ts also fails CI when the committed bundle is stale.
 import { promises as fs, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parse } from './compileGuides.mjs';
+import { isCalendarDate, parse } from './compileGuides.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CASES_DIR = path.join(ROOT, 'content', 'cases');
@@ -36,6 +40,11 @@ export async function compileCases(dir = CASES_DIR) {
     if (entry.automated) {
       throw new Error(`${file}: a case cannot be "automated: true"; it needs a human reread (reviewed: YYYY-MM-DD)`);
     }
+    // The review stamp gates publication, so it must be a real day on or after the case
+    // date; a malformed stamp fails the compile instead of passing the gate.
+    if ('reviewed' in entry && (!isCalendarDate(entry.reviewed) || entry.reviewed < entry.date)) {
+      throw new Error(`${file}: frontmatter "reviewed" must be a real YYYY-MM-DD on or after the case date, got ${JSON.stringify(entry.reviewed)}`);
+    }
     if (seen.has(entry.slug)) throw new Error(`${file}: duplicate case slug "${entry.slug}"`);
     seen.add(entry.slug);
     cases.push(entry);
@@ -46,12 +55,20 @@ export async function compileCases(dir = CASES_DIR) {
 }
 
 // Publish gate. Dan reads each case in the Vercel preview and then records the reread
-// as `reviewed: YYYY-MM-DD`. A production build (Vercel sets VERCEL_ENV=production)
-// keeps only reviewed cases, so a merge before the reread publishes no unreviewed case;
-// every other build (preview, CI, local) keeps all of them so they can be read.
+// as `reviewed: YYYY-MM-DD`. Unreviewed cases are compiled only on an explicit
+// non-production signal: a Vercel preview build, a GitHub Actions run (which never
+// deploys), or PROOF_CASES_INCLUDE_DRAFTS=1 for a local build. Any other build,
+// including one whose environment is unknown, keeps only reviewed cases, and
+// VERCEL_ENV=production always does. A case changed after its reread (`modified`
+// later than `reviewed`) is held as well.
+export function draftsAllowed(env = process.env) {
+  if (env.VERCEL_ENV === 'production') return false;
+  return env.VERCEL_ENV === 'preview' || env.GITHUB_ACTIONS === 'true' || env.PROOF_CASES_INCLUDE_DRAFTS === '1';
+}
+
 export function publishableCases(cases, env = process.env) {
-  if (env.VERCEL_ENV !== 'production') return cases;
-  return cases.filter((c) => typeof c.reviewed === 'string' && c.reviewed.length > 0);
+  if (draftsAllowed(env)) return cases;
+  return cases.filter((c) => typeof c.reviewed === 'string' && c.reviewed.length > 0 && !(c.modified && c.modified > c.reviewed));
 }
 
 export function renderCasesBundle(cases) {
@@ -67,11 +84,11 @@ export function renderCasesBundle(cases) {
 
 async function main() {
   const all = await compileCases();
-  // --check compares the committed bundle, which always carries every case.
+  // --check and --all use the committed bundle, which always carries every case.
   const checking = process.argv.includes('--check');
-  const cases = checking ? all : publishableCases(all);
+  const cases = checking || process.argv.includes('--all') ? all : publishableCases(all);
   for (const held of all.filter((c) => !cases.includes(c))) {
-    console.log(`compileCases: production build holds back "${held.slug}" (no reviewed stamp yet)`);
+    console.log(`compileCases: holding back "${held.slug}" (no current reviewed stamp; not a preview build)`);
   }
   const out = renderCasesBundle(cases);
   if (checking) {

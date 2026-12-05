@@ -222,21 +222,39 @@ test('/proof/cases/<slug> carries the same security headers as other detail rout
 // Publish gate: an unreviewed case never reaches the production site
 // ---------------------------------------------------------------------------
 // Dan reads each case in the Vercel preview, then records the reread as
-// `reviewed: YYYY-MM-DD`. A production build (VERCEL_ENV=production) compiles only
-// reviewed cases, so merging before the reread publishes no unreviewed case: the
-// /proof list, the case routes and the sitemap all derive from the compiled bundle.
-test('publishableCases keeps every case outside production and only reviewed cases in production', async () => {
+// `reviewed: YYYY-MM-DD`. The build step compiles unreviewed cases only on an explicit
+// non-production signal (a Vercel preview, a GitHub Actions run, or
+// PROOF_CASES_INCLUDE_DRAFTS=1). Anything else, including a build whose environment
+// is unknown, publishes reviewed cases only, and VERCEL_ENV=production always does.
+test('publishableCases holds unreviewed cases unless the build is explicitly non-production', async () => {
   const { publishableCases } = await import('../scripts/compileCases.mjs');
   const cases = [
-    { slug: 'stamped', reviewed: '2026-12-06' },
-    { slug: 'unstamped' },
+    { slug: 'stamped', date: '2026-10-01', reviewed: '2026-12-06' },
+    { slug: 'unstamped', date: '2026-10-01' },
+    { slug: 'changed-after-reread', date: '2026-10-01', reviewed: '2026-12-06', modified: '2026-12-08' },
   ];
-  assert.deepEqual(publishableCases(cases, {}).map((c: { slug: string }) => c.slug), ['stamped', 'unstamped']);
-  assert.deepEqual(publishableCases(cases, { VERCEL_ENV: 'preview' }).map((c: { slug: string }) => c.slug), ['stamped', 'unstamped']);
-  assert.deepEqual(publishableCases(cases, { VERCEL_ENV: 'production' }).map((c: { slug: string }) => c.slug), ['stamped']);
+  const slugs = (env: Record<string, string>) => publishableCases(cases, env).map((c: { slug: string }) => c.slug);
+  const all = ['stamped', 'unstamped', 'changed-after-reread'];
+  assert.deepEqual(slugs({}), ['stamped'], 'an unknown environment fails closed');
+  assert.deepEqual(slugs({ VERCEL_ENV: 'production' }), ['stamped']);
+  assert.deepEqual(slugs({ VERCEL_ENV: 'development' }), ['stamped']);
+  assert.deepEqual(slugs({ VERCEL_ENV: 'preview' }), all);
+  assert.deepEqual(slugs({ GITHUB_ACTIONS: 'true' }), all);
+  assert.deepEqual(slugs({ PROOF_CASES_INCLUDE_DRAFTS: '1' }), all);
+  assert.deepEqual(
+    slugs({ VERCEL_ENV: 'production', GITHUB_ACTIONS: 'true', PROOF_CASES_INCLUDE_DRAFTS: '1' }),
+    ['stamped'],
+    'production never publishes a draft, whatever else is set',
+  );
 });
 
-test('a production build of the case compiler writes no unreviewed case', () => {
+test('case compiler refuses a review stamp that is not a real day on or after the case date', async () => {
+  await assert.rejects(compileFixture(['reviewed: 2026-11-31']), /fixture\.md:.*reviewed/);
+  await assert.rejects(compileFixture(['reviewed: 2026-09-30']), /fixture\.md:.*reviewed/);
+  await assert.rejects(compileFixture(['reviewed: soon']), /fixture\.md:.*reviewed/);
+});
+
+test('the case compiler build step writes no unreviewed case unless told the build is not production', () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'proof-case-prod-'));
   try {
     mkdirSync(path.join(dir, 'scripts'));
@@ -250,19 +268,20 @@ test('a production build of the case compiler writes no unreviewed case', () => 
     ].join('\n'));
     write('stamped', ['reviewed: 2026-10-02']);
     write('unstamped', []);
-    const run = (env: Record<string, string>) => {
-      const res = spawnSync(process.execPath, [path.join(dir, 'scripts', 'compileCases.mjs')], {
-        env: { ...process.env, VERCEL_ENV: '', ...env }, encoding: 'utf8',
-      });
+    const run = (env: Record<string, string>, args: string[] = []) => {
+      const clean = { ...process.env, VERCEL_ENV: '', GITHUB_ACTIONS: '', PROOF_CASES_INCLUDE_DRAFTS: '', ...env };
+      const res = spawnSync(process.execPath, [path.join(dir, 'scripts', 'compileCases.mjs'), ...args], { env: clean, encoding: 'utf8' });
       assert.equal(res.status, 0, res.stderr);
       return { out: readFileSync(path.join(dir, 'constants.cases.generated.ts'), 'utf8'), log: res.stdout + res.stderr };
     };
-    const prod = run({ VERCEL_ENV: 'production' });
-    assert.match(prod.out, /"slug": "stamped"/);
-    assert.doesNotMatch(prod.out, /"slug": "unstamped"/, 'production must not publish an unreviewed case');
-    assert.match(prod.log, /unstamped/, 'the build log names the held case');
-    const preview = run({ VERCEL_ENV: 'preview' });
-    assert.match(preview.out, /"slug": "unstamped"/, 'the preview shows every case for review');
+    for (const env of [{ VERCEL_ENV: 'production' }, {}]) {
+      const built = run(env);
+      assert.match(built.out, /"slug": "stamped"/);
+      assert.doesNotMatch(built.out, /"slug": "unstamped"/, `${JSON.stringify(env)}: must not publish an unreviewed case`);
+      assert.match(built.log, /unstamped/, 'the build log names the held case');
+    }
+    assert.match(run({ VERCEL_ENV: 'preview' }).out, /"slug": "unstamped"/, 'the preview shows every case for review');
+    assert.match(run({}, ['--all']).out, /"slug": "unstamped"/, 'the authoring compile writes every case');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -377,12 +377,23 @@ test('a guide page carries the video facade only when the guide declares a video
 // homepage render lands in build/index.html itself, so the injector keeps the
 // empty template beside the SSR bundle, and it reads the committed sitemap
 // rather than the copy a previous run already extended.
-// Proof cases (/proof/cases/<slug>): each built page ships the whole narrative in the
-// initial HTML (every non-markup word of the source body), the video facade only when
-// the case declares a video, and /proof links every case.
-test('every proof case ships its full narrative, its video facade and its /proof link', () => {
-  assert.ok(PROOF_CASES.length > 0, 'guards against a vacuous pass: the cases corpus is empty');
+// Proof cases (/proof/cases/<slug>). The build publishes exactly the cases the publish
+// gate allows in this build environment (every case in a GitHub Actions or preview
+// build, reviewed cases only in production). Each published case ships its whole
+// narrative in the initial HTML (every non-markup word of the source body), the video
+// facade only when it declares a video, and a link from /proof; a held case has no
+// page and no link.
+test('the build publishes exactly the gated proof cases, each with its full narrative', async () => {
+  const { compileCases, publishableCases } = await import('../scripts/compileCases.mjs');
+  const source = await compileCases();
+  const expected = publishableCases(source, process.env).map((c: { slug: string }) => c.slug).sort();
+  assert.deepEqual(PROOF_CASES.map((c) => c.slug).sort(), expected, 'the built bundle carries exactly the publishable cases');
   const proof = rootOf(fs.readFileSync(fileFor('/proof'), 'utf8')).inner;
+  for (const held of source.filter((c: { slug: string }) => !expected.includes(c.slug))) {
+    const route = `/proof/cases/${held.slug}`;
+    assert.ok(!proof.includes(`href="${route}"`), `/proof must not link the held case ${route}`);
+    assert.ok(!fs.existsSync(fileFor(route)), `${route}: a held case must have no built page`);
+  }
   const words = (text: string) => text.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w));
   for (const c of PROOF_CASES) {
     const route = `/proof/cases/${c.slug}`;
@@ -392,8 +403,8 @@ test('every proof case ships its full narrative, its video facade and its /proof
     const inner = rootOf(html).inner;
     const text = decode(inner.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
     for (const field of [c.title, c.lead]) assert.ok(text.includes(field), `${route}: "${field.slice(0, 40)}"`);
-    const source = c.body.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^#+\s*|^-\s+/gm, '');
-    const missing = words(source).filter((w) => !text.includes(w));
+    const body = c.body.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^#+\s*|^-\s+/gm, '');
+    const missing = words(body).filter((w) => !text.includes(w));
     assert.deepEqual(missing, [], `${route}: body words missing from the initial HTML`);
     assert.doesNotMatch(inner, /<iframe\b/i, `${route}: no frame in the initial HTML`);
     if (c.youtube) {
