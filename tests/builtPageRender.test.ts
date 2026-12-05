@@ -550,6 +550,14 @@ test('/proof anchor targets clear both sticky bars on a jump', () => {
     const id = a.getAttribute('href')!.slice(1);
     if (id && id !== 'main-content') ids.add(id);
   }
+  // Unlinked fragments are deep-link targets too (shared links, legacy hashes):
+  // every id in the page body except the main landmark and React-generated ids.
+  for (const el of doc.querySelectorAll('#main-content [id]')) {
+    if (!/^_R|:/.test(el.id)) ids.add(el.id);
+  }
+  for (const legacy of ['authority', 'receipts', 'drift', 'substrate', 'runnable-proof', 'control-plane', 'gate-cascade', 'economics']) {
+    assert.ok(ids.has(legacy), `#${legacy} is still a /proof fragment target`);
+  }
   assert.ok(ids.size >= 5, `expected the sub-nav targets plus #gate-simulator, got ${[...ids].join(', ')}`);
   for (const id of ids) {
     const el = doc.getElementById(id);
