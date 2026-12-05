@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
   resolveGaConfig,
@@ -61,18 +61,22 @@ function ensureGtagLoaded(cfg: GaRuntimeConfig): void {
 const GoogleAnalytics = () => {
   const { pathname, search } = useLocation();
   const analyticsPath = redactUrlForAnalytics(`${pathname}${search}`);
+  // The page the visitor was on before this in-app route change (null on entry).
+  const previousHref = useRef<string | null>(null);
 
   useEffect(() => {
     if (!gaConfig) return;
     ensureGtagLoaded(gaConfig);
+    // Refresh the cleaned page context now, on the route change and before any hit
+    // (automatic events included); the previous in-app page is the referrer.
+    setAnalyticsPageContext(window, previousHref.current);
+    previousHref.current = window.location.href;
     // Defer the send one frame: this <Analytics> effect runs BEFORE the routed
     // page's usePageMeta effect in the same commit (it is a sibling mounted
     // earlier in the tree), so document.title still holds the PREVIOUS route's
     // title here. requestAnimationFrame fires after the commit's effects flush,
     // once usePageMeta has set the new title — so page_path and page_title agree.
     const raf = requestAnimationFrame(() => {
-      // Refresh the cleaned page context so later automatic events carry this route.
-      setAnalyticsPageContext(window);
       window.gtag?.('event', 'page_view', {
         page_path: analyticsPath,
         page_location: redactUrlForAnalytics(window.location.href),

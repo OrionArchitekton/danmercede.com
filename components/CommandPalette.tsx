@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, X, ArrowRight, FileText, BookOpen, Wrench, Layers, Compass } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { WORKS } from '../constants';
-import { trackEvent } from '../analytics/gaConfig';
+import { analyticsReferrer, trackEvent } from '../analytics/gaConfig';
 import { ctaClickParams } from '../analytics/ctaClick';
 import { THOUGHTS_META, GUIDES_META, DIAGRAMS_META } from '../constants.meta.generated';
 
@@ -104,7 +104,7 @@ export const CommandPalette: React.FC<{ isOpen: boolean; onClose: () => void }> 
     // cannot see them; report the Contact jump here through the same helper.
     // Navigation never depends on analytics: a failure here is swallowed.
     try {
-      const cta = ctaClickParams({ href: item.href, label: item.title, location: 'command_palette', pageHref: window.location.href, referrer: document.referrer });
+      const cta = ctaClickParams({ href: item.href, label: item.title, location: 'command_palette', pageHref: window.location.href, referrer: analyticsReferrer(window) });
       if (cta) trackEvent(window, 'cta_click', cta);
     } catch {
       // Measurement only; continue to navigate.

@@ -1,5 +1,5 @@
 import { SITE_ORIGIN } from '../siteOrigin';
-import { trackEvent, type GaDebugTarget } from './gaConfig';
+import { analyticsReferrer, trackEvent, type GaDebugTarget } from './gaConfig';
 import { carriesPersonalData } from './personalData';
 import { CASE_STUDIES } from '../constants';
 import { DIAGRAMS_META, GUIDES_META, NOTES_SEO, THOUGHTS_META } from '../constants.meta.generated';
@@ -181,7 +181,9 @@ export function installCtaClickTracking(win: CtaWindow): () => void {
     const target = event.target as { closest?: (s: string) => Element | null } | null;
     const anchor = typeof target?.closest === 'function' ? target.closest('a[href]') : null;
     if (!anchor) return;
-    const params = ctaClickFromAnchor(anchor, win.location.href, win.document.referrer);
+    // The in-app referrer the page context set (the previous in-app page after a
+    // client-side navigation), else document.referrer.
+    const params = ctaClickFromAnchor(anchor, win.location.href, analyticsReferrer(win));
     if (params) trackEvent(win, 'cta_click', params);
   };
   win.document.addEventListener('click', onClick, true);

@@ -159,16 +159,35 @@ export function trackEvent(
 // address or a phone number in them, in any encoded form (owner decision 2026-12-05).
 const CAMPAIGN_PARAMS = new Set(['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']);
 
+// A path segment the same detector flags (a phone number or an email address typed
+// into a URL the 404 shell or the /works/:slug/* route renders) is replaced with this
+// placeholder. Clean segments and the trailing slash are kept as they are.
+export const REDACTED_SEGMENT = '_redacted';
+
+// Query pairs as raw text, decoded strictly: URLSearchParams turns a bad escape into
+// a replacement character, which would hide it from the detector, so a value that
+// does not decode is null and is treated as personal.
+function strictQueryPairs(search: string): Array<[string, string | null]> {
+  const decode = (raw: string): string | null => {
+    try { return decodeURIComponent(raw.replace(/\+/g, ' ')); } catch { return null; }
+  };
+  return search.replace(/^\?/, '').split('&').filter(Boolean).map((part) => {
+    const eq = part.indexOf('=');
+    return [decode(eq < 0 ? part : part.slice(0, eq)) ?? '', eq < 0 ? '' : decode(part.slice(eq + 1))];
+  });
+}
+
 export function redactUrlForAnalytics(href: string): string {
   const absolute = /^[a-z][a-z0-9+.-]*:/i.test(href);
   const url = new URL(href, 'https://www.danmercede.com');
   const kept = new URLSearchParams();
-  url.searchParams.forEach((value, key) => {
+  for (const [key, value] of strictQueryPairs(url.search)) {
     // Campaign values are free text; one carrying personal data is dropped too.
-    if (CAMPAIGN_PARAMS.has(key) && !carriesPersonalData(value)) kept.append(key, value);
-  });
+    if (CAMPAIGN_PARAMS.has(key) && value !== null && !carriesPersonalData(value)) kept.append(key, value);
+  }
   const query = kept.toString();
-  const rest = `${url.pathname}${query ? `?${query}` : ''}`;
+  const path = url.pathname.split('/').map((seg) => (seg && carriesPersonalData(seg) ? REDACTED_SEGMENT : seg)).join('/');
+  const rest = `${path}${query ? `?${query}` : ''}`;
   return absolute ? `${url.origin}${rest}` : rest;
 }
 
@@ -180,8 +199,11 @@ export function redactEventUrl<T extends { url: string }>(event: T): T {
 
 // GA4 fills dl and dr on page_view and on its automatic events (outbound click,
 // scroll) from the page context unless the hit sets them. The cleaned context is set
-// globally with gtag('set') before config and again on every in-app navigation, so
-// no hit falls back to the raw address bar or document.referrer.
+// globally with gtag('set') before config and again on every in-app route change,
+// before that route's hit, so no hit falls back to the raw address bar or
+// document.referrer. After an in-app navigation the referrer is the previous in-app
+// page (document.referrer still names the entry page), and cta_click reads the same
+// referrer through analyticsReferrer.
 export interface AnalyticsPageContext { page_location: string; page_referrer?: string }
 type PageContextSource = { location: { href: string }; document: { referrer: string } };
 
@@ -195,11 +217,22 @@ function redactReferrerForAnalytics(referrer: string): string | undefined {
   return url.host ? `${url.protocol}//${url.host}/` : undefined;
 }
 
-export function analyticsPageContext(win: PageContextSource): AnalyticsPageContext {
-  const referrer = redactReferrerForAnalytics(win.document.referrer ?? '');
+export function analyticsPageContext(win: PageContextSource, previousHref?: string | null): AnalyticsPageContext {
+  const referrer = redactReferrerForAnalytics(previousHref ?? win.document.referrer ?? '');
   return { page_location: redactUrlForAnalytics(win.location.href), ...(referrer ? { page_referrer: referrer } : {}) };
 }
 
-export function setAnalyticsPageContext(win: PageContextSource & { gtag?: (...args: unknown[]) => void }): void {
-  win.gtag?.('set', analyticsPageContext(win));
+// The raw referrer each window's current page was reached from (cleaned when sent).
+const currentReferrer = new WeakMap<object, string>();
+
+export function analyticsReferrer(win: PageContextSource): string {
+  return currentReferrer.get(win) ?? win.document.referrer ?? '';
+}
+
+export function setAnalyticsPageContext(
+  win: PageContextSource & { gtag?: (...args: unknown[]) => void },
+  previousHref?: string | null,
+): void {
+  currentReferrer.set(win, previousHref ?? win.document.referrer ?? '');
+  win.gtag?.('set', analyticsPageContext(win, previousHref));
 }

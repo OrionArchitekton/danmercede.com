@@ -1,31 +1,55 @@
 // One detector for personal data in a value bound for Google Analytics: a campaign
-// tag in page_view and GA's automatic events (gaConfig.redactUrlForAnalytics), and
-// a link label in cta_click (ctaClick). A value is checked at every decode step, so
-// a percent-encoded or repeatedly encoded address or number is caught. A value still
-// changing at the decode limit, or one that fails to decode, is treated as carrying
-// personal data (fail closed). A stray % that is not an escape is ordinary text.
+// tag or a path segment in page_view and GA's automatic events
+// (gaConfig.redactUrlForAnalytics), and a link label in cta_click (ctaClick). A value
+// is checked at every decode step, so a percent-encoded or repeatedly encoded
+// address or number is caught. A value still changing at the decode limit, or one
+// that fails to decode, is treated as carrying personal data (fail closed). A value
+// that is clean once fully decoded is kept. A stray % that is not an escape is
+// ordinary text.
 
 const DECODE_LIMIT = 6;
-// A phone number: seven or more digits once spaces, dots, dashes, parentheses and a
-// leading plus are removed (555-0100, (555) 010-0199, +1 555.010.0199).
+const ESCAPE = /%[0-9a-f]{2}/i;
+// Every Unicode dash or hyphen (dash punctuation, the minus sign, the soft hyphen)
+// reads as an ASCII hyphen, and every decimal digit in any script as its ASCII digit.
+const UNICODE_DASHES = /[\p{Pd}−­]/gu;
+const UNICODE_DIGITS = /\p{Nd}/gu;
+// A phone number: seven or more digits once spaces, dots, hyphens, parentheses and
+// a plus are removed (555-0100, (555) 010-0199, +1 555.010.0199).
 const PHONE_SEPARATORS = /[\s.\-()+]/g;
 const PHONE_DIGITS = /\d{7,}/;
+// An ISO date is not a phone number: YYYY-MM-DD, or YYYYMMDD set off from other
+// digits. Only the date's own digits are exempt; any other digits still count.
+const ISO_DATE = /(?<!\d)(?:19|20)\d{2}(-?)(?:0[1-9]|1[0-2])\1(?:0[1-9]|[12]\d|3[01])(?!\d)/g;
+
+function asciiDigit(ch: string): string {
+  // Decimal digits sit in runs of ten in Unicode, zero first: step back to the zero.
+  const cp = ch.codePointAt(0)!;
+  let zero = cp;
+  while (zero > cp - 9 && /\p{Nd}/u.test(String.fromCodePoint(zero - 1))) zero -= 1;
+  return String(cp - zero);
+}
+
+export function normalizeForDetection(value: string): string {
+  return value.normalize('NFKC').replace(UNICODE_DASHES, '-').replace(UNICODE_DIGITS, asciiDigit);
+}
 
 function looksPersonal(value: string): boolean {
-  // NFKC folds look-alikes such as a fullwidth at sign or fullwidth digits.
-  const v = value.normalize('NFKC');
-  return v.includes('@') || PHONE_DIGITS.test(v.replace(PHONE_SEPARATORS, ''));
+  // NFKC folds look-alikes such as a fullwidth or small at sign.
+  const v = normalizeForDetection(value);
+  if (v.includes('@')) return true;
+  return PHONE_DIGITS.test(v.replace(ISO_DATE, '_').replace(PHONE_SEPARATORS, ''));
 }
 
 export function carriesPersonalData(value: string): boolean {
   let v = value;
   for (let i = 0; i < DECODE_LIMIT; i += 1) {
     if (looksPersonal(v)) return true;
-    if (!/%[0-9a-f]{2}/i.test(v)) return false;
+    if (!ESCAPE.test(v)) return false;
     let next: string;
     try { next = decodeURIComponent(v); } catch { return true; }
     if (next === v) return false;
     v = next;
   }
-  return true;
+  // Fully decoded at the limit: judge the final value. Still escaped: fail closed.
+  return ESCAPE.test(v) || looksPersonal(v);
 }

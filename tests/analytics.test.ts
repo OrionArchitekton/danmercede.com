@@ -196,6 +196,120 @@ test('one personal-data detector is shared by redactUrlForAnalytics and the cta_
   assert.equal(label('alex%2540example.com'), 'connect');
 });
 
+// PR 286 cycle 2 (HIGH): Unicode dashes and non-ASCII digits are normalized before
+// the phone and email checks.
+test('carriesPersonalData normalizes Unicode dashes and digits before detecting', async () => {
+  const { carriesPersonalData } = await import('../analytics/personalData');
+  for (const v of ['415\u2011555\u20110132', '415\u2212555\u22120132', '415\u2010555\u20100132', '415\uFE63555\uFE630132',
+    '+\u0661 \u0664\u0661\u0665 \u0665\u0665\u0665 \u0660\u0661\u0663\u0662', '\u096A\u0967\u096B\u096B\u096B\u0966\u0967\u0969\u0968',
+    '\uFF14\uFF11\uFF15\uFF15\uFF15\uFF10\uFF11', 'alex\uFE6Bexample.com']) {
+    assert.equal(carriesPersonalData(v), true, JSON.stringify(v));
+    assert.equal(carriesPersonalData(encodeURIComponent(v)), true, `encoded ${JSON.stringify(v)}`);
+  }
+});
+
+// PR 286 cycle 2: an ISO date (YYYY-MM-DD, or YYYYMMDD set off by separators) is not
+// a phone number, so date-stamped campaign names survive. A phone number with the
+// same digit count is still dropped.
+test('carriesPersonalData exempts ISO date shapes from the phone rule', async () => {
+  const { carriesPersonalData } = await import('../analytics/personalData');
+  for (const v of ['weekly-2026-12-05', '2026-12-05', 'launch_20261205', 'weekly-20261205-promo', 'ed-2026\u201112\u201105']) {
+    assert.equal(carriesPersonalData(v), false, v);
+  }
+  for (const v of ['5550-1234', '55501234', '555 01234', 'weekly-5550-1234', '2026-13-05', 'call-20261205-5550100']) {
+    assert.equal(carriesPersonalData(v), true, v);
+  }
+  const { redactUrlForAnalytics } = await import('../analytics/gaConfig');
+  assert.equal(redactUrlForAnalytics('/?utm_campaign=weekly-2026-12-05'), '/?utm_campaign=weekly-2026-12-05');
+  assert.equal(redactUrlForAnalytics('/?utm_source=li&utm_content=5550-1234'), '/?utm_source=li');
+});
+
+// PR 286 cycle 2: a value that is clean once fully decoded is kept; one still
+// changing at the decode limit is not.
+test('carriesPersonalData keeps a value that is clean once fully decoded', async () => {
+  const { carriesPersonalData } = await import('../analytics/personalData');
+  const encode = (v: string, n: number) => { let out = v; for (let i = 0; i < n; i += 1) out = encodeURIComponent(out); return out; };
+  assert.equal(carriesPersonalData(encode('spring sale', 6)), false);
+  assert.equal(carriesPersonalData(encode('spring sale', 7)), true);
+  assert.equal(carriesPersonalData(encode('alex@example.com', 6)), true);
+});
+
+// PR 286 cycle 2: URLSearchParams decodes bad escapes leniently, so a campaign value
+// with badly encoded bytes is treated as personal and dropped.
+test('redactUrlForAnalytics drops a campaign value with badly encoded bytes', async () => {
+  const { redactUrlForAnalytics } = await import('../analytics/gaConfig');
+  assert.equal(redactUrlForAnalytics('/?utm_source=li&utm_content=%E0%A4%A'), '/?utm_source=li');
+  assert.equal(redactUrlForAnalytics('/?utm_source=li&utm_content=caf%C3'), '/?utm_source=li');
+  assert.equal(redactUrlForAnalytics('/?utm_source=li&utm_term=caf%C3%A9+cr%C3%A8me'), '/?utm_source=li&utm_term=caf%C3%A9+cr%C3%A8me');
+});
+
+// PR 286 cycle 2 (HIGH): a path segment the shared detector flags is replaced with
+// a fixed placeholder in page_location, page_path and page_referrer. Clean segments,
+// the query rules and the trailing slash stay as they were.
+test('redactUrlForAnalytics replaces a path segment that carries personal data', async () => {
+  const { redactUrlForAnalytics } = await import('../analytics/gaConfig');
+  assert.equal(redactUrlForAnalytics('https://www.danmercede.com/works/proctor/415-555-0132'), 'https://www.danmercede.com/works/proctor/_redacted');
+  assert.equal(redactUrlForAnalytics('https://www.danmercede.com/alex%40example.com'), 'https://www.danmercede.com/_redacted');
+  assert.equal(redactUrlForAnalytics('/alex%2540example.com/x/?utm_source=li&utm_content=5550100'), '/_redacted/x/?utm_source=li');
+  assert.equal(redactUrlForAnalytics('/works/proctor/415\u2011555\u20110132/'), '/works/proctor/_redacted/');
+  assert.equal(redactUrlForAnalytics('/notes/2026-12-05-field-note'), '/notes/2026-12-05-field-note');
+});
+
+test('redactUrlForAnalytics leaves every published route unchanged', async () => {
+  const { redactUrlForAnalytics } = await import('../analytics/gaConfig');
+  const { DIAGRAMS_META, GUIDES_META, NOTES_SEO, THOUGHTS_META } = await import('../constants.meta.generated');
+  const { CASE_STUDIES } = await import('../constants');
+  const { WORKS_SHOWCASE_SUMMARIES } = await import('../worksShowcaseIndex');
+  const paths = [
+    ...THOUGHTS_META.map((t) => `/thoughts/${t.slug}`), ...GUIDES_META.map((g) => `/guides/${g.slug}`),
+    ...DIAGRAMS_META.map((d) => `/diagrams/${d.slug}`), ...NOTES_SEO.map((n) => `/notes/${n.slug}`),
+    ...CASE_STUDIES.map((c) => `/case-studies/${c.slug}`), ...WORKS_SHOWCASE_SUMMARIES.map((w) => w.routePath),
+  ];
+  assert.ok(paths.length > 200);
+  for (const p of paths) assert.equal(redactUrlForAnalytics(`https://www.danmercede.com${p}`), `https://www.danmercede.com${p}`, p);
+});
+
+// PR 286 cycle 2: the page context is refreshed on every route change before the
+// hit, and an in-app navigation reports the previous in-app page (cleaned) as the
+// referrer, for page_view, GA's automatic events and cta_click alike.
+test('the page context reports the previous in-app page as the referrer', async () => {
+  const { analyticsPageContext, setAnalyticsPageContext, analyticsReferrer } = await import('../analytics/gaConfig');
+  const win = { location: { href: 'https://www.danmercede.com/connect' }, document: { referrer: 'https://news.example/item' } };
+  assert.deepEqual(analyticsPageContext(win, 'https://www.danmercede.com/works/proctor/5550100?utm_source=li&q=x#top'),
+    { page_location: 'https://www.danmercede.com/connect', page_referrer: 'https://www.danmercede.com/works/proctor/_redacted?utm_source=li' });
+  assert.deepEqual(analyticsPageContext(win, null), { page_location: 'https://www.danmercede.com/connect', page_referrer: 'https://news.example/item' });
+  assert.deepEqual(analyticsPageContext({ ...win, document: { referrer: 'https://news.example/u/alex%40example.com' } }),
+    { page_location: 'https://www.danmercede.com/connect', page_referrer: 'https://news.example/u/_redacted' });
+  const calls: unknown[][] = [];
+  const live = { ...win, gtag: (...a: unknown[]) => { calls.push(a); } };
+  assert.equal(analyticsReferrer(live), 'https://news.example/item');
+  setAnalyticsPageContext(live, 'https://www.danmercede.com/speaking');
+  assert.deepEqual(calls, [['set', { page_location: 'https://www.danmercede.com/connect', page_referrer: 'https://www.danmercede.com/speaking' }]]);
+  assert.equal(analyticsReferrer(live), 'https://www.danmercede.com/speaking');
+  setAnalyticsPageContext(live);
+  assert.equal(analyticsReferrer(live), 'https://news.example/item');
+});
+
+test('cta_click reads the in-app referrer that the page context set', async () => {
+  const { JSDOM } = await import('jsdom');
+  const { setAnalyticsPageContext } = await import('../analytics/gaConfig');
+  const { installCtaClickTracking } = await import('../analytics/ctaClick');
+  const dom = new JSDOM('<!doctype html><html><body><a id="c" href="/connect">Contact</a></body></html>',
+    { url: 'https://www.danmercede.com/works', referrer: 'https://www.linkedin.com/feed/' });
+  const win = dom.window as unknown as Window & { gtag?: (...a: unknown[]) => void };
+  const calls: unknown[][] = [];
+  win.gtag = (...a: unknown[]) => { calls.push(a); };
+  win.document.addEventListener('click', (e) => e.preventDefault());
+  setAnalyticsPageContext(win, 'https://www.danmercede.com/speaking');
+  const uninstall = installCtaClickTracking(win);
+  win.document.getElementById('c')!.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+  uninstall();
+  const hit = calls.find((c) => c[1] === 'cta_click')!;
+  assert.equal((hit[2] as Record<string, unknown>).page_referrer, 'https://www.danmercede.com/speaking');
+  assert.match(read('components/CommandPalette.tsx'), /referrer: analyticsReferrer\(window\)/);
+  assert.doesNotMatch(read('components/CommandPalette.tsx'), /referrer: document\.referrer/);
+});
+
 // Issue 283: GA fills dl and dr on page_view and on its automatic click and scroll
 // events from the page context, so the cleaned location and referrer are set
 // globally (gtag set) before config and again on every in-app navigation.
@@ -217,13 +331,14 @@ test('analyticsPageContext cleans the page location and referrer, keeping clean 
   assert.doesNotThrow(() => setAnalyticsPageContext({ ...win('https://www.danmercede.com/', '') }));
 });
 
-test('Analytics.tsx sets the cleaned page context before config and before every page_view', () => {
+test('Analytics.tsx sets the cleaned page context before config and on every route change before the hit', () => {
   const src = read('components/Analytics.tsx');
-  const set = src.indexOf('setAnalyticsPageContext(window)');
-  assert.ok(set > 0 && set < src.indexOf("gtag('config'"), 'page context is set before the config call');
-  const raf = src.slice(src.indexOf('requestAnimationFrame'));
-  assert.ok(raf.indexOf('setAnalyticsPageContext(window)') >= 0
-    && raf.indexOf('setAnalyticsPageContext(window)') < raf.indexOf("'page_view'"), 'page context is refreshed before each page_view');
+  const first = src.indexOf('setAnalyticsPageContext(window)');
+  assert.ok(first > 0 && first < src.indexOf("gtag('config'"), 'page context is set before the config call');
+  const effect = src.slice(src.indexOf('ensureGtagLoaded(gaConfig);'));
+  const refresh = effect.indexOf('setAnalyticsPageContext(window, previousHref.current)');
+  assert.ok(refresh >= 0 && refresh < effect.indexOf('requestAnimationFrame'), 'refreshed synchronously on the route change, before the queued page_view');
+  assert.ok(effect.indexOf('previousHref.current = window.location.href') > refresh, 'the current page becomes the next referrer');
 });
 
 // 2026-09-29 final review: the policy says every other query value is removed before
