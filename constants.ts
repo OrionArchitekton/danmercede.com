@@ -1091,6 +1091,11 @@ export const WORKS_HUB = {
 // Do not add a line here without a `verify` a stranger can run.
 // tests/proofEvidence.test.ts enforces that, and enforces that the limits tier
 // stays non-empty: a proof page that only lists wins is marketing.
+// Same rule as the sitemap's thoughtPaths() and guidePaths() in seoMeta.ts
+// (which imports this module, so it cannot be imported here).
+const PUBLISHED_ESSAYS = THOUGHTS_META.filter((t) => t.slug).length;
+const PUBLISHED_GUIDES = GUIDES_META.filter((g) => g.slug).length;
+
 export const PROOF_EVIDENCE: EvidenceTier[] = [
   {
     id: 'independent',
@@ -1270,8 +1275,10 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
     claims: [
       {
         kind: 'check',
+        // Counted from the corpus the sitemap is built from (seoMeta thoughtPaths
+        // and guidePaths), so the numbers follow every content sync.
         claim:
-          '51 individually addressable articles are self-published on danmercede.com: 42 essays under /thoughts and 9 long-form guides under /guides, each enumerated in the public sitemap, read 2026-09-29.',
+          `${PUBLISHED_ESSAYS + PUBLISHED_GUIDES} individually addressable articles are self-published on danmercede.com: ${PUBLISHED_ESSAYS} essays under /thoughts and ${PUBLISHED_GUIDES} long-form guides under /guides, each enumerated in the public sitemap, counted when this page was built.`,
         verify:
           "curl -s https://www.danmercede.com/sitemap.xml | grep -oE 'danmercede.com/(thoughts|guides)/' | sort | uniq -c",
         verifyKind: 'command',
