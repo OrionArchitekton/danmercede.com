@@ -128,7 +128,8 @@ export const VENTURES: Venture[] = [
     status: "SMB CONSULTING · LIVE",
     logo: "/oia-shield-only-dark.png",
     slug: "orion-intelligence",
-    link: "https://www.orionintelligenceagency.com"
+    // Same campaign-tag convention as READINESS_SCAN (hub CTAs), so OIA sees this referral.
+    link: "https://www.orionintelligenceagency.com/?utm_source=danmercede.com&utm_medium=hub_cta&utm_campaign=ecosystem"
   },
   {
     name: "Orion Apex Capital",
@@ -1333,7 +1334,7 @@ export const PRIVACY_SECTIONS: { heading: string; body: string }[] = [
   },
   {
     heading: '3. Analytics and Cookies',
-    body: 'This site uses Google Analytics 4 to count page views and these interactions: clicking the email link, clicking the LinkedIn link, clicking Contact triage, Speaking inquiry links, or Orion Intelligence Agency Readiness Scan links, running the gate simulator, and following links from a guide to another guide, a project, an example, the simulator, the newsletter, or Contact. Guide and interaction click events record only non-personal routing context (such as guide identifier, destination category, path, or intent identifier) without destination query strings, fragments, or personal contact details. They measure clicks, not completed subscriptions or inquiries. If a page fails to start cleanly in your browser, it also sends a technical error report that carries only the page address. Google Analytics sets first-party cookies to tell visits apart. IP anonymization is on, and advertising storage, ad personalization, and ad user data are turned off. Page views record the page address and campaign tags only; any other part of the query string of a link is removed before it is sent. We do not use advertising cookies and do not sell or share analytics data for advertising.',
+    body: 'This site uses Google Analytics 4 to count page views and these interactions: clicking the email link, clicking the LinkedIn link, clicking Contact triage, Speaking inquiry links, or Orion Intelligence Agency Readiness Scan links, running the gate simulator, clicking any link to Contact, Speaking, Orion Intelligence Agency, or email (which records the page section and the link label shown on this site), and following links from a guide to another guide, a project, an example, the simulator, the newsletter, or Contact. Guide and interaction click events record only non-personal routing context (such as guide identifier, destination category, path, or intent identifier) without destination query strings, fragments, or personal contact details. They measure clicks, not completed subscriptions or inquiries. If a page fails to start cleanly in your browser, it also sends a technical error report that carries only the page address. Google Analytics sets first-party cookies to tell visits apart. IP anonymization is on, and advertising storage, ad personalization, and ad user data are turned off. Page views record the page address and campaign tags only; any other part of the query string of a link is removed before it is sent. We do not use advertising cookies and do not sell or share analytics data for advertising.',
   },
   {
     heading: '4. Your Choices',

@@ -4,6 +4,7 @@ slug: where-claude-code-usage-goes
 date: 2026-10-23
 reviewed: 2026-11-17
 modified: 2026-11-17
+youtube: i-tnDWoZUP4
 image: /assets/guides/claude-code-usage/token-vs-cost-share.webp
 image_alt: "One week of Claude Code usage: cache reads are 97 percent of tokens but 46 percent of API list-price cost, while cache writes are about 3 percent of tokens and 38 percent of cost."
 category: Agent Engineering

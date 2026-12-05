@@ -472,11 +472,13 @@ export const GUIDES_META: GuideMeta[] = [
     "slug": "build-a-supervisor-agent",
     "date": "2026-10-31",
     "reviewed": "2026-10-31",
+    "youtube": "FR_1A1tzRpY",
     "category": "Agent Engineering",
     "description": "On 2026-10-31 one Claude Code session supervised four Codex threads and a second Claude Code session for a full day while I mostly made decisions. This guide shows how to build that supervisor from built-in messaging, plain files and a few small scripts, and the seven mistakes that became its rules.",
     "lead": "You run several coding agents on one project, and somewhere along the way you became the message bus between them. A supervisor session fixes that. You talk to it, and it keeps every other session moving, routes their questions, checks their work, merges what passes and brings you only the real decisions.",
     "readingMinutes": 23,
     "formatLabels": [
+      "Video",
       "Code + Diagrams"
     ]
   },
@@ -486,6 +488,7 @@ export const GUIDES_META: GuideMeta[] = [
     "date": "2026-10-23",
     "modified": "2026-11-17",
     "reviewed": "2026-11-17",
+    "youtube": "i-tnDWoZUP4",
     "image": "/assets/guides/claude-code-usage/token-vs-cost-share.webp",
     "imageAlt": "One week of Claude Code usage: cache reads are 97 percent of tokens but 46 percent of API list-price cost, while cache writes are about 3 percent of tokens and 38 percent of cost.",
     "category": "Agent Engineering",
@@ -493,6 +496,7 @@ export const GUIDES_META: GuideMeta[] = [
     "lead": "A high cache hit rate does not mean a low token cost. In my seven-day Claude Code sample, cache reads were 97% of tokens and 46% of API list-price cost; cache writes were about 3% of tokens and 38% of that cost. Measure the token mix and price each bucket before changing how you use agents.",
     "readingMinutes": 14,
     "formatLabels": [
+      "Video",
       "Code + Diagrams"
     ]
   },
@@ -501,11 +505,13 @@ export const GUIDES_META: GuideMeta[] = [
     "slug": "agent-development-evidence-handoff",
     "date": "2026-10-19",
     "reviewed": "2026-10-31",
+    "youtube": "xS6qt26B4i8",
     "category": "Agent tooling",
     "description": "Retain exact worktree-report bytes, pass compact context and independently re-observe before completing a local demonstration.",
     "lead": "A useful handover preserves what the first worker saw while making the next worker check what is true now.",
     "readingMinutes": 7,
     "formatLabels": [
+      "Video",
       "Code"
     ]
   },
@@ -529,11 +535,13 @@ export const GUIDES_META: GuideMeta[] = [
     "slug": "git-worktree-overlap-report",
     "date": "2026-10-19",
     "reviewed": "2026-10-19",
+    "youtube": "jOZgj8JN7B8",
     "category": "Open source",
     "description": "Use explicit Git worktree observations, exact path identities and coverage states to coordinate concurrent changes.",
     "lead": "Two clean-looking command runs are not enough when one checkout was never observed. Start with coverage, then look at the shared paths.",
     "readingMinutes": 6,
     "formatLabels": [
+      "Video",
       "Code"
     ]
   },
@@ -542,11 +550,13 @@ export const GUIDES_META: GuideMeta[] = [
     "slug": "capture-agent-results-with-byte-bounded-snapshots",
     "date": "2026-10-18",
     "reviewed": "2026-10-19",
+    "youtube": "lfxVYGI3qNk",
     "category": "Agent tooling",
     "description": "Store complete text privately, pass a byte-bounded snapshot, and recover exact results by reference.",
     "lead": "A small selected view is useful only when the original result remains recoverable and failures stay visible.",
     "readingMinutes": 5,
     "formatLabels": [
+      "Video",
       "Code"
     ]
   },
@@ -748,11 +758,13 @@ export const GUIDES_META: GuideMeta[] = [
     "slug": "why-agent-code-needs-layered-review",
     "date": "2026-07-04",
     "reviewed": "2026-09-29",
+    "youtube": "L0JZaEvYJNE",
     "category": "Agent Engineering",
     "description": "I put one 20-line log-scrubbing function through four independent review layers while hardening a self-hosted LLM-observability backup. Each layer caught a real defect the others missed, and one layer reproduced a secret leak that an earlier layer had explicitly certified as safe. The case for layered review of AI-written code, with the five bugs and the fixes.",
     "lead": "A security reviewer read my diff and certified the exact property that was broken: no overlap mis-redaction. One layer later, a different reviewer reproduced a partial secret in the logs. Same code, opposite verdict. That gap is the whole argument.",
     "readingMinutes": 10,
     "formatLabels": [
+      "Video",
       "Code + Diagrams"
     ]
   },
@@ -1004,6 +1016,12 @@ export const DIAGRAMS_META: Diagram[] = [
 ];
 
 export const NOTES_SEO: NoteSeo[] = [
+  {
+    "slug": "2026-12-04-write-down-the-no",
+    "title": "Write Down the No",
+    "date": "2026-12-04T19:30:00-08:00",
+    "claim": "When an agent keeps asking for something you already said you don't have, the fix is not a better answer. It is a written rule in agent memory that the thing does not..."
+  },
   {
     "slug": "2026-11-21-the-default-picked-the-gpu",
     "title": "The Default Picked the GPU",

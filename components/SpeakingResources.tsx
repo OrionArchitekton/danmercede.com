@@ -53,6 +53,7 @@ export function SpeakingResources() {
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/10 pt-4">
             <a
               href={contactHref(SPEAKING_CONTACT)}
+              data-cta-location="speaking_resources"
               onClick={() => trackEvent(window, 'generate_lead', { method: 'email', intent: 'speaking' })}
               className="inline-flex min-h-[44px] items-center gap-2 rounded-sm bg-copper-300 px-5 text-sm font-semibold text-slate-950 hover:bg-copper-400 transition-colors"
             >

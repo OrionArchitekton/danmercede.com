@@ -10,6 +10,7 @@ import {
   type GaRuntimeConfig,
 } from '../analytics/gaConfig';
 import { guideNextStep } from '../analytics/guideJourney';
+import { installCtaClickTracking } from '../analytics/ctaClick';
 
 const VercelAnalytics = (_props: { beforeSend?: typeof redactEventUrl }) => null;
 const SpeedInsights = (_props: { beforeSend?: typeof redactEventUrl }) => null;
@@ -94,6 +95,13 @@ const GoogleAnalytics = () => {
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
   }, [pathname]);
+
+  // cta_click: one delegated listener for every link to /connect, /speaking, OIA,
+  // email, or a booking page (analytics/ctaClick). Same gaConfig gate as page_view.
+  useEffect(() => {
+    if (!gaConfig) return;
+    return installCtaClickTracking(window);
+  }, []);
 
   return null;
 };

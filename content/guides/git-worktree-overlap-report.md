@@ -3,6 +3,7 @@ title: See overlapping work without guessing who owns it
 slug: git-worktree-overlap-report
 date: 2026-10-19
 reviewed: 2026-10-19
+youtube: jOZgj8JN7B8
 category: Open source
 description: Use explicit Git worktree observations, exact path identities and coverage states to coordinate concurrent changes.
 lead: Two clean-looking command runs are not enough when one checkout was never observed. Start with coverage, then look at the shared paths.
