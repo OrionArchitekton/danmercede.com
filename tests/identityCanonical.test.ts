@@ -85,17 +85,14 @@ test('PERSON_ID / WEBSITE_ID are anchored to the canonical www host', () => {
   assert.equal(SITE_ORIGIN, 'https://www.danmercede.com');
 });
 
-test('canonical Person.sameAs covers the spokes, GitHub and the NODES speaker credential', () => {
+test('canonical Person.sameAs covers external authority profiles and excludes redirected satellites and same-origin paths', () => {
   const person = allNodes().find((n) => n['@type'] === 'Person');
   assert.ok(person, 'Person node must be declared');
   const sameAs = ((person.sameAs as string[]) || []).map((u) => u.replace(/\/+$/, ''));
   const required = [
-    'https://www.danielmercede.com',
-    'https://www.danmercede.info',
-    'https://www.danielmercede.info',
-    'https://www.danmercede.com/notes',
+    'https://www.linkedin.com/in/danmercede',
     'https://github.com/OrionArchitekton',
-    // A4 — the dev.to author profile we actually publish to via /syndicate
+    // A4: the dev.to author profile we actually publish to via /syndicate
     // (live: dev.to user 3923648 "Dan Mercede", github OrionArchitekton). Locking
     // it here keeps the Person emitter and this contract in lockstep so the live
     // syndication spoke cannot silently drop out of the canonical identity graph.
@@ -105,9 +102,20 @@ test('canonical Person.sameAs covers the spokes, GitHub and the NODES speaker cr
     'https://neo4j.com/nodes/speakers/dan-mercede',
     'https://pypi.org/project/schemafit',
     'https://pypi.org/project/mcp-context-budget',
+    'https://forum.uipath.com/t/this-years-uipath-agenthack-finalist-teams-are-here/5762660',
+    'https://www.orionintelligenceagency.com/about',
   ];
   for (const r of required) {
     assert.ok(sameAs.includes(r), `Person.sameAs must include ${r}`);
+  }
+  const excluded = [
+    'https://www.danielmercede.com',
+    'https://www.danmercede.info',
+    'https://www.danielmercede.info',
+    'https://www.danmercede.com/notes',
+  ];
+  for (const e of excluded) {
+    assert.ok(!sameAs.includes(e), `Person.sameAs must not include redirected satellite or same-origin path: ${e}`);
   }
 });
 

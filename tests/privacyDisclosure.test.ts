@@ -161,3 +161,14 @@ test('the guide video player is disclosed, naming every YouTube host it contacts
   assert.match(text, /until you press play/i, 'the policy says the player loads only on a press');
   assert.match(text, /preview image/i, 'the policy says what loads at rest');
 });
+
+// Proof case pages (/proof/cases/<slug>) mount the same player, so the policy must say
+// the notice covers them too, not only guide pages.
+test('the video notice covers every page kind that mounts the player', () => {
+  const app = read('App.tsx');
+  const casePage = app.slice(app.indexOf('const ProofCasePage = '), app.indexOf('const WorksPage = '));
+  assert.match(casePage, /<GuideVideo\b/, 'expected the case page to mount the player (positive control)');
+  const notice = PRIVACY_SECTIONS.find((s) => /Embedded Videos/.test(s.heading));
+  assert.ok(notice, 'expected the Embedded Videos section');
+  assert.match(notice!.body, /guide and case pages/i, 'the notice must name case pages as well as guide pages');
+});

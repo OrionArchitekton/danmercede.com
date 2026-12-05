@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GUIDES } from '../constants.guides.generated';
 import { compileGuides } from '../scripts/compileGuides.mjs';
+import { compileCases } from '../scripts/compileCases.mjs';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
@@ -176,6 +177,30 @@ test('no guide says "exactly once" unless the same clause names the guarantee it
     [],
     `unqualified "exactly once" claim(s); say "at most once" or "at least once" in the same clause:\n  ${problems.join('\n  ')}`,
   );
+});
+
+// Proof cases (/proof/cases) make real-world claims, so the same delivery-claim rule
+// applies to them as to guides.
+test('no proof case says "exactly once" unless the same clause names the guarantee', async () => {
+  const cases = await compileCases();
+  assert.ok(cases.length > 0, 'guards against a vacuous pass: the cases corpus is empty');
+  const problems = cases.flatMap((c) =>
+    unqualifiedExactlyOnce(c.slug, [c.title, c.description, c.lead, c.body].flatMap(splitUnits)),
+  );
+  assert.deepEqual(problems, [], `unqualified "exactly once" claim(s) in proof cases:\n  ${problems.join('\n  ')}`);
+});
+
+// A case has no automated label, so `reviewed` is its only stamp. It stays optional
+// at compile time so a case can be read in a preview before its reread; when present
+// it must be a real day on or after the publish date and not in the future.
+test('every proof case review stamp, when present, is well-formed', async () => {
+  const cases = await compileCases();
+  assert.ok(cases.length > 0, 'guards against a vacuous pass: the cases corpus is empty');
+  const today = new Date();
+  const problems = cases
+    .filter((c) => c.reviewed !== undefined)
+    .flatMap((c) => reviewStampProblems(c.slug, c.reviewed, undefined, c.date, today));
+  assert.deepEqual(problems, [], `proof case review stamps are invalid:\n  ${problems.join('\n  ')}`);
 });
 
 test('the exactly-once checker flags a bare claim and passes a qualified one', () => {
