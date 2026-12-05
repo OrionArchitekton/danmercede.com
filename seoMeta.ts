@@ -3,6 +3,7 @@ import type {
   BlogPosting,
   BreadcrumbList,
   CollectionPage,
+  ContactPage,
   Event,
   Graph,
   ImageObject,
@@ -65,7 +66,7 @@ export interface RouteMeta {
   // are SoftwareSourceCode nodes, all backref-ing the canonical #person.
   // ImageObject drives the /diagrams/<slug> surface: a figure whose author/
   // publisher backref the canonical #person. BlogPosting drives /notes/<slug>.
-  schemaType?: 'Article' | 'BlogPosting' | 'ProfilePage' | 'CollectionPage' | 'ImageObject';
+  schemaType?: 'Article' | 'BlogPosting' | 'ProfilePage' | 'CollectionPage' | 'ContactPage' | 'ImageObject';
   // Diagram-route fields consumed by the ImageObject JSON-LD branch: the absolute
   // image contentUrl and the alt text (rendered as the ImageObject.description).
   diagramSrc?: string;
@@ -163,6 +164,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     title: 'Contact: Roles, Speaking, and Collaboration | Dan Mercede',
     description:
       'Contact Dan Mercede about hiring or team roles, speaking, open-source collaboration, or AI implementation work through Orion Intelligence Agency.',
+    schemaType: 'ContactPage',
   },
   '/legal': {
     title: 'Legal Notice | Dan Mercede',
@@ -645,6 +647,7 @@ type RouteGraphNode =
   | BlogPosting
   | ProfilePage
   | CollectionPage
+  | ContactPage
   | ImageObject
   | Event
   | VideoObject
@@ -717,6 +720,17 @@ function routeJsonLdDoc(path: string, m: RouteMeta): Graph {
       mainEntity: { '@id': PERSON_ID },
       isPartOf: { '@id': WEBSITE_ID },
       ...(parts.length > 0 ? { hasPart: parts } : {}),
+    };
+    graph.push(node);
+  } else if (m.schemaType === 'ContactPage') {
+    const node: ContactPage = {
+      '@type': 'ContactPage',
+      '@id': `${canonical}#contactpage`,
+      name: r.title,
+      description: r.description,
+      url: canonical,
+      mainEntity: { '@id': PERSON_ID },
+      isPartOf: { '@id': WEBSITE_ID },
     };
     graph.push(node);
   } else if (m.schemaType === 'ImageObject') {

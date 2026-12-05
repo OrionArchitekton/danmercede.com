@@ -529,8 +529,8 @@ const HomePage = () => {
 const OPERATING_MILESTONES = [
   {
     period: 'Operations & Field',
-    role: 'General Manager, 24 Hour Fitness (Escondido) & Mosaic Sales Solutions',
-    detail: 'General Manager at 24 Hour Fitness Escondido with full $3M+ annual commercial P&L scope, staffing, KPI dashboards, and CRM automation after frontline representation for Apple through Mosaic.',
+    role: 'General Manager, 24 Hour Fitness (Escondido) & Field Sales (Mosaic, Diageo, Nestlé USA)',
+    detail: 'General Manager at 24 Hour Fitness in Escondido with full $3M+ annual commercial P&L scope, staffing, KPI dashboards, and CRM automation; earlier field sales representing Apple as a field sales rep with Mosaic Sales Solutions, plus Diageo and Nestlé USA.',
   },
   {
     period: 'Infrastructure & Systems',

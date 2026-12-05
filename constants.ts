@@ -122,7 +122,7 @@ export const VENTURES: Venture[] = [
     name: "Orion Intelligence Agency",
     role: "SMB AI Strategy & Consulting",
     description: "Orion Intelligence Agency helps small and mid-sized operators turn one high-friction workflow into an AI-assisted system the team can run: start with a fixed-scope Readiness Scan, then ship one scoped implementation sprint with clean ownership handoff.",
-    ecosystemRole: "Orion Intelligence Agency (OIA) is the SMB AI strategy and implementation arm. Diagnostic-first model: start with a fixed-scope Readiness Scan, then move into scoped implementation sprints for one workflow at a time.",
+    ecosystemRole: "Orion Intelligence Agency (OIA) is the SMB AI strategy and implementation arm where Dan serves as Founder & Principal. Diagnostic-first model: start with a fixed-scope Readiness Scan, then move into scoped implementation sprints for one workflow at a time.",
     systemRelationship: "OIA is the commercial delivery lane for operators who need one workflow shipped, adopted, and owned. Cosmocrat remains the Governed AI Operating System product when a control-plane substrate is the right fit.",
     operatingConstraints: "SMB-focused. Diagnostic-first: fixed-scope Readiness Scan before scoped implementation sprints, with optional quarterly refresh and zero forced monthly retainers.",
     status: "SMB CONSULTING · LIVE",
