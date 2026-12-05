@@ -36,6 +36,14 @@ const focusSearchTrigger = (opener: HTMLElement | null) => {
   trigger?.focus();
 };
 
+// When search closes from outside (Ctrl+K in the app), the focused control in
+// the shell or notice disappears with it. Hand focus back to Search, unless
+// the visitor has already moved it somewhere else.
+const restoreFocusIfLost = (opener: HTMLElement | null) => {
+  const active = document.activeElement;
+  if (!active || active === document.body) focusSearchTrigger(opener);
+};
+
 // Shown at once while the palette chunk loads, so the first click always
 // answers. It is a real modal: focus moves to its Close button and Tab stays
 // there; Escape, the backdrop or Close dismisses it and focus returns to the
@@ -59,7 +67,10 @@ const PaletteShell: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      restoreFocusIfLost(openerRef.current);
+    };
   }, []);
   const dismiss = () => {
     focusSearchTrigger(openerRef.current);
@@ -145,7 +156,10 @@ const PaletteUnavailable: React.FC<{ onDismiss: () => void; onReload: () => void
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      restoreFocusIfLost(null);
+    };
   }, []);
   return (
     <div

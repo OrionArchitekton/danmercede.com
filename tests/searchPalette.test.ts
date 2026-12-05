@@ -247,3 +247,34 @@ test('Tab and Shift+Tab stay inside the failed-search notice', async () => {
     await act(async () => root.unmount());
   }
 });
+
+// Review cycle 2 on #295 (MEDIUM): Ctrl+K closes search from the app, which
+// unmounted the focused notice (or loading shell) without returning focus,
+// so focus fell to the document body.
+for (const [label, load] of [
+  ['failure notice', () => Promise.reject(new Error('chunk'))],
+  ['loading shell', () => new Promise<never>(() => {})],
+] as const) {
+  test(`closing search from the app returns focus to Search from the ${label}`, async () => {
+    const doc = dom.window.document;
+    const container = doc.getElementById('root')!;
+    const trigger = doc.createElement('button');
+    trigger.setAttribute('data-search-trigger', '');
+    doc.body.prepend(trigger);
+    const root = createRoot(container);
+    const origError = console.error;
+    console.error = () => {};
+    try {
+      const view = (isOpen: boolean) => React.createElement(SearchPalette, { isOpen, onClose: () => {}, load, reload: () => {} });
+      await act(async () => { root.render(view(true)); });
+      await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+      assert.ok(container.contains(doc.activeElement), `focus is inside the ${label}`);
+      await act(async () => { root.render(view(false)); });
+      assert.equal(doc.activeElement, trigger, 'focus returns to the Search button');
+    } finally {
+      console.error = origError;
+      await act(async () => root.unmount());
+      trigger.remove();
+    }
+  });
+}
