@@ -1713,9 +1713,9 @@ const ProofCasePage = () => {
       <div className="pt-20 min-h-[60vh] flex items-center justify-center">
         <div className="text-center">
           <h2 className="text-2xl font-bold text-white mb-4">Case Not Found</h2>
-          <Link to="/proof#cases" className="text-copper-500 hover:text-copper-400 font-mono text-sm">
+          <a href="/proof#cases" className="text-copper-500 hover:text-copper-400 font-mono text-sm">
             ← Back to Proof
-          </Link>
+          </a>
         </div>
       </div>
     );
@@ -1730,9 +1730,9 @@ const ProofCasePage = () => {
       <Section>
         <ArticleLayout key={entry.slug} headings={headings} back={
           <div className="mb-6">
-            <Link to="/proof#cases" className="text-copper-400 hover:text-copper-300 font-mono text-sm inline-flex items-center gap-1">
+            <a href="/proof#cases" className="text-copper-400 hover:text-copper-300 font-mono text-sm inline-flex items-center gap-1">
               ← Proof
-            </Link>
+            </a>
           </div>
         }>
           <article>

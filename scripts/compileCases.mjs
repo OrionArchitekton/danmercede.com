@@ -45,6 +45,15 @@ export async function compileCases(dir = CASES_DIR) {
   return cases;
 }
 
+// Publish gate. Dan reads each case in the Vercel preview and then records the reread
+// as `reviewed: YYYY-MM-DD`. A production build (Vercel sets VERCEL_ENV=production)
+// keeps only reviewed cases, so a merge before the reread publishes no unreviewed case;
+// every other build (preview, CI, local) keeps all of them so they can be read.
+export function publishableCases(cases, env = process.env) {
+  if (env.VERCEL_ENV !== 'production') return cases;
+  return cases.filter((c) => typeof c.reviewed === 'string' && c.reviewed.length > 0);
+}
+
 export function renderCasesBundle(cases) {
   const header =
     '// GENERATED FILE (do not edit by hand).\n' +
@@ -57,9 +66,15 @@ export function renderCasesBundle(cases) {
 }
 
 async function main() {
-  const cases = await compileCases();
+  const all = await compileCases();
+  // --check compares the committed bundle, which always carries every case.
+  const checking = process.argv.includes('--check');
+  const cases = checking ? all : publishableCases(all);
+  for (const held of all.filter((c) => !cases.includes(c))) {
+    console.log(`compileCases: production build holds back "${held.slug}" (no reviewed stamp yet)`);
+  }
   const out = renderCasesBundle(cases);
-  if (process.argv.includes('--check')) {
+  if (checking) {
     const committed = await fs.readFile(OUT_FILE, 'utf8').catch(() => '');
     if (committed !== out) {
       console.error('compileCases: constants.cases.generated.ts does not match content/cases; run `npm run compile:cases` and commit.');

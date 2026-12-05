@@ -330,6 +330,9 @@ export function renderGuideSitemapEntries(
 // Dynamic per-case meta for /proof/cases/<slug> (mirrors guideMeta). A proof case is
 // a real, sourced narrative, so it is an Article authored by the canonical #person;
 // it never borrows the illustrative reference-architecture framing of caseStudyMeta.
+// A case's `date` is when the event happened (a talk, a submission), not when the
+// page was published, so it is never emitted as datePublished: the dateless article
+// branch applies unless an explicit `modified` content date exists.
 export function proofCaseMeta(
   slug: string | undefined,
   corpus: Pick<ProofCase, 'slug' | 'title' | 'date' | 'modified' | 'description' | 'image' | 'imageAlt'>[] = PROOF_CASES,
@@ -344,7 +347,6 @@ export function proofCaseMeta(
     articleDescription: entry.description,
     headline: entry.title,
     ogType: 'article',
-    datePublished: entry.date,
     ...(entry.modified ? { dateModified: entry.modified } : {}),
     ...(entry.image ? { ogImage: entry.image, ogImageAlt: entry.imageAlt } : {}),
     schemaType: 'Article',
@@ -357,7 +359,8 @@ export function proofCasePaths(corpus: Pick<ProofCase, 'slug'>[] = PROOF_CASES):
 }
 
 // Per-case <url> sitemap blocks, generated at build time (mirrors
-// renderGuideSitemapEntries): lastmod is the content date, never the reread stamp.
+// renderGuideSitemapEntries). lastmod appears only for an explicit `modified` content
+// date: the event date is not a page change, and the reread stamp never is.
 export function renderProofCaseSitemapEntries(
   corpus: Pick<ProofCase, 'slug' | 'date' | 'modified'>[] = PROOF_CASES,
 ): string {
@@ -365,7 +368,7 @@ export function renderProofCaseSitemapEntries(
     [
       '  <url>',
       `    <loc>${SITE_ORIGIN}/proof/cases/${c.slug}</loc>`,
-      `    <lastmod>${c.modified ?? c.date}</lastmod>`,
+      ...(c.modified ? [`    <lastmod>${c.modified}</lastmod>`] : []),
       '    <changefreq>monthly</changefreq>',
       '    <priority>0.7</priority>',
       '  </url>',

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -160,7 +161,9 @@ test('proofCasePaths covers every case under /proof/cases and routeMetaFor resol
     assert.equal(meta.title, `${c.title} | Dan Mercede`);
     assert.equal(meta.headline, c.title);
     assert.equal(meta.articleDescription, c.description);
-    assert.equal(meta.datePublished, c.date);
+    // `date` is when the event happened (a talk, a submission), not when the page was
+    // published, so it must never become Article.datePublished or article:published_time.
+    assert.equal(meta.datePublished, undefined, `${c.slug}: no publication date claimed`);
     assert.equal(meta.ogType, 'article');
     assert.equal(meta.schemaType, 'Article');
     assert.ok((meta.description ?? '').length <= 160, `${c.slug}: meta description is capped`);
@@ -177,7 +180,7 @@ test('a case page JSON-LD is an Article with a Home > Proof > case breadcrumb', 
   const doc = JSON.parse(routeJsonLdText(`/proof/cases/${c.slug}`, proofCaseMeta(c.slug)));
   const article = doc['@graph'].find((n: { '@type': string }) => n['@type'] === 'Article');
   assert.equal(article.headline, c.title);
-  assert.equal(article.datePublished, c.date);
+  assert.equal(article.datePublished, undefined, 'the event date is not a publication date');
   const crumbs = doc['@graph'].find((n: { '@type': string }) => n['@type'] === 'BreadcrumbList');
   assert.deepEqual(
     crumbs.itemListElement.map((i: { name: string }) => i.name),
@@ -194,8 +197,12 @@ test('the build bakes every case route and adds it to the served sitemap', async
   for (const c of PROOF_CASES) {
     assert.ok(baked.has(`/proof/cases/${c.slug}`), `${c.slug}: baked by injectRouteMeta`);
     assert.ok(sitemap.includes(`<loc>https://www.danmercede.com/proof/cases/${c.slug}</loc>`), `${c.slug}: in the sitemap`);
-    assert.ok(own.includes(`<lastmod>${c.modified ?? c.date}</lastmod>`), `${c.slug}: lastmod is the content date, never the reread`);
   }
+  // No lastmod from the event date or the reread; only an explicit content change counts.
+  const fixture = { slug: 'fixture', date: '2026-07-23', reviewed: '2026-12-06' };
+  assert.doesNotMatch(renderProofCaseSitemapEntries([fixture]), /<lastmod>/);
+  assert.match(renderProofCaseSitemapEntries([{ ...fixture, modified: '2026-12-10' }]), /<lastmod>2026-12-10<\/lastmod>/);
+  assert.ok(own.length > 0);
 });
 
 test('/proof/cases/<slug> carries the same security headers as other detail routes', () => {
@@ -209,4 +216,65 @@ test('/proof/cases/<slug> carries the same security headers as other detail rout
     assert.ok(rule, `missing security headers for ${source}`);
     assert.deepEqual(rule!.headers, reference!.headers, `${source}: headers match the detail-route rule`);
   }
+});
+
+// ---------------------------------------------------------------------------
+// Publish gate: an unreviewed case never reaches the production site
+// ---------------------------------------------------------------------------
+// Dan reads each case in the Vercel preview, then records the reread as
+// `reviewed: YYYY-MM-DD`. A production build (VERCEL_ENV=production) compiles only
+// reviewed cases, so merging before the reread publishes no unreviewed case: the
+// /proof list, the case routes and the sitemap all derive from the compiled bundle.
+test('publishableCases keeps every case outside production and only reviewed cases in production', async () => {
+  const { publishableCases } = await import('../scripts/compileCases.mjs');
+  const cases = [
+    { slug: 'stamped', reviewed: '2026-12-06' },
+    { slug: 'unstamped' },
+  ];
+  assert.deepEqual(publishableCases(cases, {}).map((c: { slug: string }) => c.slug), ['stamped', 'unstamped']);
+  assert.deepEqual(publishableCases(cases, { VERCEL_ENV: 'preview' }).map((c: { slug: string }) => c.slug), ['stamped', 'unstamped']);
+  assert.deepEqual(publishableCases(cases, { VERCEL_ENV: 'production' }).map((c: { slug: string }) => c.slug), ['stamped']);
+});
+
+test('a production build of the case compiler writes no unreviewed case', () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'proof-case-prod-'));
+  try {
+    mkdirSync(path.join(dir, 'scripts'));
+    mkdirSync(path.join(dir, 'content', 'cases'), { recursive: true });
+    for (const f of ['compileCases.mjs', 'compileGuides.mjs']) {
+      copyFileSync(path.join(root, 'scripts', f), path.join(dir, 'scripts', f));
+    }
+    const write = (slug: string, extra: string[]) => writeFileSync(path.join(dir, 'content', 'cases', `${slug}.md`), [
+      '---', 'title: Fixture', `slug: ${slug}`, 'date: 2026-10-01', 'category: Talk',
+      'description: Fixture.', 'lead: Fixture.', ...extra, '---', 'Body.',
+    ].join('\n'));
+    write('stamped', ['reviewed: 2026-10-02']);
+    write('unstamped', []);
+    const run = (env: Record<string, string>) => {
+      const res = spawnSync(process.execPath, [path.join(dir, 'scripts', 'compileCases.mjs')], {
+        env: { ...process.env, VERCEL_ENV: '', ...env }, encoding: 'utf8',
+      });
+      assert.equal(res.status, 0, res.stderr);
+      return { out: readFileSync(path.join(dir, 'constants.cases.generated.ts'), 'utf8'), log: res.stdout + res.stderr };
+    };
+    const prod = run({ VERCEL_ENV: 'production' });
+    assert.match(prod.out, /"slug": "stamped"/);
+    assert.doesNotMatch(prod.out, /"slug": "unstamped"/, 'production must not publish an unreviewed case');
+    assert.match(prod.log, /unstamped/, 'the build log names the held case');
+    const preview = run({ VERCEL_ENV: 'preview' });
+    assert.match(preview.out, /"slug": "unstamped"/, 'the preview shows every case for review');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// The back link targets the #cases list on /proof. A client-side <Link> would change
+// only the path, and ScrollToTop then scrolls to the top, skipping the fragment; a
+// plain anchor lets the browser land on the list (as /works#reference-architectures does).
+test('a case page links back to the /proof cases list with a plain anchor', () => {
+  const app = readFileSync(path.join(root, 'App.tsx'), 'utf8');
+  const page = app.slice(app.indexOf('const ProofCasePage = '), app.indexOf('const WorksPage = '));
+  assert.ok(page.length > 0, 'expected ProofCasePage in App.tsx');
+  assert.match(page, /<a href="\/proof#cases"/);
+  assert.doesNotMatch(page, /<Link to="\/proof#cases"/);
 });
