@@ -11,22 +11,26 @@ const DECODE_LIMIT = 6;
 const ESCAPE = /%[0-9a-f]{2}/i;
 // Every Unicode dash or hyphen (dash punctuation, the minus sign, the soft hyphen)
 // reads as an ASCII hyphen, and every decimal digit in any script as its ASCII digit.
-const UNICODE_DASHES = /[\p{Pd}−­]/gu;
-const UNICODE_DIGITS = /\p{Nd}/gu;
-// A phone number: seven or more digits once spaces, dots, hyphens, slashes,
-// parentheses and a plus are removed (555-0100, (555) 010-0199, +1 555.010.0199,
-// 555/010/0199).
-const PHONE_SEPARATORS = /[\s.\-()+/]/g;
+const UNICODE_DASHES = /[\p{Pd}\u2212\u00AD]/gu;
+// ASCII digits are left alone (the class is every decimal digit except 0-9), which
+// keeps long inputs fast.
+const UNICODE_DIGITS = /[^\P{Nd}0-9]/gu;
+// A phone number: seven or more digits in a row once every character that is not a
+// letter or a digit is removed. No list of separators: an underscore, comma, colon,
+// zero-width space or middle dot between the groups is removed like a space or a
+// hyphen. Letters stay, so a word still separates two numbers.
+const NOT_LETTER_OR_DIGIT = /[^\p{L}\p{N}]/gu;
 const PHONE_DIGITS = /\d{7,}/;
 // An ISO date is not a phone number: YYYY-MM-DD, or YYYYMMDD set off from other
 // digits. Only the date's own digits are exempt; any other digits still count. No
 // lookbehind (Safari before 16.4 cannot parse it): the character before the date
-// is matched and put back.
+// is matched and put back, and the date becomes a letter so it still splits runs.
 const ISO_DATE = /(^|\D)(?:19|20)\d{2}(-?)(?:0[1-9]|1[0-2])\2(?:0[1-9]|[12]\d|3[01])(?!\d)/g;
 // A plus, or a leading 00 or 011 international prefix, and a country code mark a
 // phone number, so no date exemption applies (+45 20261205, 0045 20261205 and
 // 011 45 20261205 are a Danish number, not a date). Country codes never start with 0.
-const DIALING_PREFIX = /\+[\s.\-()]*\d|(?:^|[\s(])(?:00|011)[\s.\-()]*[1-9]/;
+// The gap after the prefix is bounded, so the check stays linear on long input.
+const DIALING_PREFIX = /\+[^\p{L}\p{N}]{0,3}\d|(?:^|[^\p{L}\p{N}])(?:00|011)[^\p{L}\p{N}]{0,3}[1-9]/u;
 
 function asciiDigit(ch: string): string {
   // Decimal digits sit in runs of ten in Unicode, zero first: step back to the zero.
@@ -48,10 +52,10 @@ function hasAddress(value: string): boolean {
   return normalizeForDetection(value).includes('@');
 }
 
-function looksLikePhone(value: string): boolean {
+export function looksLikePhone(value: string): boolean {
   const v = normalizeForDetection(value);
-  const undated = DIALING_PREFIX.test(v) ? v : v.replace(ISO_DATE, '$1_');
-  return PHONE_DIGITS.test(undated.replace(PHONE_SEPARATORS, ''));
+  const undated = DIALING_PREFIX.test(v) ? v : v.replace(ISO_DATE, '$1D');
+  return PHONE_DIGITS.test(undated.replace(NOT_LETTER_OR_DIGIT, ''));
 }
 
 export function carriesPersonalData(value: string): boolean {

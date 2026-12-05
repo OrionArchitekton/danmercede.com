@@ -1,0 +1,116 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { performance } from 'node:perf_hooks';
+import { carriesPersonalData } from '../analytics/personalData';
+import { redactUrlForAnalytics } from '../analytics/gaConfig';
+import { ctaClickParams } from '../analytics/ctaClick';
+import { normalizePath } from '../hydration';
+import { ROUTE_META } from '../seoMeta';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = (rel: string) => readFileSync(path.join(root, rel), 'utf8');
+
+// Issue 283 redesign (supersedes PR 286, see its park note). The phone check no
+// longer lists separators: every character that is not a letter or a digit is
+// removed, then a run of seven or more digits is a phone number. The ISO-date
+// exemption stays, and a +, 00 or 011 dialing prefix removes it.
+
+const SEPARATORS = ['_', ',', ':', ';', '~', '​', '·', '*', '#', '|', '•', '　', ' ', '/', '\\', '='];
+const SITE_UTM_VALUES = ['danmercede.com', 'hub_cta', 'ecosystem', 'readiness_scan', 'connect_composer', 'track_b_bridge',
+  'claude_code_controls_grok_bot', 'technical-guides-2026-11', 'technical-guides', 'ed11', 'fcn_ed11', 'fcn_ed14', 'linkedin',
+  'newsletter', 'failclosed', 'agent-demo-video', 'codex-rule-ledger', 'weekly-2026-12-05'];
+
+// Slice 1: the detector.
+test('carriesPersonalData finds a phone number whatever separates its digit groups', () => {
+  for (const sep of SEPARATORS) {
+    const v = `415${sep}555${sep}0132`;
+    assert.equal(carriesPersonalData(v), true, JSON.stringify(v));
+    assert.equal(carriesPersonalData(encodeURIComponent(v)), true, `encoded ${JSON.stringify(v)}`);
+  }
+  for (const v of ['call_415_555_0132', 'Call 415_555_0132', 'tel:+1.415.555.0132', '+45_20261205', 'call_0045_20261205', '011~45~20261205']) {
+    assert.equal(carriesPersonalData(v), true, v);
+  }
+  for (const v of [...SITE_UTM_VALUES, 'launch_20261205', 'ed-2026-12-05_v2', 'q4-2026', 'Contact Dan', '415a555b0132']) {
+    assert.equal(carriesPersonalData(v), false, v);
+  }
+});
+
+// Slice 2: the whole decoded path is checked once (segments joined, empty segments
+// skipped); if it carries a phone number, every digit-bearing segment is redacted.
+test('redactUrlForAnalytics redacts every digit-bearing segment when the whole path carries a phone number', () => {
+  const cases: Array<[string, string]> = [
+    ['/415//555//0132', '/_redacted//_redacted//_redacted'],
+    ['/call-415-555/0132', '/_redacted/_redacted'],
+    ['/415/x/555/0132', '/_redacted/x/_redacted/_redacted'],
+    ['/works/proctor/415_555/0132/', '/works/proctor/_redacted/_redacted/'],
+  ];
+  for (const [input, expected] of cases) {
+    const out = redactUrlForAnalytics(`https://www.danmercede.com${input}`);
+    assert.equal(out, `https://www.danmercede.com${expected}`, input);
+    assert.doesNotMatch(out.replace('https://www.danmercede.com', ''), /\d/, `no digits left visible in ${input}`);
+  }
+  for (const p of ['/works/proctor/demo/12', '/notes/2026-12-04-write-down-the-no', '/guides/2026/a-guide/12']) {
+    assert.equal(redactUrlForAnalytics(p), p, p);
+  }
+});
+
+// Slice 3: utm values stay (issue 282) unless they look like a phone number or an
+// email address.
+test('redactUrlForAnalytics drops a phone-like or email-like utm value and keeps the rest unchanged', () => {
+  const dropped = ['415_555_0132', 'call_415_555_0132', ...[',', ':', ';', '~', '​', '·'].map((s) => `415${s}555${s}0132`),
+    'alex@example.com', 'alex%40example.com', 'alex%2540example.com', '0045 20261205', '011 45 20261205'];
+  for (const v of dropped) {
+    const href = `/?utm_source=li&utm_term=${v.includes('%') ? v : encodeURIComponent(v)}`;
+    assert.equal(redactUrlForAnalytics(href), '/?utm_source=li', v);
+  }
+  for (const v of SITE_UTM_VALUES) {
+    const q = new URLSearchParams({ utm_campaign: v }).toString();
+    assert.equal(redactUrlForAnalytics(`/connect?${q}`), `/connect?${q}`, v);
+  }
+});
+
+// Slice 4: cta_click labels use the same detector.
+test('cta_click drops a label that carries a phone number with any separator', () => {
+  const label = (l: string) => ctaClickParams({ href: '/connect', label: l, location: 'nav', pageHref: 'https://www.danmercede.com/' })!.cta_label;
+  for (const l of ['Call 415_555_0132', 'Call 415,555,0132', 'Call 415·555·0132', 'Call 0045 20261205']) {
+    assert.equal(label(l), 'connect', l);
+  }
+  assert.equal(label('Contact Dan'), 'Contact Dan');
+  assert.equal(label('Speaking 2026-12-05'), 'Speaking 2026-12-05');
+});
+
+// Slice 5: hydration_error's page_path goes through the same redactor.
+test('hydration_error sends a redacted page_path', () => {
+  const src = read('index.tsx');
+  assert.match(src, /import \{[^}]*\bredactUrlForAnalytics\b[^}]*\} from '\.\/analytics\/gaConfig'/);
+  assert.match(src, /'hydration_error', \{ page_path: redactUrlForAnalytics\(normalizePath\(window\.location\.pathname\)\) \}/);
+  assert.equal(redactUrlForAnalytics(normalizePath('/415/555/0132/')), '/_redacted/_redacted/_redacted');
+  assert.equal(redactUrlForAnalytics(normalizePath('/alex%40example.com')), '/_redacted');
+});
+
+// Slice 6: regression guards.
+test('every static route and its sitemap path come through the redactor unchanged', () => {
+  const paths = Object.keys(ROUTE_META);
+  assert.ok(paths.length > 10);
+  for (const p of paths) assert.equal(redactUrlForAnalytics(`https://www.danmercede.com${p}`), `https://www.danmercede.com${p}`, p);
+  const xml = read('public/sitemap.xml');
+  const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  assert.ok(locs.length > 10);
+  for (const loc of locs) assert.equal(redactUrlForAnalytics(loc), loc, loc);
+});
+
+test('a 200k-character adversarial input is handled in under 250 ms', () => {
+  const inputs = ['1-'.repeat(100_000), '%25'.repeat(66_666) + '41', 'a1'.repeat(100_000), '+'.repeat(200_000), '0'.repeat(200_000),
+    '​1'.repeat(100_000), '2026-12-05'.repeat(20_000), '00'.repeat(100_000)];
+  for (const v of inputs) {
+    const t0 = performance.now();
+    carriesPersonalData(v);
+    redactUrlForAnalytics(`/?utm_term=${encodeURIComponent(v)}`);
+    redactUrlForAnalytics(`/${v.slice(0, 100_000)}/${v.slice(100_000)}`);
+    const ms = performance.now() - t0;
+    assert.ok(ms < 250, `${JSON.stringify(v.slice(0, 12))}... took ${ms.toFixed(1)} ms`);
+  }
+});

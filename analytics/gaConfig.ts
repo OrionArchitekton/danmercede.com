@@ -7,7 +7,7 @@
 // id, a GTM id, a typo — resolves to null and the component is a no-op. So dev,
 // preview, and any deploy where VITE_GA_MEASUREMENT_ID is not set emit nothing.
 
-import { carriesPersonalData, normalizeForDetection } from './personalData';
+import { carriesPersonalData, looksLikePhone, normalizeForDetection } from './personalData';
 
 export interface GaConsentDefaults {
   ad_storage: 'denied';
@@ -192,27 +192,19 @@ function decodeSegmentFully(seg: string): string | null {
   }
 }
 
-// A segment made only of digits and phone separators once fully decoded (an encoded
-// slash or a double-encoded space included): a run of these is also checked joined,
-// so a number split across segments (/415/555/0132, /415%2F555/0132) is caught.
-const isNumericText = (decoded: string) => {
-  const v = normalizeForDetection(decoded);
-  return /\d/.test(v) && /^[\d\s.\-()+/]+$/.test(v);
-};
-
+// The whole decoded path is also checked once, segments joined and empty segments
+// skipped, so a number split across segments is caught whatever sits between the
+// groups (/415//555//0132, /call-415-555/0132, /415/x/555/0132). If it carries a
+// phone number, every segment with a digit in it is redacted.
 function redactPath(pathname: string): string {
   const segs = pathname.split('/');
   const decoded = segs.map(decodeSegmentFully);
   const out = segs.map((seg, i) => (seg && (decoded[i] === null || carriesPersonalData(seg)) ? REDACTED_SEGMENT : seg));
-  const numeric = decoded.map((d) => d !== null && isNumericText(d));
-  for (let i = 0; i < segs.length;) {
-    if (!numeric[i]) { i += 1; continue; }
-    let j = i;
-    while (j < segs.length && numeric[j]) j += 1;
-    if (j - i > 1 && carriesPersonalData(decoded.slice(i, j).join('/'))) {
-      for (let k = i; k < j; k += 1) out[k] = REDACTED_SEGMENT;
-    }
-    i = j;
+  const whole = decoded.filter((d): d is string => Boolean(d)).join('/');
+  if (looksLikePhone(whole)) {
+    decoded.forEach((d, i) => {
+      if (d !== null && /\d/.test(normalizeForDetection(d))) out[i] = REDACTED_SEGMENT;
+    });
   }
   return out.join('/');
 }

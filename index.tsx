@@ -6,7 +6,7 @@ import { CorpusProvider } from './corpusContext';
 import { WorkShowcaseProvider } from './components/WorkShowcaseContext';
 import { claimPreloadReload, planMount } from './clientPreload';
 import { normalizePath } from './hydration';
-import { trackEvent } from './analytics/gaConfig';
+import { redactUrlForAnalytics, trackEvent } from './analytics/gaConfig';
 import './index.css';
 
 const rootElement = document.getElementById('root');
@@ -15,7 +15,7 @@ if (!rootElement) {
 }
 
 // React recovered from markup that did not match its client render. Report it
-// once per page load, as the page path only. gtag is installed by the Analytics
+// once per page load, as the page path only, cleaned like every other GA path. gtag is installed by the Analytics
 // effect after hydration commits, so wait briefly for it; with analytics off
 // (previews, local builds) this gives up quietly.
 let hydrationErrorReported = false;
@@ -23,7 +23,7 @@ function reportHydrationError(attempt = 0): void {
   if (hydrationErrorReported) return;
   if (window.gtag) {
     hydrationErrorReported = true;
-    trackEvent(window, 'hydration_error', { page_path: normalizePath(window.location.pathname) });
+    trackEvent(window, 'hydration_error', { page_path: redactUrlForAnalytics(normalizePath(window.location.pathname)) });
   } else if (attempt < 10) {
     window.setTimeout(() => reportHydrationError(attempt + 1), 500);
   }
