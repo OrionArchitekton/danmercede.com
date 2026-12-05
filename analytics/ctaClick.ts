@@ -106,10 +106,13 @@ export function routeForAnalytics(pathname: string): string {
 // page_view sends the browser pathname as it is, so the cleaned route keeps the
 // page's own trailing slashes (/works/proctor/ stays /works/proctor/) and both
 // events name a page the same way. Only slashes are kept, never a typed segment.
+// A bucket (/other, /<section>/other) never equals a page_view path, so it stays
+// one value whatever the slash form of the unknown path.
 function safePageLocation(pageHref: string): string {
   let pathname = '/';
   try { pathname = new URL(pageHref, SITE_ORIGIN).pathname; } catch { return `${SITE_ORIGIN}/other`; }
   const route = routeForAnalytics(pathname);
+  if (route === '/other' || route.endsWith('/other')) return `${SITE_ORIGIN}${route}`;
   const trailing = /\/+$/.exec(pathname)?.[0] ?? '';
   return `${SITE_ORIGIN}${`${route === '/' ? '' : route}${trailing}` || '/'}`;
 }
