@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, X, ArrowRight, FileText, BookOpen, Wrench, Layers, Compass } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { WORKS } from '../constants';
-import { trackEvent } from '../analytics/gaConfig';
+import { analyticsReferrer, trackEvent } from '../analytics/gaConfig';
 import { ctaClickParams } from '../analytics/ctaClick';
 import { THOUGHTS_META, GUIDES_META, DIAGRAMS_META } from '../constants.meta.generated';
 
@@ -41,6 +41,9 @@ export const CommandPalette: React.FC<{ isOpen: boolean; onClose: () => void }> 
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const navigate = useNavigate();
 
   const allItems = useMemo<PaletteItem[]>(() => {
@@ -99,12 +102,58 @@ export const CommandPalette: React.FC<{ isOpen: boolean; onClose: () => void }> 
     setActiveIndex(0);
   }, [query]);
 
+  // While open: Escape closes from anywhere, Tab and Shift+Tab stay inside the
+  // dialog, and on close focus returns to the Search button that opened it.
+  useEffect(() => {
+    if (!isOpen) return;
+    const opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+      ? document.activeElement
+      : null;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      const items = Array.from(
+        dialog.querySelectorAll<HTMLElement>('input, button, a[href], [tabindex]:not([tabindex="-1"])'),
+      ).filter((el) => !el.hasAttribute('disabled'));
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      const inside = active instanceof Node && dialog.contains(active);
+      if (!inside) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && active === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      const trigger = opener && opener.isConnected
+        ? opener
+        : Array.from(document.querySelectorAll<HTMLElement>('[data-search-trigger]')).find((el) => el.offsetParent !== null)
+          ?? document.querySelector<HTMLElement>('[data-search-trigger]');
+      trigger?.focus();
+    };
+  }, [isOpen]);
+
   const activate = (item: PaletteItem) => {
     // Palette jumps navigate without an anchor, so the site-wide cta_click listener
     // cannot see them; report the Contact jump here through the same helper.
     // Navigation never depends on analytics: a failure here is swallowed.
     try {
-      const cta = ctaClickParams({ href: item.href, label: item.title, location: 'command_palette', pageHref: window.location.href, referrer: document.referrer });
+      const cta = ctaClickParams({ href: item.href, label: item.title, location: 'command_palette', pageHref: window.location.href, referrer: analyticsReferrer(window) });
       if (cta) trackEvent(window, 'cta_click', cta);
     } catch {
       // Measurement only; continue to navigate.
@@ -124,11 +173,9 @@ export const CommandPalette: React.FC<{ isOpen: boolean; onClose: () => void }> 
     }
   };
 
+  // Escape and Tab are handled by the window listener above.
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      onClose();
-    } else if (e.key === 'ArrowDown') {
+    if (e.key === 'ArrowDown') {
       e.preventDefault();
       setActiveIndex((prev) => (results.length ? (prev + 1) % results.length : 0));
     } else if (e.key === 'ArrowUp') {
@@ -150,6 +197,7 @@ export const CommandPalette: React.FC<{ isOpen: boolean; onClose: () => void }> 
             exit={{ opacity: 0 }}
             transition={{ duration: 0.14 }}
             className="fixed inset-0 z-[70] flex items-start justify-center bg-slate-950/85 backdrop-blur-sm px-4 pt-16 sm:pt-24"
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-label="Search site"

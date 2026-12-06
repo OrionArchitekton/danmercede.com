@@ -54,10 +54,22 @@ visible on every change before anyone decides to enforce any of them.
    tree is killed. Either way the report is still written, the status is
    NOT RUN, and the artifact still uploads inside the job's time limit.
 8. **An earlier step fails.** Install, build or the preview server fails or
-   hangs. Install and build stop at their own step limits inside the scan
-   clock, and the scan step still runs, so a NOT RUN report (for example
-   `no pages to scan`) and the artifact exist for every run that was not
-   cancelled. A detector output array with an entry that is not a finding
+   hangs. Install, build and the preview readiness check (each probe capped
+   at 2 seconds, the step at 2 minutes) stop at their own step limits inside
+   the scan clock, and the scan step still runs, so a NOT RUN report and the artifact
+   exist for every run that was not cancelled. The scan step is told the
+   Build step outcome (`--build-ok`, true only when the Build step
+   succeeded). When the build did not succeed, even if it wrote pages before
+   failing (for example in route meta injection or the feed render), the
+   report is NOT RUN with the reason `build step failed`, the pages left
+   behind are listed but not checked or scanned, and the detector is never
+   started. The scan step is also told the readiness step outcome
+   (`--preview-ok`): when the build succeeded but readiness failed or timed
+   out, the report is NOT RUN with the reason `preview server did not start`,
+   with no route probes and no detector run, even if the preview answers
+   later. `build step failed` keeps precedence. Pages left behind are listed
+   best effort: build output that
+   cannot be listed still ends in a written report. A detector output array with an entry that is not a finding
    object is also NOT RUN, never half counted.
 
 ## Constraints
@@ -84,7 +96,7 @@ visible on every change before anyone decides to enforce any of them.
   code, pages requested, pages scanned, canary result, totals, per-rule and
   per-page tallies.
 - The job summary leads with RAN or NOT RUN, the exit code and pages scanned.
-- Scenarios 3 to 6 each produce NOT RUN in the report logic tests; scenario 1
+- Scenarios 3 to 6 and 8 each produce NOT RUN in the tests; scenario 1
   and 2 produce RAN.
 - The required-checks test fails if the job name is ever added to the base
   required list without a deliberate promotion.
@@ -93,7 +105,9 @@ visible on every change before anyone decides to enforce any of them.
 
 - The report logic is a pure function from detector exit code, detector
   standard output, the served page list and the canary address to a report.
-  All six scenarios are exercised there.
+  Every scenario is exercised there. Scenarios 7 and 8 also run end to end
+  through `main()`; scenario 8 uses a build directory holding pages plus
+  `--build-ok false` and a detector that must never be spawned.
 - Workflow shape (report-only, pinning, telemetry) is asserted by reading the
   workflow and package files, beside the existing required-checks test.
 

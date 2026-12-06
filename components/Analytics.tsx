@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
   resolveGaConfig,
@@ -7,6 +7,7 @@ import {
   redactUrlForAnalytics,
   redactEventUrl,
   trackEvent,
+  setAnalyticsPageContext,
   type GaRuntimeConfig,
 } from '../analytics/gaConfig';
 import { guideNextStep } from '../analytics/guideJourney';
@@ -48,6 +49,8 @@ function ensureGtagLoaded(cfg: GaRuntimeConfig): void {
 
   const debugMode = resolveGaDebugMode(window);
   gtag('consent', 'default', cfg.consentDefaults);
+  // Cleaned dl and dr for every hit, GA's automatic events included (issue 283).
+  setAnalyticsPageContext(window);
   gtag('js', new Date());
   gtag('config', cfg.measurementId, debugMode ? { ...cfg.configParams, debug_mode: true } : cfg.configParams);
 
@@ -63,10 +66,16 @@ function ensureGtagLoaded(cfg: GaRuntimeConfig): void {
 const GoogleAnalytics = () => {
   const { pathname, search } = useLocation();
   const analyticsPath = redactUrlForAnalytics(`${pathname}${search}`);
+  // The page the visitor was on before this in-app route change (null on entry).
+  const previousHref = useRef<string | null>(null);
 
   useEffect(() => {
     if (!gaConfig) return;
     ensureGtagLoaded(gaConfig);
+    // Refresh the cleaned page context now, on the route change and before any hit
+    // (automatic events included); the previous in-app page is the referrer.
+    setAnalyticsPageContext(window, previousHref.current);
+    previousHref.current = window.location.href;
     // Defer the send one frame: this <Analytics> effect runs BEFORE the routed
     // page's usePageMeta effect in the same commit (it is a sibling mounted
     // earlier in the tree), so document.title still holds the PREVIOUS route's
@@ -81,7 +90,9 @@ const GoogleAnalytics = () => {
       });
     });
     return () => cancelAnimationFrame(raf);
-  }, [analyticsPath]);
+    // Keyed on the raw path: two addresses that clean to the same value are still
+    // two navigations, and each refreshes the referrer.
+  }, [pathname, search]);
 
   useEffect(() => {
     if (!gaConfig || !pathname.startsWith('/guides/')) return;

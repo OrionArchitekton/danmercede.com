@@ -55,7 +55,8 @@ import {
   DEFAULT_TITLE,
 } from './seoMeta';
 
-const CommandPalette = React.lazy(() => import('./components/CommandPalette'));
+import { SearchPalette, preloadSearchPalette } from './components/SearchPalette';
+import { ScrollToTop } from './scrollOnNavigate';
 
 // --- Shared Components ---
 
@@ -162,6 +163,9 @@ const Navigation: React.FC<{ onOpenSearch: () => void }> = ({ onOpenSearch }) =>
             })}
             <button
               type="button"
+              data-search-trigger
+              onPointerEnter={preloadSearchPalette}
+              onFocus={preloadSearchPalette}
               onClick={openSearch}
               className="inline-flex min-h-[44px] items-center gap-2 px-3.5 py-1.5 rounded-sm border border-white/15 bg-navy-deep/80 text-xs font-mono text-slate-200 hover:border-copper-500/55 hover:text-white transition-colors whitespace-nowrap"
             >
@@ -176,6 +180,9 @@ const Navigation: React.FC<{ onOpenSearch: () => void }> = ({ onOpenSearch }) =>
           <div className="md:hidden flex items-center gap-2">
             <button
               type="button"
+              data-search-trigger
+              onPointerEnter={preloadSearchPalette}
+              onFocus={preloadSearchPalette}
               onClick={openSearch}
               aria-label="Search site"
               className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-white/15 bg-navy-deep/70 text-slate-200 hover:text-copper-300"
@@ -217,7 +224,7 @@ const Navigation: React.FC<{ onOpenSearch: () => void }> = ({ onOpenSearch }) =>
                   </Link>
                 );
               })}
-              <button type="button" onClick={openSearch} className="mt-4 flex min-h-[48px] w-full items-center gap-3 rounded-sm border border-white/20 bg-slate-950/80 px-4 py-3 text-left text-sm text-white hover:border-copper-300">
+              <button type="button" data-search-trigger onPointerEnter={preloadSearchPalette} onFocus={preloadSearchPalette} onClick={openSearch} className="mt-4 flex min-h-[48px] w-full items-center gap-3 rounded-sm border border-white/20 bg-slate-950/80 px-4 py-3 text-left text-sm text-white hover:border-copper-300">
                 <Search className="size-4 text-copper-300" aria-hidden="true" />
                 Search site
               </button>
@@ -1050,7 +1057,7 @@ const ReadinessScanCTA = () => (
 );
 
 const RunnableProofCallout = () => (
-  <div id="runnable-proof" className="mb-14">
+  <div id="runnable-proof" className={`mb-14 ${PROOF_ANCHOR_OFFSET}`}>
     <div className="meridian-plate-accent rounded-lg p-6 sm:p-8">
       <h2 className="text-2xl md:text-3xl font-medium text-white mb-1.5">
         failclosed: the Authority Gate, made runnable
@@ -1122,7 +1129,7 @@ const EvidenceSection = () => {
   };
 
   return (
-    <div id="evidence" className="mb-16 scroll-mt-32">
+    <div id="evidence" className={`mb-16 ${PROOF_ANCHOR_OFFSET}`}>
       <div className="border-l-2 border-copper-500 pl-6 mb-8">
         <h2 className="text-2xl font-bold text-white mb-1">Checkable Claims</h2>
         <p className="text-sm text-slate-400">
@@ -1234,6 +1241,11 @@ const DownloadCard = ({ resource, className = '' }: { resource: Resource; classN
     </a>
   </div>
 );
+
+// /proof anchor targets sit under the fixed site header (h-20, 80 px) and the
+// sticky section sub-nav below it (about 57 px). scroll-mt-40 (160 px) clears
+// both, so a jump never hides the top of the target heading.
+const PROOF_ANCHOR_OFFSET = 'scroll-mt-40';
 
 const LAYER_JUMP_LINKS = [
   { id: 'evidence-first', label: 'Evidence' },
@@ -1483,7 +1495,7 @@ const ResourcesPage = () => {
         </p>
 
         {/* Evidence first: runnable proof and checkable claims */}
-        <div id="evidence-first">
+        <div id="evidence-first" className={PROOF_ANCHOR_OFFSET}>
           <RunnableProofCallout />
           <EvidenceSection />
         </div>
@@ -1518,9 +1530,9 @@ const ResourcesPage = () => {
         )}
 
         {/* Approach: how the systems are built (design, not measured outcomes) */}
-        <div id="approach" className="mb-4">
+        <div id="approach" className={`mb-4 ${PROOF_ANCHOR_OFFSET}`}>
           {/* Old layer deep links (#authority, #receipts, #drift, #substrate) land here. */}
-          <span id="authority" /><span id="receipts" /><span id="drift" /><span id="substrate" />
+          <span id="authority" className={PROOF_ANCHOR_OFFSET} /><span id="receipts" className={PROOF_ANCHOR_OFFSET} /><span id="drift" className={PROOF_ANCHOR_OFFSET} /><span id="substrate" className={PROOF_ANCHOR_OFFSET} />
           <div className="border-l-2 border-copper-500 pl-6 mb-8">
             <h2 className="text-2xl font-bold text-white mb-1">How the systems are built</h2>
             <p className="text-sm text-slate-400">
@@ -1528,8 +1540,8 @@ const ResourcesPage = () => {
               <a href="https://www.cosmocrat.ai/platform" {...linkTargetProps('https://www.cosmocrat.ai/platform')} className="text-copper-400 hover:text-copper-300 underline underline-offset-4">Cosmocrat OS: Platform</a>.
             </p>
           </div>
-          <section id="gate-simulator" aria-labelledby="gate-simulator-heading" className="mb-14 scroll-mt-32">
-            <h3 id="gate-simulator-heading" className="mb-2 text-2xl font-medium text-white">See fail-closed execution in action</h3>
+          <section id="gate-simulator" aria-labelledby="gate-simulator-heading" className={`mb-14 ${PROOF_ANCHOR_OFFSET}`}>
+            <h3 id="gate-simulator-heading" className={`mb-2 text-2xl font-medium text-white ${PROOF_ANCHOR_OFFSET}`}>See fail-closed execution in action</h3>
             <p className="mb-5 text-sm text-slate-300">Interactive example. Compare advisory and gated decisions and inspect the simulated receipt.</p>
             <GateSimulator />
             <p className="mt-5 text-sm text-slate-300">
@@ -1542,7 +1554,7 @@ const ResourcesPage = () => {
         </div>
 
         {/* Signature Diagram, Runtime Execution Control Plane Architecture */}
-        <div id="control-plane" className="mb-14">
+        <div id="control-plane" className={`mb-14 ${PROOF_ANCHOR_OFFSET}`}>
           <div className="w-full rounded-lg border border-copper-500/25 bg-[#0B1533] p-3 sm:p-4 ring-1 ring-inset ring-copper-300/15 overflow-hidden mb-6">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-3 font-mono text-[11px] uppercase tracking-wider text-slate-400">
               <span>Plate I // Control Plane</span>
@@ -1577,7 +1589,7 @@ const ResourcesPage = () => {
         </div>
 
         {/* Diagram, Gated Execution Pipeline (between L1 and L2) */}
-        <div id="gate-cascade" className="mb-16">
+        <div id="gate-cascade" className={`mb-16 ${PROOF_ANCHOR_OFFSET}`}>
           <div className="border-l-2 border-copper-500 pl-6 mb-8">
             <h2 className="text-2xl font-bold text-white mb-1">Gated Execution Pipeline</h2>
             <p className="text-sm text-slate-400"><span className="text-copper-400">Conceptual.</span> PLAN &rarr; EXECUTE &rarr; REVIEW &rarr; APPROVE: the design checks each boundary.</p>
@@ -1608,7 +1620,7 @@ const ResourcesPage = () => {
         </div>
 
         {/* Diagram, conceptual economics framework (above Case Studies) */}
-        <div id="economics" className="mb-16">
+        <div id="economics" className={`mb-16 ${PROOF_ANCHOR_OFFSET}`}>
           <div className="border-l-2 border-copper-500 pl-6 mb-8">
             <h2 className="text-2xl font-bold text-white mb-1">How Governance Could Change the Economics of Risk</h2>
             <p className="text-sm text-slate-400"><span className="text-copper-400">Economics (conceptual).</span> Cost per successful task. Escalation rate. Cycle-time compression. Audit defensibility.</p>
@@ -1637,7 +1649,7 @@ const ResourcesPage = () => {
 
         {/* Reference Enforcement Architectures, Case Studies */}
         {CASE_STUDIES.length > 0 && (
-          <div id="production" className="mb-16">
+          <div id="production" className={`mb-16 ${PROOF_ANCHOR_OFFSET}`}>
             <div className="border-l-2 border-copper-500 pl-6 mb-8">
               <h2 className="text-2xl font-bold text-white mb-1">Reference Enforcement Architectures</h2>
               <p className="text-sm text-slate-400">Reference enforcement architectures by industry and regulatory surface. Illustrative patterns, not measured client outcomes.</p>
@@ -1693,7 +1705,7 @@ const ResourcesPage = () => {
         )}
 
         {/* Commercial and speaking: the speaker one-sheet and the route to Contact, kept apart from evidence */}
-        <div id="commercial" data-cta-location="proof_commercial" className="mb-16">
+        <div id="commercial" data-cta-location="proof_commercial" className={`mb-16 ${PROOF_ANCHOR_OFFSET}`}>
           <div className="border-l-2 border-copper-500 pl-6 mb-8">
             <h2 className="text-2xl font-bold text-white mb-1">Working together</h2>
             <p className="text-sm text-slate-400"><span className="text-copper-400">Commercial and speaking.</span> The speaker one-sheet describes talks, not results. For hiring, collaboration, or implementation work, use the <Link to="/connect" className="text-copper-400 underline underline-offset-4 hover:text-copper-300">Contact page</Link>.</p>
@@ -3253,22 +3265,6 @@ const NotFoundPage = () => {
 
 // --- App Layout ---
 
-const ScrollToTop = () => {
-  const { pathname } = useLocation();
-  // Skip the first mount: a route rendered at build time is readable before the
-  // scripts load, and a visitor who has already scrolled must not be sent back
-  // to the top when it hydrates. Later navigations still start at the top.
-  const firstMount = React.useRef(true);
-  React.useEffect(() => {
-    if (firstMount.current) {
-      firstMount.current = false;
-      return;
-    }
-    window.scrollTo(0, 0);
-  }, [pathname]);
-  return null;
-};
-
 // The router is chosen by the caller: BrowserRouter in the client entry
 // (index.tsx), StaticRouter in the build-time render (entry-server.tsx).
 const App: React.FC = () => {
@@ -3305,11 +3301,7 @@ const App: React.FC = () => {
           className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[60] focus:px-4 focus:py-2 focus:bg-copper-500 focus:text-slate-950 focus:rounded-sm"
         >Skip to content</a>
         <Navigation onOpenSearch={() => setIsSearchOpen(true)} />
-        {isSearchOpen ? (
-          <React.Suspense fallback={null}>
-            <CommandPalette isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
-          </React.Suspense>
-        ) : null}
+        <SearchPalette isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
 
         <main id="main-content" tabIndex={-1} className="relative z-10 focus:outline-hidden">
           <Routes>
