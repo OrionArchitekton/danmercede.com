@@ -13,7 +13,11 @@
 // The beacon is cookieless. `spa: true` makes it follow History API navigations
 // itself, so it is injected once per page load and never per route change.
 
-import { resolveGaDebugMode, type GaDebugTarget } from './gaConfig';
+import {
+  campaignValueCarriesPersonalData, emittedForCheck, pathCarriesPersonalData, resolveGaDebugMode, strictQueryPairs,
+  type GaDebugTarget,
+} from './gaConfig';
+import { carriesPersonalData, looksLikePhone, MAX_CHECKED_LENGTH } from './personalData';
 
 // The apex the Cloudflare Web Analytics site (and so the token) is registered for.
 export const CF_BEACON_APEX = 'danmercede.com';
@@ -42,56 +46,55 @@ export const CF_BEACON_CAMPAIGN_PARAMS: ReadonlySet<string> = new Set([
 // accepts (/proof?scenario=<scenario>-<mode>).
 const SIMULATOR_SCENARIO = /^(failclosed|proctor|sandbox)-(clean|drift)$/;
 
-// Personal-data detector with the same semantics as analytics/personalData.ts in
-// PR 286 (email or phone, checked at every decode step, fullwidth look-alikes
-// folded by NFKC, a malformed escape or a value still changing at the decode limit
-// fails closed), kept local until that lands so the two can then be unified.
-const DECODE_LIMIT = 6;
-const PHONE_SEPARATORS = /[\s.\-()+]/g;
-const PHONE_DIGITS = /\d{7,}/;
+// The beacon has no URL filter: it reports the page URL as written (path, query and
+// hash) and document.referrer. So it starts only when none of them carries an email
+// address or a phone number, judged by the one detector in analytics/personalData.ts
+// through the same rules GA's redaction applies (gaConfig: path segments and the
+// whole path, decoded and as sent; campaign values decoded and as sent, with the
+// declared date-only fields). Master n1441.
 
-function looksPersonal(value: string): boolean {
-  const v = value.normalize('NFKC');
-  return v.includes('@') || PHONE_DIGITS.test(v.replace(PHONE_SEPARATORS, ''));
+// Text such as a hash, judged decoded at every step and as sent (% and + read as
+// separators, so an escape cannot swallow the gap between digit groups).
+function textCarriesPersonalData(value: string): boolean {
+  return carriesPersonalData(value) || looksLikePhone(emittedForCheck(value));
 }
 
-function carriesPersonalData(value: string): boolean {
-  let v = value;
-  for (let i = 0; i < DECODE_LIMIT; i += 1) {
-    if (looksPersonal(v)) return true;
-    if (!/%[0-9a-f]{2}/i.test(v)) return false;
-    let next: string;
-    try { next = decodeURIComponent(v); } catch { return true; }
-    if (next === v) return false;
-    v = next;
-  }
-  return true;
-}
-
-// The hosted beacon has no URL filter, so it must not start when a URL it reports
-// carries anything GA's redaction would drop. Allowed: campaign tags without an
-// email or phone number, and the simulator's own scenario value. Nothing else.
+// Allowed: campaign tags whose values carry no email or phone number, and the
+// simulator's own scenario value. Nothing else. Keys must be written plainly and every
+// value must decode strictly; anything else fails closed.
 export function isCfBeaconSafeSearch(search: string | null | undefined): boolean {
   const raw = (search ?? '').trim();
-  const params = new URLSearchParams(raw.startsWith('?') ? raw.slice(1) : raw);
-  for (const [key, value] of params) {
-    if (key === 'scenario' && SIMULATOR_SCENARIO.test(value)) continue;
-    if (!CF_BEACON_CAMPAIGN_PARAMS.has(key) || carriesPersonalData(value)) return false;
+  if (raw.length > MAX_CHECKED_LENGTH) return false;
+  for (const [key, value, sent] of strictQueryPairs(raw)) {
+    if (value === null) return false;
+    if (key === 'scenario' && sent === value && SIMULATOR_SCENARIO.test(value)) continue;
+    if (!CF_BEACON_CAMPAIGN_PARAMS.has(key)) return false;
+    if (campaignValueCarriesPersonalData(key, value, sent)) return false;
   }
   return true;
 }
 
-// Cloudflare collects document.referrer. A same-site referrer keeps its query under
-// strict-origin-when-cross-origin, so a page reached from /?email=... would forward
-// it. Cross-site referrers arrive as an origin only under the browser default. An
-// unparsable referrer fails closed.
+// The parts of a URL the beacon reports, all checked: path, query and hash.
+function isCfBeaconSafeUrlParts(pathname: unknown, search: unknown, hash: unknown): boolean {
+  if (typeof pathname !== 'string' || pathCarriesPersonalData(pathname)) return false;
+  if (!isCfBeaconSafeSearch(typeof search === 'string' ? search : '')) return false;
+  const fragment = typeof hash === 'string' ? hash.replace(/^#/, '') : '';
+  return !textCarriesPersonalData(fragment);
+}
+
+// Cloudflare collects document.referrer. Every referrer is checked, whatever its
+// host: a same-site referrer keeps its path and query under
+// strict-origin-when-cross-origin, and another site can send its full URL
+// (Referrer-Policy unsafe-url). An unparsable referrer, or one with user info, fails
+// closed.
 export function isCfBeaconSafeReferrer(referrer: string | null | undefined): boolean {
   const raw = (referrer ?? '').trim();
   if (!raw) return true;
+  if (raw.length > MAX_CHECKED_LENGTH) return false;
   let url: URL;
   try { url = new URL(raw); } catch { return false; }
-  if (!isCfBeaconHost(url.hostname)) return true;
-  return isCfBeaconSafeSearch(url.search);
+  if (url.username || url.password) return false;
+  return isCfBeaconSafeUrlParts(url.pathname, url.search, url.hash);
 }
 
 export function shouldLoadCfBeacon(token: string | null, target?: CfBeaconTarget | null): boolean {
@@ -100,7 +103,8 @@ export function shouldLoadCfBeacon(token: string | null, target?: CfBeaconTarget
   // gets the same no-op as an unset env var.
   if (!CF_BEACON_TOKEN.test(token)) return false;
   if (!isCfBeaconHost(target.location?.hostname)) return false;
-  if (!isCfBeaconSafeSearch(target.location?.search)) return false;
+  const loc = target.location;
+  if (!isCfBeaconSafeUrlParts(loc?.pathname, loc?.search, loc?.hash)) return false;
   if (!isCfBeaconSafeReferrer(target.document?.referrer)) return false;
   return !resolveGaDebugMode(target);
 }
@@ -117,6 +121,7 @@ export interface CfBeaconDocument {
 }
 
 export interface CfBeaconTarget extends GaDebugTarget {
+  location?: { hostname?: string | null; search?: string | null; pathname?: string | null; hash?: string | null } | null;
   document?: CfBeaconDocument | null;
 }
 

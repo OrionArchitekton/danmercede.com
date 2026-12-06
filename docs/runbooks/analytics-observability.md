@@ -146,11 +146,15 @@ Validation (on Production, DevTools Network with **Preserve log** on):
 
 URL privacy: the hosted beacon has no URL filter like GA's `redactUrlForAnalytics`, and
 the privacy policy says Cloudflare receives the page address and referrer as the browser
-reports them. The loader therefore does not start the beacon when the landing URL, or a
-same-site referrer (danmercede.com or a subdomain), has a query holding anything other than
-campaign tags (`utm_*` with no email address or phone number, in any encoded form) or the
-gate simulator's own `scenario=<scenario>-<mode>` value. `tests/analytics.test.ts` pins this.
-Cross-site referrers arrive as an origin only under the browser default.
+reports them. The loader therefore does not start the beacon when the landing URL or the
+referrer (any host, master n1441) carries an email address or a phone number in its path,
+query or hash, or has a query holding anything other than campaign tags (`utm_*` with no
+email address or phone number, in any encoded form) or the gate simulator's own
+`scenario=<scenario>-<mode>` value. Every check uses the one detector in
+`analytics/personalData.ts` through the same rules GA's redaction applies
+(`gaConfig.pathCarriesPersonalData`, `gaConfig.campaignValueCarriesPersonalData`), so a
+published dated slug in a path or a share link's `utm_content` still loads the beacon.
+`tests/analytics.test.ts` pins this.
 
 Accepted residual (supervisor decision 2026-12-05 (UTC)): once loaded, the beacon follows
 SPA navigations itself and the code does not check those later URLs. Site links never add

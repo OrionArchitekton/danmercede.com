@@ -476,7 +476,10 @@ test('resolveGaDebugMode detects test/preview/webdriver traffic and leaves prod 
 // A synthetic token built at runtime (32 hex chars); not a real beacon token.
 const SYNTHETIC_BEACON_ID = '0123456789abcdef'.repeat(2);
 
-function fakeBeaconWindow(hostname: string, opts: { webdriver?: boolean; search?: string; referrer?: string } = {}) {
+function fakeBeaconWindow(
+  hostname: string,
+  opts: { webdriver?: boolean; search?: string; referrer?: string; pathname?: string; hash?: string } = {},
+) {
   const appended: { defer: boolean; src: string; attrs: Record<string, string> }[] = [];
   const document = {
     referrer: opts.referrer ?? '',
@@ -487,7 +490,8 @@ function fakeBeaconWindow(hostname: string, opts: { webdriver?: boolean; search?
     },
     querySelector: (sel: string) => appended.find((el) => sel === `script[src="${el.src}"]`) ?? null,
   };
-  return { appended, win: { document, location: { hostname, search: opts.search ?? '' }, navigator: { webdriver: opts.webdriver ?? false } } };
+  const location = { hostname, search: opts.search ?? '', pathname: opts.pathname ?? '/', hash: opts.hash ?? '' };
+  return { appended, win: { document, location, navigator: { webdriver: opts.webdriver ?? false } } };
 }
 
 test('resolveCfBeaconToken: unset, blank and malformed tokens resolve to null (no-op)', async () => {
@@ -698,10 +702,8 @@ test('ensureCfBeacon: allows exactly the gate simulator ?scenario= form', async 
   }
 });
 
-// URLSearchParams decodes each value once before the detector sees it.
-// Same detector semantics as analytics/personalData.ts in PR 286 (email or phone,
-// at every decode step, fullwidth look-alikes folded, malformed escapes fail closed),
-// so the two can be unified once it lands.
+// The shared detector (analytics/personalData.ts): email or phone at every decode
+// step, fullwidth look-alikes folded, malformed escapes fail closed.
 test('ensureCfBeacon: campaign values carrying a phone or email in any encoded form load nothing', async () => {
   const { isCfBeaconSafeSearch } = await import('../analytics/cfBeacon');
   for (const value of [
@@ -712,6 +714,105 @@ test('ensureCfBeacon: campaign values carrying a phone or email in any encoded f
   }
   for (const value of ['newsletter', 'news-2026', 'spring%20launch', '100%25', 'q4-launch']) {
     assert.equal(isCfBeaconSafeSearch(`?utm_campaign=${value}`), true, `allows utm_campaign=${value}`);
+  }
+});
+
+// Master n1441: the beacon reports the page URL as written (path, query and hash) and
+// document.referrer, and has no URL filter of its own. So it must not load when any
+// of them carries an email address or a phone number, judged by the one detector
+// in analytics/personalData.ts (the same rule GA's redaction applies).
+test('n1441: a page path carrying an email or phone loads nothing', async () => {
+  const { ensureCfBeacon } = await import('../analytics/cfBeacon');
+  for (const pathname of [
+    '/user@example.com',
+    '/connect/user%40example.com',
+    '/connect/user%2540example.com',
+    '/call/555-010-0199',
+    '/call/5550100199/',
+    '/555/010/0199', // a number split across segments (whole-path check)
+    '/x/555%550%0100', // an escape swallowing the separators, read as sent
+    '/５５５０１００１９９',
+    '/bad%E0%A4%A',
+  ]) {
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com', { pathname });
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), false, `must not load on path "${pathname}"`);
+    assert.equal(appended.length, 0);
+  }
+  const { THOUGHTS_META } = await import('../constants.meta.generated');
+  const dated = THOUGHTS_META.map((t: { slug: string }) => t.slug).find((slug: string) => /^\d{4}-\d{2}-\d{2}-/.test(slug));
+  assert.ok(dated, 'positive control: a published dated thoughts slug exists');
+  for (const pathname of ['/', '/works/', '/works/orion-pm', '/proof/cases/nodes', `/thoughts/${dated}`, '/notes/q4-2026']) {
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com', { pathname });
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), true, `loads on path "${pathname}"`);
+    assert.equal(appended.length, 1);
+  }
+});
+
+test('n1441: a hash carrying an email or phone loads nothing', async () => {
+  const { ensureCfBeacon } = await import('../analytics/cfBeacon');
+  for (const hash of ['#user@example.com', '#user%40example.com', '#call-555-010-0199', '#5550100199']) {
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com', { hash });
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), false, `must not load with hash "${hash}"`);
+    assert.equal(appended.length, 0);
+  }
+  for (const hash of ['', '#gate-simulator', '#section-2']) {
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com', { hash });
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), true, `loads with hash "${hash}"`);
+    assert.equal(appended.length, 1);
+  }
+});
+
+// Every referrer is checked, not only a same-site one: another site can send its full
+// URL (Referrer-Policy unsafe-url or no-referrer-when-downgrade), and Cloudflare
+// collects document.referrer as it arrives.
+test('n1441: any referrer whose path or query carries an email or phone loads nothing', async () => {
+  const { ensureCfBeacon } = await import('../analytics/cfBeacon');
+  for (const referrer of [
+    'https://www.example.com/?email=user%40example.com',
+    'https://www.example.com/inbox/user@example.com',
+    'https://www.example.com/call/555-010-0199',
+    'https://www.example.com/?utm_source=5550100199',
+    'https://www.example.com/?utm_source=555%550%0100',
+    'https://www.danmercede.com/connect/user%40example.com',
+    'https://www.danmercede.com/555/010/0199',
+    'android-app://com.example.app/user@example.com',
+  ]) {
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com', { referrer });
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), false, `must not load with referrer "${referrer}"`);
+    assert.equal(appended.length, 0);
+  }
+  for (const referrer of [
+    'https://www.google.com/',
+    'https://www.example.com/some/article',
+    'https://www.example.com/?utm_source=newsletter',
+    'android-app://com.example.app/',
+  ]) {
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com', { referrer });
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), true, `loads with referrer "${referrer}"`);
+    assert.equal(appended.length, 1);
+  }
+});
+
+// The query is judged both decoded and as sent (an escape can swallow the separators
+// between digit groups), and a share link's utm_content equal to a published dated
+// slug is the declared date-only field GA keeps, so the beacon allows it too.
+test('n1441: the query is judged as sent, with GA\'s declared date-only campaign field', async () => {
+  const { isCfBeaconSafeSearch } = await import('../analytics/cfBeacon');
+  for (const search of ['?utm_source=555%550%0100', '?utm_term=555+010+0199', '?utm_content=2026-12-05-not-published']) {
+    assert.equal(isCfBeaconSafeSearch(search), false, `must reject "${search}"`);
+  }
+  const { THOUGHTS_META } = await import('../constants.meta.generated');
+  const dated = THOUGHTS_META.map((t: { slug: string }) => t.slug).find((slug: string) => /^\d{4}-\d{2}-\d{2}-/.test(slug));
+  assert.equal(isCfBeaconSafeSearch(`?utm_source=share&utm_content=${dated}`), true, 'a published dated share tag is kept');
+});
+
+// One detector (master n1441): the beacon imports analytics/personalData.ts and keeps
+// no private copy of the email or phone rule.
+test('n1441: cfBeacon uses the shared personal-data detector, not a copy', () => {
+  const src = read('analytics/cfBeacon.ts');
+  assert.match(src, /from '\.\/personalData'/, 'imports the shared detector');
+  for (const local of [/function carriesPersonalData/, /function looksPersonal/, /PHONE_DIGITS/, /DECODE_LIMIT/, /decodeURIComponent/]) {
+    assert.doesNotMatch(src, local, `no local detector code: ${local}`);
   }
 });
 

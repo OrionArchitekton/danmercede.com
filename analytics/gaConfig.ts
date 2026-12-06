@@ -167,14 +167,16 @@ export const REDACTED_SEGMENT = '_redacted';
 
 // Query pairs as raw text, decoded strictly: URLSearchParams turns a bad escape into
 // a replacement character, which would hide it from the detector, so a value that
-// does not decode is null and is treated as personal.
-function strictQueryPairs(search: string): Array<[string, string | null]> {
+// does not decode is null and is treated as personal. The third element is the value
+// exactly as written (what a collector that reports the raw URL sends).
+export function strictQueryPairs(search: string): Array<[string, string | null, string]> {
   const decode = (raw: string): string | null => {
     try { return decodeURIComponent(raw.replace(/\+/g, ' ')); } catch { return null; }
   };
   return search.replace(/^\?/, '').split('&').filter(Boolean).map((part) => {
     const eq = part.indexOf('=');
-    return [decode(eq < 0 ? part : part.slice(0, eq)) ?? '', eq < 0 ? '' : decode(part.slice(eq + 1))];
+    const rawValue = eq < 0 ? '' : part.slice(eq + 1);
+    return [decode(eq < 0 ? part : part.slice(0, eq)) ?? '', eq < 0 ? '' : decode(rawValue), rawValue];
   });
 }
 
@@ -248,6 +250,21 @@ function redactPath(pathname: string): string {
   return out.join('/');
 }
 
+// True when redactPath would change the path: some segment, or the whole path read
+// decoded or as sent, carries an email address or a phone number (or fails to
+// decode). The Cloudflare beacon (analytics/cfBeacon) uses it to stay off such pages.
+export function pathCarriesPersonalData(pathname: string): boolean {
+  return redactPath(pathname) !== pathname;
+}
+
+// The campaign value rule GA applies, shared with the Cloudflare beacon: a published
+// dated slug in utm_content is kept; otherwise a value carrying personal data, judged
+// decoded and as it will be sent (`sent`, the encoded value text), is dropped.
+export function campaignValueCarriesPersonalData(key: string, value: string, sent: string): boolean {
+  if (key === 'utm_content' && DATED_SECTIONS.some((section) => isPublishedDated(section, value))) return false;
+  return carriesPersonalData(value) || looksLikePhone(emittedForCheck(sent));
+}
+
 export function redactUrlForAnalytics(href: string): string {
   const absolute = /^[a-z][a-z0-9+.-]*:/i.test(href);
   let url: URL;
@@ -259,12 +276,8 @@ export function redactUrlForAnalytics(href: string): string {
     // Campaign values are free text; one carrying personal data is dropped too, judged
     // both decoded and as it will be sent.
     if (!CAMPAIGN_PARAMS.has(key) || value === null) continue;
-    if (key === 'utm_content' && DATED_SECTIONS.some((section) => isPublishedDated(section, value))) {
-      kept.append(key, value);
-      continue;
-    }
-    if (carriesPersonalData(value)) continue;
-    if (looksLikePhone(emittedForCheck(new URLSearchParams([[key, value]]).toString().slice(key.length + 1)))) continue;
+    const sent = new URLSearchParams([[key, value]]).toString().slice(key.length + 1);
+    if (campaignValueCarriesPersonalData(key, value, sent)) continue;
     kept.append(key, value);
   }
   const query = kept.toString();
