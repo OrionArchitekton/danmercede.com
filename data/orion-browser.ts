@@ -47,13 +47,13 @@ export const showcase: WorkShowcase = {
     "intro": "Requires Linux with a systemd user instance, Python 3.11+, Google Chrome stable, TigerVNC, noVNC, websockify, xdotool, and xwd. The guide covers prerequisites and operator sign-in.",
     "blocks": [
       {
-        "title": "Install from verified release source (v0.1.1)",
-        "note": "Installs orion-browser and orion-browser-mcp from GitHub tag v0.1.1",
-        "command": "git clone --branch v0.1.1 https://github.com/OrionArchitekton/orion-browser-oss.git\ncd orion-browser-oss\npython3 -m venv .venv\n. .venv/bin/activate\npython -m pip install ."
+        "title": "Install from PyPI (v0.1.1)",
+        "note": "Installs orion-browser and orion-browser-mcp from the orion-browser-oss package",
+        "command": "uv tool install orion-browser-oss==0.1.1\n# or: python -m pip install orion-browser-oss==0.1.1"
       },
       {
         "title": "Prepare the pool",
-        "command": "mkdir -p ~/.config/orion-browser\ncfg=~/.config/orion-browser/config.toml\nif [ ! -e \"$cfg\" ]; then\n  cp config.example.toml \"$cfg\"\nfi  # then edit the browsers in it\norion-browser setup"
+        "command": "mkdir -p ~/.config/orion-browser\ncfg=~/.config/orion-browser/config.toml\nif [ ! -e \"$cfg\" ]; then\n  curl -fsSL https://raw.githubusercontent.com/OrionArchitekton/orion-browser-oss/v0.1.1/config.example.toml -o \"$cfg\"\nfi  # then edit the browsers in it\norion-browser setup"
       },
       {
         "title": "Lease, connect, release",
@@ -62,8 +62,8 @@ export const showcase: WorkShowcase = {
       },
       {
         "title": "Run the MCP server",
-        "note": "Stdio MCP server from your active virtual environment",
-        "command": "orion-browser-mcp\n# Stdio server; set a tool timeout of at least 1000 s.\n# MCP Registry name: io.github.OrionArchitekton/orion-browser-oss"
+        "note": "Stdio MCP server, run straight from PyPI with uvx",
+        "command": "uvx --from orion-browser-oss==0.1.1 orion-browser-mcp\n# Stdio server; set a tool timeout of at least 1000 s.\n# MCP Registry name: io.github.OrionArchitekton/orion-browser-oss"
       },
       {
         "title": "Install in Gemini CLI",
