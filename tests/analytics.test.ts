@@ -942,6 +942,65 @@ test('n1530: a throw or an unparsable URL anywhere in the checks loads nothing',
   }
 });
 
+// Issue 300, warning 1: a utm_content equal to a published dated slug keeps the slug
+// in the joined URL text, with only its leading date taken out. A slug ending in a
+// digit, followed by digits in the hash, must not form a hidden 7-digit run.
+test('issue 300: a published dated slug ending in a digit, joined with hash digits, loads nothing', async () => {
+  const { ensureCfBeacon } = await import('../analytics/cfBeacon');
+  const { DIAGRAMS_META, NOTES_SEO, THOUGHTS_META } = await import('../constants.meta.generated');
+  const slugs = [...THOUGHTS_META, ...NOTES_SEO, ...DIAGRAMS_META].map((m: { slug: string }) => m.slug);
+  const slug = slugs.find((s: string) => /^\d{4}-\d{2}-\d{2}-.*\d$/.test(s));
+  assert.ok(slug, 'the published lists hold a dated slug ending in a digit');
+  // Six fake digits in the hash (555-012, from 555-0123): one more from the slug's end
+  // makes seven.
+  for (const parts of [
+    { pathname: '/works/', search: `?utm_content=${slug}`, hash: '#555-012' },
+    { pathname: '/works/', search: `?utm_source=share&utm_content=${slug}`, hash: '#555012' },
+  ]) {
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com', parts);
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), false, `must not load for ${JSON.stringify(parts)}`);
+    assert.equal(appended.length, 0);
+  }
+  const referrer = `https://www.example.com/x?utm_content=${slug}#555-012`;
+  const refused = fakeBeaconWindow('www.danmercede.com', { referrer });
+  assert.equal(ensureCfBeacon(refused.win, SYNTHETIC_BEACON_ID), false, `must not load with referrer "${referrer}"`);
+  assert.equal(refused.appended.length, 0);
+  // The same share tag with an ordinary hash still loads: only the date is a declared
+  // date-only field, the rest of the slug is ordinary text.
+  const clean = fakeBeaconWindow('www.danmercede.com', { pathname: '/works/', search: `?utm_content=${slug}`, hash: '#top' });
+  assert.equal(ensureCfBeacon(clean.win, SYNTHETIC_BEACON_ID), true, 'a published dated share tag still loads');
+  assert.equal(clean.appended.length, 1);
+});
+
+// Issue 300, warning 2: the URL parser turns a hostname written with non-ASCII digits
+// into Punycode, which hides the digits. Punycode labels are decoded before the host
+// check; a label that does not decode fails closed.
+test('issue 300: a referrer host whose Punycode carries a phone, or does not decode, loads nothing', async () => {
+  const { ensureCfBeacon } = await import('../analytics/cfBeacon');
+  for (const referrer of [
+    'https://५५५०१९९.example.com/', // Devanagari 5550199
+    'https://५५५-०१२३.example.com/', // Devanagari 555-0123
+    'https://๕๕๕๐๑๐๐.example.com/', // Thai 5550100
+    'https://www.५५५०१९९.example.com:8443/path',
+  ]) {
+    assert.match(new URL(referrer).host, /xn--/, `the parser writes "${referrer}" as Punycode`);
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com', { referrer });
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), false, `must not load with referrer "${referrer}"`);
+    assert.equal(appended.length, 0);
+  }
+  for (const referrer of ['https://xn--zz.example.com/', 'https://xn--.example.com/', 'https://xn--55501-.example.com/', 'https://www.xn--a-.example.com/']) {
+    assert.doesNotThrow(() => new URL(referrer), `the parser accepts "${referrer}"`);
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com', { referrer });
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), false, `malformed Punycode must not load: "${referrer}"`);
+    assert.equal(appended.length, 0);
+  }
+  for (const referrer of ['https://www.example.com/', 'https://bücher.example.com/', 'https://www.google.com/']) {
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com', { referrer });
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), true, `loads with referrer "${referrer}"`);
+    assert.equal(appended.length, 1);
+  }
+});
+
 test('the beacon campaign list matches the tags GA keeps', async () => {
   const { CF_BEACON_CAMPAIGN_PARAMS } = await import('../analytics/cfBeacon');
   const { redactUrlForAnalytics } = await import('../analytics/gaConfig');
