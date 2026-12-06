@@ -14,8 +14,8 @@
 // itself, so it is injected once per page load and never per route change.
 
 import {
-  campaignValueCarriesPersonalData, emittedForCheck, pathCarriesPersonalData, resolveGaDebugMode, strictQueryPairs,
-  type GaDebugTarget,
+  campaignValueCarriesPersonalData, emittedForCheck, isDeclaredDateCampaignValue, pathAsChecked,
+  pathCarriesPersonalData, resolveGaDebugMode, strictQueryPairs, type GaDebugTarget,
 } from './gaConfig';
 import { carriesPersonalData, looksLikePhone, MAX_CHECKED_LENGTH } from './personalData';
 
@@ -74,43 +74,68 @@ export function isCfBeaconSafeSearch(search: string | null | undefined): boolean
   return true;
 }
 
-// The parts of a URL the beacon reports, all checked: path, query and hash.
-function isCfBeaconSafeUrlParts(pathname: unknown, search: unknown, hash: unknown): boolean {
-  if (typeof pathname !== 'string' || pathCarriesPersonalData(pathname)) return false;
-  if (!isCfBeaconSafeSearch(typeof search === 'string' ? search : '')) return false;
-  const fragment = typeof hash === 'string' ? hash.replace(/^#/, '') : '';
-  return !textCarriesPersonalData(fragment);
+// The URL the beacon reports, checked part by part and then whole (master n1530):
+// Cloudflare sends it as one string, so a number split between the host, path, query
+// and hash (/555-01#00-199) is caught on the joined text. The joined text keeps
+// every part as written (query keys too) with only the declared date-only fields
+// taken out, so a published dated slug still loads the beacon.
+function isCfBeaconSafeUrl(url: URL): boolean {
+  if (url.username || url.password) return false;
+  if (pathCarriesPersonalData(url.pathname)) return false;
+  if (!isCfBeaconSafeSearch(url.search)) return false;
+  const fragment = url.hash.replace(/^#/, '');
+  if (textCarriesPersonalData(fragment)) return false;
+  const query = strictQueryPairs(url.search).map(([key, value, sent, rawKey]) =>
+    (value !== null && isDeclaredDateCampaignValue(key, value) ? rawKey : `${rawKey} ${sent}`));
+  return !textCarriesPersonalData([url.host, pathAsChecked(url.pathname), ...query, fragment].join(' '));
+}
+
+// A URL as text, parsed strictly: anything that is not a string, is too long, or does
+// not parse is refused (fail closed).
+function parseCheckedUrl(raw: unknown): URL | null {
+  if (typeof raw !== 'string' || raw.length > MAX_CHECKED_LENGTH) return null;
+  try { return new URL(raw); } catch { return null; }
 }
 
 // Cloudflare collects document.referrer. Every referrer is checked, whatever its
 // host: a same-site referrer keeps its path and query under
-// strict-origin-when-cross-origin, and another site can send its full URL
-// (Referrer-Policy unsafe-url). An unparsable referrer, or one with user info, fails
-// closed.
+// strict-origin-when-cross-origin, another site can send its full URL (Referrer-Policy
+// unsafe-url), and an origin-only referrer is exactly its host, so the host is
+// checked too. An unparsable referrer, or one with user info, fails closed.
 export function isCfBeaconSafeReferrer(referrer: string | null | undefined): boolean {
-  const raw = (referrer ?? '').trim();
+  if (referrer === null || referrer === undefined) return true;
+  if (typeof referrer !== 'string') return false;
+  const raw = referrer.trim();
   if (!raw) return true;
-  if (raw.length > MAX_CHECKED_LENGTH) return false;
-  let url: URL;
-  try { url = new URL(raw); } catch { return false; }
-  if (url.username || url.password) return false;
-  return isCfBeaconSafeUrlParts(url.pathname, url.search, url.hash);
+  const url = parseCheckedUrl(raw);
+  if (!url || textCarriesPersonalData(url.host)) return false;
+  return isCfBeaconSafeUrl(url);
 }
 
-export function shouldLoadCfBeacon(token: string | null, target?: CfBeaconTarget | null): boolean {
+function shouldLoadUnguarded(token: string | null, target?: CfBeaconTarget | null): boolean {
   if (!token || !target) return false;
   // Only an exact, already-normalized token: a caller passing a raw value directly
   // gets the same no-op as an unset env var.
   if (!CF_BEACON_TOKEN.test(token)) return false;
   if (!isCfBeaconHost(target.location?.hostname)) return false;
-  const loc = target.location;
-  if (!isCfBeaconSafeUrlParts(loc?.pathname, loc?.search, loc?.hash)) return false;
+  // The page URL is read whole from location.href (user info included), never
+  // rebuilt from its parts.
+  const page = parseCheckedUrl(target.location?.href);
+  if (!page || !isCfBeaconSafeUrl(page)) return false;
   if (!isCfBeaconSafeReferrer(target.document?.referrer)) return false;
   return !resolveGaDebugMode(target);
 }
 
+// Fail closed (master n1530): any throw inside the checks means no beacon.
+export function shouldLoadCfBeacon(token: string | null, target?: CfBeaconTarget | null): boolean {
+  try { return shouldLoadUnguarded(token, target); } catch { return false; }
+}
+
 export interface CfBeaconDocument {
   referrer?: string;
+  // Speculation-rules prerendering (document.prerendering / prerenderingchange).
+  prerendering?: boolean;
+  addEventListener?(type: 'prerenderingchange', listener: () => void, options?: { once?: boolean }): void;
   head: { appendChild(node: unknown): unknown };
   createElement(tag: 'script'): {
     defer: boolean;
@@ -121,16 +146,29 @@ export interface CfBeaconDocument {
 }
 
 export interface CfBeaconTarget extends GaDebugTarget {
-  location?: { hostname?: string | null; search?: string | null; pathname?: string | null; hash?: string | null } | null;
+  location?: { hostname?: string | null; search?: string | null; href?: string | null } | null;
   document?: CfBeaconDocument | null;
 }
 
-// Injects the beacon <script> at most once per document. Returns true only when
-// this call added it. The existing-script check also covers a page that already
-// carries the tag (for example a second mount of the component).
-export function ensureCfBeacon(target: CfBeaconTarget | null | undefined, token: string | null): boolean {
-  if (!target?.document || !shouldLoadCfBeacon(token, target)) return false;
-  const doc = target.document;
+// Documents with an activation listener already waiting, so a second mount during
+// the same prerender adds no second listener.
+const awaitingActivation = new WeakSet<object>();
+
+function injectOnce(target: CfBeaconTarget, doc: CfBeaconDocument, token: string): boolean {
+  // A prerendered page (speculation rules, on hover) is never visited until it is
+  // activated: nothing loads while it is hidden. On activation every check runs
+  // again on the URL and referrer as they are then. No event support: nothing loads.
+  if (doc.prerendering) {
+    if (!awaitingActivation.has(doc) && typeof doc.addEventListener === 'function') {
+      awaitingActivation.add(doc);
+      doc.addEventListener('prerenderingchange', () => {
+        awaitingActivation.delete(doc);
+        ensureCfBeacon(target, token);
+      }, { once: true });
+    }
+    return false;
+  }
+  if (!shouldLoadCfBeacon(token, target)) return false;
   if (doc.querySelector(`script[src="${CF_BEACON_SRC}"]`)) return false;
   const script = doc.createElement('script');
   script.defer = true;
@@ -138,4 +176,16 @@ export function ensureCfBeacon(target: CfBeaconTarget | null | undefined, token:
   script.setAttribute('data-cf-beacon', JSON.stringify({ token, spa: true }));
   doc.head.appendChild(script);
   return true;
+}
+
+// Injects the beacon <script> at most once per document. Returns true only when
+// this call added it. The existing-script check also covers a page that already
+// carries the tag (for example a second mount of the component). Never throws.
+export function ensureCfBeacon(target: CfBeaconTarget | null | undefined, token: string | null): boolean {
+  try {
+    if (!target?.document || !token || !CF_BEACON_TOKEN.test(token)) return false;
+    return injectOnce(target, target.document, token);
+  } catch {
+    return false;
+  }
 }

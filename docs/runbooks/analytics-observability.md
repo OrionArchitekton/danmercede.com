@@ -154,7 +154,11 @@ email address or phone number, in any encoded form) or the gate simulator's own
 `analytics/personalData.ts` through the same rules GA's redaction applies
 (`gaConfig.pathCarriesPersonalData`, `gaConfig.campaignValueCarriesPersonalData`), so a
 published dated slug in a path or a share link's `utm_content` still loads the beacon.
-`tests/analytics.test.ts` pins this.
+Master n1530 adds: the URL is also judged whole (host, path, query and hash joined), so a
+number split between parts is caught; user info in the page URL and a referrer's host
+are refused; a speculation-rules prerender loads nothing, and on activation every check
+runs again on the then-current URL and referrer; any parse failure or throw means no
+beacon. `tests/analytics.test.ts` pins this.
 
 Accepted residual (supervisor decision 2026-12-05 (UTC)): once loaded, the beacon follows
 SPA navigations itself and the code does not check those later URLs. Site links never add

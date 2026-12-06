@@ -478,7 +478,7 @@ const SYNTHETIC_BEACON_ID = '0123456789abcdef'.repeat(2);
 
 function fakeBeaconWindow(
   hostname: string,
-  opts: { webdriver?: boolean; search?: string; referrer?: string; pathname?: string; hash?: string } = {},
+  opts: { webdriver?: boolean; search?: string; referrer?: string; pathname?: string; hash?: string; href?: string } = {},
 ) {
   const appended: { defer: boolean; src: string; attrs: Record<string, string> }[] = [];
   const document = {
@@ -490,7 +490,12 @@ function fakeBeaconWindow(
     },
     querySelector: (sel: string) => appended.find((el) => sel === `script[src="${el.src}"]`) ?? null,
   };
-  const location = { hostname, search: opts.search ?? '', pathname: opts.pathname ?? '/', hash: opts.hash ?? '' };
+  const pathname = opts.pathname ?? '/';
+  const search = opts.search ?? '';
+  const hash = opts.hash ?? '';
+  const q = search && !search.startsWith('?') ? `?${search}` : search;
+  const href = opts.href ?? `https://${hostname}${pathname}${q}${hash}`;
+  const location = { hostname, search, pathname, hash, href };
   return { appended, win: { document, location, navigator: { webdriver: opts.webdriver ?? false } } };
 }
 
@@ -813,6 +818,127 @@ test('n1441: cfBeacon uses the shared personal-data detector, not a copy', () =>
   assert.match(src, /from '\.\/personalData'/, 'imports the shared detector');
   for (const local of [/function carriesPersonalData/, /function looksPersonal/, /PHONE_DIGITS/, /DECODE_LIMIT/, /decodeURIComponent/]) {
     assert.doesNotMatch(src, local, `no local detector code: ${local}`);
+  }
+});
+
+// Master n1530 (final cycle), item 1: the beacon reports the URL as one string, so a
+// number split between parts (path and hash, query and hash, path and query) is
+// judged on the joined URL as well as on each part.
+test('n1530: a phone split across path, query and hash loads nothing', async () => {
+  const { ensureCfBeacon } = await import('../analytics/cfBeacon');
+  for (const parts of [
+    { pathname: '/555-01', hash: '#00-199' }, // path + hash
+    { pathname: '/call-555-01/', hash: '#-0199' }, // path + hash
+    { search: '?utm_content=555-01', hash: '#00-199' }, // query + hash
+    { search: '?utm_source=x555-01', hash: '#-0199' }, // query + hash
+    { pathname: '/555-01', search: '?%75tm_source=newsletter' }, // path + query (raw key as sent)
+  ]) {
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com', parts);
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), false, `must not load for ${JSON.stringify(parts)}`);
+    assert.equal(appended.length, 0);
+  }
+  for (const referrer of ['https://www.example.com/555-01#00-199', 'https://www.example.com:5550/100199', 'https://www.example.com/x?utm_term=555-01#00-199']) {
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com', { referrer });
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), false, `must not load with referrer "${referrer}"`);
+    assert.equal(appended.length, 0);
+  }
+  const { THOUGHTS_META } = await import('../constants.meta.generated');
+  const dated = THOUGHTS_META.map((t: { slug: string }) => t.slug).find((slug: string) => /^\d{4}-\d{2}-\d{2}-/.test(slug));
+  for (const parts of [
+    { pathname: `/thoughts/${dated}`, hash: '#section-2' },
+    { pathname: `/thoughts/${dated}`, search: `?utm_source=share&utm_content=${dated}`, hash: '#top' },
+    { pathname: '/works/orion-pm', search: '?utm_source=newsletter', hash: '#top' },
+    { pathname: '/proof', search: '?scenario=proctor-drift', hash: '#gate-simulator' },
+    { pathname: '/notes/q4-2026', hash: '#part-2' },
+  ]) {
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com', parts);
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), true, `loads for ${JSON.stringify(parts)}`);
+    assert.equal(appended.length, 1);
+  }
+});
+
+// Item 2: user info in the page URL, and the referrer's host (an origin-only
+// cross-site referrer is exactly its host), are checked too.
+test('n1530: page URL user info and a referrer host carrying a phone load nothing', async () => {
+  const { ensureCfBeacon } = await import('../analytics/cfBeacon');
+  for (const href of ['https://user%40example.com@www.danmercede.com/', 'https://5550100199:x@www.danmercede.com/', 'https://u@www.danmercede.com/']) {
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com', { href });
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), false, `must not load at "${href}"`);
+    assert.equal(appended.length, 0);
+  }
+  for (const referrer of ['https://555-010-0199.example.org/', 'https://user-5550100199.example.com/', 'android-app://5550100199/']) {
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com', { referrer });
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), false, `must not load with referrer "${referrer}"`);
+    assert.equal(appended.length, 0);
+  }
+  for (const referrer of ['https://www.google.com/', 'https://news.example.com/', 'android-app://com.example.app/']) {
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com', { referrer });
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), true, `loads with referrer "${referrer}"`);
+    assert.equal(appended.length, 1);
+  }
+});
+
+// Item 3: a speculation-rules prerender must not start the beacon. On activation
+// (prerenderingchange) it starts only if every check passes on the URL and referrer
+// as they are then.
+test('n1530: no beacon while prerendering; on activation every check runs again', async () => {
+  const { ensureCfBeacon } = await import('../analytics/cfBeacon');
+  function prerendered(href: string) {
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com');
+    const listeners: { type: string; fn: () => void }[] = [];
+    const doc = Object.assign(win.document, {
+      prerendering: true,
+      addEventListener: (type: string, fn: () => void) => { listeners.push({ type, fn }); },
+    });
+    win.location.href = href;
+    const fire = () => { doc.prerendering = false; for (const l of listeners.splice(0)) if (l.type === 'prerenderingchange') l.fn(); };
+    return { appended, win, listeners, fire };
+  }
+  const clean = prerendered('https://www.danmercede.com/works/');
+  assert.equal(ensureCfBeacon(clean.win, SYNTHETIC_BEACON_ID), false, 'nothing during a prerender');
+  assert.equal(ensureCfBeacon(clean.win, SYNTHETIC_BEACON_ID), false, 'a second mount during the prerender adds nothing');
+  assert.equal(clean.appended.length, 0);
+  assert.equal(clean.listeners.filter((l) => l.type === 'prerenderingchange').length, 1, 'one activation listener');
+  clean.fire();
+  assert.equal(clean.appended.length, 1, 'activation on a clean URL starts the beacon once');
+
+  const dirty = prerendered('https://www.danmercede.com/works/');
+  assert.equal(ensureCfBeacon(dirty.win, SYNTHETIC_BEACON_ID), false);
+  dirty.win.location.href = 'https://www.danmercede.com/works/#user@example.com';
+  dirty.fire();
+  assert.equal(dirty.appended.length, 0, 'activation re-checks the then-current URL');
+
+  const badRef = prerendered('https://www.danmercede.com/works/');
+  assert.equal(ensureCfBeacon(badRef.win, SYNTHETIC_BEACON_ID), false);
+  badRef.win.document.referrer = 'https://www.example.com/?email=user%40example.com';
+  badRef.fire();
+  assert.equal(badRef.appended.length, 0, 'activation re-checks the then-current referrer');
+
+  const { appended, win } = fakeBeaconWindow('www.danmercede.com');
+  Object.assign(win.document, { prerendering: true });
+  assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), false, 'prerendering with no event support: nothing, ever');
+  assert.equal(appended.length, 0);
+});
+
+// Item 4: fail closed. A URL that does not parse, a missing URL, or any throw inside
+// the checks means no beacon, never an exception into the React tree.
+test('n1530: a throw or an unparsable URL anywhere in the checks loads nothing', async () => {
+  const { ensureCfBeacon, shouldLoadCfBeacon } = await import('../analytics/cfBeacon');
+  const cases: Array<[string, (w: ReturnType<typeof fakeBeaconWindow>['win']) => void]> = [
+    ['unparsable page URL', (w) => { w.location.href = 'not a url'; }],
+    ['missing page URL', (w) => { (w.location as { href?: string }).href = undefined; }],
+    ['href getter throws', (w) => { Object.defineProperty(w.location, 'href', { get() { throw new Error('boom'); } }); }],
+    ['referrer getter throws', (w) => { Object.defineProperty(w.document, 'referrer', { get() { throw new Error('boom'); } }); }],
+    ['referrer not a string', (w) => { (w.document as { referrer: unknown }).referrer = 5550100199; }],
+    ['unparsable referrer', (w) => { w.document.referrer = 'http://[::1'; }],
+  ];
+  for (const [label, mutate] of cases) {
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com');
+    mutate(win);
+    assert.doesNotThrow(() => shouldLoadCfBeacon(SYNTHETIC_BEACON_ID, win), label);
+    assert.equal(shouldLoadCfBeacon(SYNTHETIC_BEACON_ID, win), false, `shouldLoad: ${label}`);
+    assert.doesNotThrow(() => ensureCfBeacon(win, SYNTHETIC_BEACON_ID), label);
+    assert.equal(appended.length, 0, `ensure: ${label}`);
   }
 });
 
