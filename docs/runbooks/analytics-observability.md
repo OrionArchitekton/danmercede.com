@@ -148,9 +148,12 @@ URL privacy: the hosted beacon has no URL filter like GA's `redactUrlForAnalytic
 the privacy policy says Cloudflare receives the page address and referrer as the browser
 reports them. The loader therefore does not start the beacon when the landing URL or the
 referrer (any host, master n1441) carries an email address or a phone number in its path,
-query or hash, or has a query holding anything other than campaign tags (`utm_*` with no
-email address or phone number, in any encoded form) or the gate simulator's own
-`scenario=<scenario>-<mode>` value. Every check uses the one detector in
+query or hash, or has a query holding anything other than campaign tags or the gate
+simulator's own `scenario=<scenario>-<mode>` value. The campaign tags are exactly the five
+keys in `CF_BEACON_CAMPAIGN_PARAMS`: `utm_source`, `utm_medium`, `utm_campaign`,
+`utm_term` and `utm_content`, each with no email address or phone number in any encoded
+form. Any other key, such as `utm_id`, keeps the beacon off, so a campaign link that uses
+one is not measured. Every check uses the one detector in
 `analytics/personalData.ts` through the same rules GA's redaction applies
 (`gaConfig.pathCarriesPersonalData`, `gaConfig.campaignValueCarriesPersonalData`), so a
 published dated slug in a path or a share link's `utm_content` still loads the beacon.
@@ -167,11 +170,14 @@ pushing history; the privacy policy already says Cloudflare receives page addres
 browser reports them. Nothing loads at all until `VITE_CF_BEACON_TOKEN` is set in
 Production.
 
-Check this on the first Production deploy with the token, before relying on the data: land
-on `/?probe=test%40example.com&utm_source=probe` and confirm no `beacon.min.js` request;
-from there follow a native internal link and confirm still no beacon request (referrer
-gate); then land on `/`, follow an internal link, hide the tab, and confirm the RUM request
-bodies carry only site paths. If anything else appears and that is not acceptable, unset
+Check this on the first Production deploy with the token, before relying on the data. First
+land on `/?utm_source=probe` (the clean control) and confirm one `beacon.min.js` request.
+Then land on `/?utm_source=test%40example.com` and confirm no `beacon.min.js` request:
+`utm_source` is an allowed key, so this tests the email check itself, not the key list.
+From that page, click a plain `<a href>` link to another page on the site that loads a
+new page (a full page load, not a client-side route change, which never runs the check
+again), and confirm still no beacon request (referrer gate). Then land on `/`, follow an
+internal link, hide the tab, and confirm the RUM request bodies carry only site paths. If anything else appears and that is not acceptable, unset
 the token (rollback below); the code cannot filter what Cloudflare's hosted script sends
 after it loads.
 

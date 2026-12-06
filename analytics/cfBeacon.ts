@@ -14,10 +14,11 @@
 // itself, so it is injected once per page load and never per route change.
 
 import {
-  campaignValueCarriesPersonalData, emittedForCheck, isDeclaredDateCampaignValue, pathAsChecked,
+  campaignValueAsChecked, campaignValueCarriesPersonalData, emittedForCheck, pathAsChecked,
   pathCarriesPersonalData, resolveGaDebugMode, strictQueryPairs, type GaDebugTarget,
 } from './gaConfig';
 import { carriesPersonalData, looksLikePhone, MAX_CHECKED_LENGTH } from './personalData';
+import { hostnameAsUnicode } from './punycode';
 
 // The apex the Cloudflare Web Analytics site (and so the token) is registered for.
 export const CF_BEACON_APEX = 'danmercede.com';
@@ -74,20 +75,46 @@ export function isCfBeaconSafeSearch(search: string | null | undefined): boolean
   return true;
 }
 
+// The host as the checks read it (issue 300): the URL parser writes a hostname with
+// non-ASCII characters as Punycode (xn--...), which would hide digits written in
+// another script, so every xn-- label is decoded first. Null when a label does not
+// decode: the caller refuses the URL (fail closed). The port is kept.
+function hostAsChecked(url: URL): string | null {
+  const hostname = hostnameAsUnicode(url.hostname);
+  if (hostname === null) return null;
+  return url.port ? `${hostname}:${url.port}` : hostname;
+}
+
 // The URL the beacon reports, checked part by part and then whole (master n1530):
 // Cloudflare sends it as one string, so a number split between the host, path, query
 // and hash (/555-01#00-199) is caught on the joined text. The joined text keeps
 // every part as written (query keys too) with only the declared date-only fields
-// taken out, so a published dated slug still loads the beacon.
+// taken out: the leading date of a published dated slug, in the path or in a
+// utm_content share tag. The rest of the slug stays (issue 300), so a slug ending in
+// a digit cannot join unseen with digits in the hash.
+// PR 301 (master n1532) only adds refusals on top: the host is judged both as sent
+// (url.host, the Punycode text the browser reports) and decoded, alone and joined;
+// and the joined text is judged a second time with the query keys taken out, since a
+// key between two values (or between the path and a value) must not hide a number.
 function isCfBeaconSafeUrl(url: URL): boolean {
   if (url.username || url.password) return false;
+  const host = hostAsChecked(url);
+  if (host === null) return false;
+  if (textCarriesPersonalData(url.host) || textCarriesPersonalData(host)) return false;
   if (pathCarriesPersonalData(url.pathname)) return false;
   if (!isCfBeaconSafeSearch(url.search)) return false;
   const fragment = url.hash.replace(/^#/, '');
   if (textCarriesPersonalData(fragment)) return false;
-  const query = strictQueryPairs(url.search).map(([key, value, sent, rawKey]) =>
-    (value !== null && isDeclaredDateCampaignValue(key, value) ? rawKey : `${rawKey} ${sent}`));
-  return !textCarriesPersonalData([url.host, pathAsChecked(url.pathname), ...query, fragment].join(' '));
+  const pairs = strictQueryPairs(url.search);
+  const values = pairs.map(([key, value, sent]) => (value === null ? sent : campaignValueAsChecked(key, value, sent)));
+  const query = pairs.map(([, , , rawKey], i) => `${rawKey} ${values[i]}`);
+  const path = pathAsChecked(url.pathname);
+  if (textCarriesPersonalData([host, path, ...query, fragment].join(' '))) return false;
+  if (textCarriesPersonalData([url.host, path, ...query, fragment].join(' '))) return false;
+  for (const checkedHost of [url.host, host]) {
+    if (textCarriesPersonalData([checkedHost, path, ...values, fragment].join(' '))) return false;
+  }
+  return true;
 }
 
 // A URL as text, parsed strictly: anything that is not a string, is too long, or does
@@ -101,14 +128,18 @@ function parseCheckedUrl(raw: unknown): URL | null {
 // host: a same-site referrer keeps its path and query under
 // strict-origin-when-cross-origin, another site can send its full URL (Referrer-Policy
 // unsafe-url), and an origin-only referrer is exactly its host, so the host is
-// checked too. An unparsable referrer, or one with user info, fails closed.
+// checked too, with its Punycode labels decoded. An unparsable referrer, one with
+// user info, or one whose host does not decode fails closed.
 export function isCfBeaconSafeReferrer(referrer: string | null | undefined): boolean {
   if (referrer === null || referrer === undefined) return true;
   if (typeof referrer !== 'string') return false;
   const raw = referrer.trim();
   if (!raw) return true;
   const url = parseCheckedUrl(raw);
-  if (!url || textCarriesPersonalData(url.host)) return false;
+  if (!url) return false;
+  const host = hostAsChecked(url);
+  if (host === null || textCarriesPersonalData(host)) return false;
+  if (textCarriesPersonalData(url.host)) return false;
   return isCfBeaconSafeUrl(url);
 }
 
