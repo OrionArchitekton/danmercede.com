@@ -319,3 +319,43 @@ test('n1499: the declared date-only field is the date of a published dated slug,
   assert.equal(n1499Utm('2026-12-04-write-down-the-no'), '/connect?utm_source=li');
   assert.equal(label('2026-12-04-write-down-the-no'), 'connect');
 });
+
+// Design pass cycle 3 review (a6138a9).
+// Item 1: a symbol that NFKC turns into letters (the trade mark sign becomes TM) does
+// not split a digit run: separators are removed before and after normalization.
+test('n1499 cycle 3: a symbol that normalizes to letters does not hide a phone number', () => {
+  for (const v of ['415™555™0132', '415℠555℠0132', '415℡555℡0132']) {
+    assert.equal(carriesPersonalData(v), true, `detector ${JSON.stringify(v)}`);
+    assert.equal(n1499Utm(v), '/connect?utm_source=li', `utm ${JSON.stringify(v)}`);
+    assert.equal(n1499Path(v), '/x/_redacted', `path ${JSON.stringify(v)}`);
+    assert.equal(label(`Call ${v}`), 'connect', `label ${JSON.stringify(v)}`);
+  }
+});
+
+// Item 2: the phone check runs at every decode step, so an escape that a later
+// decode turns into a letter cannot consume a digit group (415%2D555%2D%255550 is
+// 415-555-%5550 after one decode and 415-555-U50 after two).
+test('n1499 cycle 3: digits visible at any decode step are checked', () => {
+  for (const v of ['415%2D555%2E%2555', '415%2D555%2D%255550']) {
+    assert.equal(carriesPersonalData(v), true, `detector ${v}`);
+    assert.equal(redactUrlForAnalytics(`/x/${v}`), '/x/_redacted', `path ${v}`);
+    assert.equal(redactUrlForAnalytics(`/connect?utm_source=li&utm_term=${encodeURIComponent(v)}`), '/connect?utm_source=li', `utm ${v}`);
+    assert.equal(label(v), 'connect', `label ${v}`);
+  }
+});
+
+// Item 3: share links tag utm_content with the article slug (guideJourney.taggedShareUrl).
+// A utm_content equal to a published dated slug is the second declared date-only field;
+// any other dated campaign value is still dropped.
+test('n1499 cycle 3: a share link keeps a published dated slug as utm_content', async () => {
+  const { taggedShareUrl } = await import('../analytics/guideJourney');
+  for (const p of ['/notes/2026-12-04-write-down-the-no', '/thoughts/2026-11-23-did-the-check-look-at-the-right-work',
+    '/diagrams/2026-04-07-the-equation-of-liability']) {
+    for (const source of ['linkedin', 'x'] as const) {
+      const shared = taggedShareUrl(p, source);
+      assert.equal(redactUrlForAnalytics(shared), shared, shared);
+    }
+  }
+  assert.equal(redactUrlForAnalytics('/?utm_content=2026-12-05-field-note'), '/');
+  assert.equal(redactUrlForAnalytics('/?utm_term=2026-12-04-write-down-the-no'), '/');
+});

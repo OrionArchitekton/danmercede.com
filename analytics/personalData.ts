@@ -48,25 +48,29 @@ export function normalizeForDetection(value: string): string {
   return value.normalize('NFKC').replace(UNICODE_DASHES, '-').replace(UNICODE_DIGITS, asciiDigit);
 }
 
-// An email check runs at every decode step. The phone check runs on the fully decoded
-// value only: a still-encoded stage holds the escapes' own hex digits (%2525...),
-// not digits of the value.
+// Both checks run at every decode step: a reader of what is sent can decode it any
+// number of times, so digits visible at one step count even when a later decode
+// turns an escape into a letter (415-555-%5550 becomes 415-555-U50).
 function hasAddress(value: string): boolean {
   // NFKC folds look-alikes such as a fullwidth or small at sign.
   return normalizeForDetection(value).includes('@');
 }
 
+// Separators are removed before and after normalization: NFKC turns some symbols
+// into letters (the trade mark sign becomes TM), which would split a digit run.
+const digitsAndLetters = (v: string): string => v.replace(INVISIBLE_IN_NUMBERS, '').replace(NOT_LETTER_OR_DIGIT, '');
+
 export function looksLikePhone(value: string): boolean {
   if (value.length > MAX_CHECKED_LENGTH) return true;
-  return PHONE_DIGITS.test(normalizeForDetection(value).replace(INVISIBLE_IN_NUMBERS, '').replace(NOT_LETTER_OR_DIGIT, ''));
+  return PHONE_DIGITS.test(digitsAndLetters(normalizeForDetection(digitsAndLetters(value))));
 }
 
 export function carriesPersonalData(value: string): boolean {
   if (value.length > MAX_CHECKED_LENGTH) return true;
   let v = value;
   for (let step = 0; ; step += 1) {
-    if (hasAddress(v)) return true;
-    if (!ESCAPE.test(v)) return looksLikePhone(v);
+    if (hasAddress(v) || looksLikePhone(v)) return true;
+    if (!ESCAPE.test(v)) return false;
     // Still escaped at the decode limit: fail closed.
     if (step === DECODE_LIMIT) return true;
     let next: string;

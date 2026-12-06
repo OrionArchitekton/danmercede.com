@@ -201,17 +201,23 @@ export function emittedForCheck(sent: string): string {
   return sent.replace(/[%+]/g, ' ');
 }
 
-// The one declared date-only field (master n1499): the leading YYYY-MM-DD of a
-// published /thoughts, /notes or /diagrams slug, the second segment of its page path.
-// The router serves those pages at their dated slugs, so that date is the site's own
-// text. A date anywhere else (a campaign value, a label, an unpublished slug, another
+// The declared date-only fields (master n1499), the only places a date is not read
+// as a digit run: (1) the leading YYYY-MM-DD of a published /thoughts, /notes or
+// /diagrams slug, the second segment of its page path; (2) a utm_content value equal
+// to such a slug (share links tag the article, guideJourney.taggedShareUrl). Both are
+// matched against the published list, so the date is the site's own text. A date
+// anywhere else (another campaign value, a label, an unpublished slug, another
 // segment) is a digit run like any other.
 const DATE_ONLY_PREFIX = /^\d{4}-\d{2}-\d{2}(?=-|$)/;
+const DATED_SECTIONS = ['thoughts', 'notes', 'diagrams'];
 let datedSlugs: Set<string> | null = null;
-function withoutDeclaredDate(segs: string[], i: number): string {
+function isPublishedDated(section: string, slug: string): boolean {
   datedSlugs ??= new Set([...THOUGHTS_META.map((t) => `thoughts/${t.slug}`), ...NOTES_SEO.map((n) => `notes/${n.slug}`),
     ...DIAGRAMS_META.map((d) => `diagrams/${d.slug}`)]);
-  return i === 2 && datedSlugs.has(`${segs[1]}/${segs[2]}`) ? segs[2].replace(DATE_ONLY_PREFIX, '') : segs[i];
+  return datedSlugs.has(`${section}/${slug}`);
+}
+function withoutDeclaredDate(segs: string[], i: number): string {
+  return i === 2 && isPublishedDated(segs[1], segs[2]) ? segs[2].replace(DATE_ONLY_PREFIX, '') : segs[i];
 }
 
 // The whole decoded path is also checked once, segments joined and empty segments
@@ -252,7 +258,12 @@ export function redactUrlForAnalytics(href: string): string {
   for (const [key, value] of strictQueryPairs(url.search)) {
     // Campaign values are free text; one carrying personal data is dropped too, judged
     // both decoded and as it will be sent.
-    if (!CAMPAIGN_PARAMS.has(key) || value === null || carriesPersonalData(value)) continue;
+    if (!CAMPAIGN_PARAMS.has(key) || value === null) continue;
+    if (key === 'utm_content' && DATED_SECTIONS.some((section) => isPublishedDated(section, value))) {
+      kept.append(key, value);
+      continue;
+    }
+    if (carriesPersonalData(value)) continue;
     if (looksLikePhone(emittedForCheck(new URLSearchParams([[key, value]]).toString().slice(key.length + 1)))) continue;
     kept.append(key, value);
   }

@@ -227,7 +227,11 @@ test('carriesPersonalData treats an ISO date shape like any other digit run (n14
 test('carriesPersonalData keeps a value that is clean once fully decoded', async () => {
   const { carriesPersonalData } = await import('../analytics/personalData');
   const encode = (v: string, n: number) => { let out = v; for (let i = 0; i < n; i += 1) out = encodeURIComponent(out); return out; };
-  assert.equal(carriesPersonalData(encode('spring sale', 6)), false);
+  // Master n1499 (cycle 3): every decode step is checked and escape hex digits count,
+  // so a clean value stays clean up to three encodings; deeper, the %25 chains show
+  // a run of seven or more digits and the value is dropped (fail closed).
+  assert.equal(carriesPersonalData(encode('spring sale', 3)), false);
+  assert.equal(carriesPersonalData(encode('spring sale', 6)), true);
   assert.equal(carriesPersonalData(encode('spring sale', 7)), true);
   assert.equal(carriesPersonalData(encode('alex@example.com', 6)), true);
 });
