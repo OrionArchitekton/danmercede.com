@@ -1001,6 +1001,94 @@ test('issue 300: a referrer host whose Punycode carries a phone, or does not dec
   }
 });
 
+// PR 301 push 2 (master n1532), item 1: the raw host as sent (Punycode text) and the
+// decoded host are both judged, alone and joined with the rest of the URL, so the
+// ASCII digits of an xn-- label still count.
+test('pr301: a host whose raw xn-- text or decoded form carries a phone loads nothing', async () => {
+  const { ensureCfBeacon } = await import('../analytics/cfBeacon');
+  // Fake 555-0123 and 555-0101 written in the ASCII part of a valid Punycode label.
+  for (const referrer of ['https://xn--55501-23a.example.com/', 'https://xn--5550101-6za.example.com/', 'https://www.xn--55501-23a.example.com:8443/x']) {
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com', { referrer });
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), false, `must not load with referrer "${referrer}"`);
+    assert.equal(appended.length, 0);
+  }
+  const host = 'xn--55501-23a.danmercede.com';
+  const { appended, win } = fakeBeaconWindow(host, { pathname: '/works/' });
+  assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), false, `must not load on page host "${host}"`);
+  assert.equal(appended.length, 0);
+});
+
+// Item 2: query keys sit between campaign values in the sent URL, so the values are
+// also judged joined with the keys taken out (and with the path, host and hash).
+test('pr301: a phone split across campaign values, or path and value, loads nothing', async () => {
+  const { ensureCfBeacon } = await import('../analytics/cfBeacon');
+  for (const parts of [
+    { pathname: '/proof', search: '?utm_source=555-01&utm_content=00-199' },
+    { pathname: '/works/', search: '?utm_source=555&utm_campaign=0123' },
+    { pathname: '/555-01', search: '?utm_content=00-199' },
+  ]) {
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com', parts);
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), false, `must not load for ${JSON.stringify(parts)}`);
+    assert.equal(appended.length, 0);
+  }
+  const referrer = 'https://www.example.com/x?utm_source=555-01&utm_content=00-199';
+  const r = fakeBeaconWindow('www.danmercede.com', { referrer });
+  assert.equal(ensureCfBeacon(r.win, SYNTHETIC_BEACON_ID), false, `must not load with referrer "${referrer}"`);
+  assert.equal(r.appended.length, 0);
+});
+
+// Item 4: nothing that 0223f4dc refused, and nothing that was RED at 0223f4dc and
+// refused since bec9bb15, loads now. Fake data only.
+test('pr301: every case refused at 0223f4dc or bec9bb15 is still refused', async () => {
+  const { ensureCfBeacon } = await import('../analytics/cfBeacon');
+  const { DIAGRAMS_META, NOTES_SEO, THOUGHTS_META } = await import('../constants.meta.generated');
+  const slug = [...THOUGHTS_META, ...NOTES_SEO, ...DIAGRAMS_META].map((m: { slug: string }) => m.slug)
+    .find((s: string) => /^\d{4}-\d{2}-\d{2}-.*\d$/.test(s));
+  assert.ok(slug);
+  const pages: Array<{ host?: string; pathname?: string; search?: string; hash?: string; href?: string }> = [
+    // Refused at 0223f4dc.
+    { pathname: '/555-01', hash: '#00-199' },
+    { pathname: '/call-555-01/', hash: '#-0199' },
+    { search: '?utm_content=555-01', hash: '#00-199' },
+    { search: '?utm_source=x555-01', hash: '#-0199' },
+    { pathname: '/555-01', search: '?%75tm_source=newsletter' },
+    { href: 'https://user%40example.com@www.danmercede.com/' },
+    { href: 'https://5550100199:x@www.danmercede.com/' },
+    { search: '?utm_source=555%550%0100' },
+    { search: '?utm_term=555+010+0199' },
+    { search: '?utm_content=2026-12-05-not-published' },
+    { hash: '#user@example.com' },
+    { host: 'xn--55501-23a.danmercede.com' },
+    // RED at 0223f4dc, refused since bec9bb15.
+    { pathname: '/works/', search: `?utm_content=${slug}`, hash: '#555-012' },
+    { pathname: '/works/', search: `?utm_source=share&utm_content=${slug}`, hash: '#555012' },
+  ];
+  for (const { host = 'www.danmercede.com', ...parts } of pages) {
+    const { appended, win } = fakeBeaconWindow(host, parts);
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), false, `must not load for ${host} ${JSON.stringify(parts)}`);
+    assert.equal(appended.length, 0);
+  }
+  const referrers = [
+    // Refused at 0223f4dc.
+    'https://www.example.com/555-01#00-199', 'https://www.example.com:5550/100199',
+    'https://www.example.com/x?utm_term=555-01#00-199', 'https://555-010-0199.example.org/',
+    'https://user-5550100199.example.com/', 'android-app://5550100199/', 'http://[::1',
+    'https://www.example.com/?email=user%40example.com',
+    'https://xn--55501-23a.example.com/', 'https://xn--5550101-6za.example.com/',
+    // RED at 0223f4dc, refused since bec9bb15.
+    `https://www.example.com/x?utm_content=${slug}#555-012`,
+    'https://५५५०१९९.example.com/',
+    'https://५५५-०१२३.example.com/',
+    'https://๕๕๕๐๑๐๐.example.com/',
+    'https://xn--zz.example.com/', 'https://xn--.example.com/', 'https://xn--55501-.example.com/', 'https://www.xn--a-.example.com/',
+  ];
+  for (const referrer of referrers) {
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com', { referrer });
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), false, `must not load with referrer "${referrer}"`);
+    assert.equal(appended.length, 0);
+  }
+});
+
 test('the beacon campaign list matches the tags GA keeps', async () => {
   const { CF_BEACON_CAMPAIGN_PARAMS } = await import('../analytics/cfBeacon');
   const { redactUrlForAnalytics } = await import('../analytics/gaConfig');

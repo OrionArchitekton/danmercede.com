@@ -92,17 +92,29 @@ function hostAsChecked(url: URL): string | null {
 // taken out: the leading date of a published dated slug, in the path or in a
 // utm_content share tag. The rest of the slug stays (issue 300), so a slug ending in
 // a digit cannot join unseen with digits in the hash.
+// PR 301 (master n1532) only adds refusals on top: the host is judged both as sent
+// (url.host, the Punycode text the browser reports) and decoded, alone and joined;
+// and the joined text is judged a second time with the query keys taken out, since a
+// key between two values (or between the path and a value) must not hide a number.
 function isCfBeaconSafeUrl(url: URL): boolean {
   if (url.username || url.password) return false;
   const host = hostAsChecked(url);
   if (host === null) return false;
+  if (textCarriesPersonalData(url.host) || textCarriesPersonalData(host)) return false;
   if (pathCarriesPersonalData(url.pathname)) return false;
   if (!isCfBeaconSafeSearch(url.search)) return false;
   const fragment = url.hash.replace(/^#/, '');
   if (textCarriesPersonalData(fragment)) return false;
-  const query = strictQueryPairs(url.search).map(([key, value, sent, rawKey]) =>
-    `${rawKey} ${value === null ? sent : campaignValueAsChecked(key, value, sent)}`);
-  return !textCarriesPersonalData([host, pathAsChecked(url.pathname), ...query, fragment].join(' '));
+  const pairs = strictQueryPairs(url.search);
+  const values = pairs.map(([key, value, sent]) => (value === null ? sent : campaignValueAsChecked(key, value, sent)));
+  const query = pairs.map(([, , , rawKey], i) => `${rawKey} ${values[i]}`);
+  const path = pathAsChecked(url.pathname);
+  if (textCarriesPersonalData([host, path, ...query, fragment].join(' '))) return false;
+  if (textCarriesPersonalData([url.host, path, ...query, fragment].join(' '))) return false;
+  for (const checkedHost of [url.host, host]) {
+    if (textCarriesPersonalData([checkedHost, path, ...values, fragment].join(' '))) return false;
+  }
+  return true;
 }
 
 // A URL as text, parsed strictly: anything that is not a string, is too long, or does
@@ -127,6 +139,7 @@ export function isCfBeaconSafeReferrer(referrer: string | null | undefined): boo
   if (!url) return false;
   const host = hostAsChecked(url);
   if (host === null || textCarriesPersonalData(host)) return false;
+  if (textCarriesPersonalData(url.host)) return false;
   return isCfBeaconSafeUrl(url);
 }
 
