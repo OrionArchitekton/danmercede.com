@@ -1,11 +1,12 @@
 ---
-verified: 2026-11-23
+verified: 2026-12-05
 review_after: 2027-02-21
-topics: [analytics, observability, ga4, google-analytics, search-console, gsc, vercel, speed-insights, web-vitals, llms-txt, seo, aeo, consent-mode, conversions, key-events, danmercede.com]
+topics: [analytics, observability, ga4, google-analytics, search-console, gsc, vercel, speed-insights, web-vitals, llms-txt, seo, aeo, consent-mode, conversions, cloudflare-web-analytics, key-events, danmercede.com]
 references:
   - components/Analytics.tsx
   - components/GateSimulator.tsx
   - analytics/gaConfig.ts
+  - analytics/cfBeacon.ts
   - App.tsx
   - .env.example
   - public/llms.txt
@@ -19,8 +20,10 @@ Instrument the site with Google Analytics 4, Vercel Web Analytics + Speed
 Insights, Google Search Console, and a synthetic self-canonical monitor. Spec:
 [`specs/analytics-observability-spec.md`](../../specs/analytics-observability-spec.md).
 
-The **code** ships env-gated and inert: nothing tracks until the operator sets
-`VITE_GA_MEASUREMENT_ID` in Vercel and enables the Vercel widgets. The steps
+The **code** ships env-gated and inert: GA4 tracks nothing until the operator sets
+`VITE_GA_MEASUREMENT_ID` in Vercel, and the Cloudflare beacon tracks nothing until
+`VITE_CF_BEACON_TOKEN` is set (its own gate, see below). The Vercel widgets are null stubs
+(see Step 2.3). The steps
 below are the **operator-only** actions (Google-account- and Vercel-bound) that
 turn it on. DNS for both danmercede domains is on **Cloudflare**.
 
@@ -50,9 +53,10 @@ turn it on. DNS for both danmercede domains is on **Cloudflare**.
    **only** (leave Preview/Development unset so preview deploys stay analytics-free —
    the component no-ops without the var).
    - The `VITE_` prefix is **required** — Vite only exposes prefixed vars to client code.
-3. Settings → **Analytics** → enable **Web Analytics**; Settings → **Speed Insights** → enable.
-   (Both components are gated on `VITE_GA_MEASUREMENT_ID` in code — they mount only once the
-   Production var is set, so dev/preview send nothing. Enabling here turns on the dashboards.)
+3. Vercel Web Analytics and Speed Insights: nothing to enable. Their components in
+   `components/Analytics.tsx` are null stubs since 1abc3e66; they render nothing and send
+   nothing, so turning them on in Vercel Settings records no data. The live integrations are
+   GA4 (this step) and the Cloudflare beacon once `VITE_CF_BEACON_TOKEN` is set (Step 5).
 4. **Redeploy Production** (env vars apply on next build).
 
 ## Step 3 — Google Search Console (operator) — likely already verified
@@ -98,6 +102,85 @@ the site's GA connection is read-only):
    filter excludes those hits from standard production reports while keeping them visible
    in DebugView.
 
+## Step 5 - Cloudflare Web Analytics beacon (operator, Cloudflare + Vercel)
+
+The beacon code (`analytics/cfBeacon.ts`, mounted in `components/Analytics.tsx`) is
+off until `VITE_CF_BEACON_TOKEN` holds a 32-hex beacon token. Even then it loads only
+on danmercede.com and its subdomains (`isCfBeaconHost`), never on `.vercel.app` hosts,
+danmercede.online, localhost, `.local`, Vercel previews, or WebDriver sessions. It is cookieless and uses `spa: true`, so it
+counts react-router navigations itself. Every page CSP in `vercel.json` allows
+`https://static.cloudflareinsights.com` in `script-src` and `https://cloudflareinsights.com`
+in `connect-src`, and no other Cloudflare host (`tests/analytics.test.ts` pins this).
+
+Coverage: Cloudflare accepts a site token only from hostnames under the apex it was
+registered for (postfix match), so the danmercede.com token covers `danmercede.com` and
+`www.danmercede.com` (the apex redirects to `www`). The `danmercede-com.vercel.app`
+alias and danmercede.online are not measured by this beacon: it does not load there,
+since Cloudflare would reject those hits. Measuring them would need their own sites and
+tokens, which this code does not support.
+
+0. In Cloudflare -> **Web Analytics** -> **danmercede.com** -> **Manage site**, check the
+   automatic setup. If the hostname is proxied and automatic setup is on, Cloudflare
+   injects its own beacon whatever `VITE_CF_BEACON_TOKEN` says, and the rollback below
+   would not stop it. Set it to **Enable with JS Snippet installation** so only this
+   snippet loads. Do this before merging the CSP change: the page CSP now allows
+   Cloudflare's script host, so an edge-injected beacon would no longer be blocked. A zero
+   page-load count is not evidence either way, because the old CSP blocked the script. On
+   2026-12-05 (UTC) both `www.danmercede.com` and `danmercede.com` answered with
+   `server: Vercel` and no `cf-ray` header (DNS only, not proxied), so Cloudflare could not
+   inject at the edge; re-check with `curl -sI` if proxying is ever turned on.
+1. Cloudflare dashboard -> **Web Analytics** -> **danmercede.com** -> **Manage site** ->
+   **JS snippet**. Copy the `token` value from `data-cf-beacon` (32 hex characters).
+   It is not the site tag shown in the site list.
+2. Vercel -> project **`danmercede-com`** -> Settings -> Environment Variables -> add
+   `VITE_CF_BEACON_TOKEN = <token>` for **Production** only.
+3. **Redeploy Production** (Vite inlines the value at build time).
+
+Validation (on Production, DevTools Network with **Preserve log** on):
+- One `beacon.min.js` request and a `cloudflareinsights.com/cdn-cgi/rum` POST on load.
+- SPA routing: follow an internal link without reloading, then switch to another tab
+  (Cloudflare sends the last route's report when the tab is hidden). Confirm RUM POSTs
+  for both routes, not just the landing page.
+- Cloudflare Web Analytics for danmercede.com shows page loads (allow a few minutes).
+- A Preview deploy shows no beacon request.
+
+URL privacy: the hosted beacon has no URL filter like GA's `redactUrlForAnalytics`, and
+the privacy policy says Cloudflare receives the page address and referrer as the browser
+reports them. The loader therefore does not start the beacon when the landing URL or the
+referrer (any host, master n1441) carries an email address or a phone number in its path,
+query or hash, or has a query holding anything other than campaign tags (`utm_*` with no
+email address or phone number, in any encoded form) or the gate simulator's own
+`scenario=<scenario>-<mode>` value. Every check uses the one detector in
+`analytics/personalData.ts` through the same rules GA's redaction applies
+(`gaConfig.pathCarriesPersonalData`, `gaConfig.campaignValueCarriesPersonalData`), so a
+published dated slug in a path or a share link's `utm_content` still loads the beacon.
+Master n1530 adds: the URL is also judged whole (host, path, query and hash joined), so a
+number split between parts is caught; user info in the page URL and a referrer's host
+are refused; a speculation-rules prerender loads nothing, and on activation every check
+runs again on the then-current URL and referrer; any parse failure or throw means no
+beacon. `tests/analytics.test.ts` pins this.
+
+Accepted residual (supervisor decision 2026-12-05 (UTC)): once loaded, the beacon follows
+SPA navigations itself and the code does not check those later URLs. Site links never add
+personal query values, so the exposure is a visitor editing the address bar or a script
+pushing history; the privacy policy already says Cloudflare receives page addresses as the
+browser reports them. Nothing loads at all until `VITE_CF_BEACON_TOKEN` is set in
+Production.
+
+Check this on the first Production deploy with the token, before relying on the data: land
+on `/?probe=test%40example.com&utm_source=probe` and confirm no `beacon.min.js` request;
+from there follow a native internal link and confirm still no beacon request (referrer
+gate); then land on `/`, follow an internal link, hide the tab, and confirm the RUM request
+bodies carry only site paths. If anything else appears and that is not acceptable, unset
+the token (rollback below); the code cannot filter what Cloudflare's hosted script sends
+after it loads.
+
+Rollback: unset `VITE_CF_BEACON_TOKEN` in Production and redeploy. New page loads then
+load no beacon (with automatic setup set as in step 0). Tabs opened before the redeploy
+keep the old bundle and can still report until they are closed or reloaded. To stop
+ingestion immediately, also disable or delete the danmercede.com site in Cloudflare Web
+Analytics. Verify with a fresh page (no beacon request).
+
 ---
 
 ## Validation (do all — surface checks hide blocking defects)
@@ -111,14 +194,17 @@ the site's GA connection is read-only):
 - **Conversion proof:** on Production, open `/connect` and click the Email link, then
   GA4 → Realtime → Event count shows `generate_lead`. After it is marked a Key event
   (Step 4), it appears under Reports → Engagement → Conversions within ~24h.
-- **Vercel:** project → Analytics + Speed Insights tabs show data within ~30 min of traffic.
+- **Cloudflare:** once `VITE_CF_BEACON_TOKEN` is set, Web Analytics for danmercede.com shows page
+  loads and Core Web Vitals within a few minutes of traffic. (Vercel Analytics and Speed Insights
+  stay empty: their components are null stubs since 1abc3e66.)
 - **Synthetic monitor:** Actions → **Prod Smoke** → Run workflow → green, with
   `canonical=<self>` logged per URL. (It now fails on a soft-404/wrong-canonical.)
 - **GSC:** Sitemaps shows "Success" + discovered URLs; impressions begin accruing in days.
 
 ## Rollback
 - **Instant kill:** unset `VITE_GA_MEASUREMENT_ID` in Vercel Production → redeploy →
-  GA is a no-op (Vercel widgets independently toggled off in Settings). No data/route change.
+  GA is a no-op. The Cloudflare beacon has its own kill: unset `VITE_CF_BEACON_TOKEN` and redeploy
+  (Step 5 rollback). No data/route change.
 - **Full revert:** revert the PR. No migration, no `vercel.json`/routing change to undo.
 
 ## Notes / hazards
