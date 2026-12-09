@@ -675,7 +675,7 @@ export const GUIDES_META: GuideMeta[] = [
     "image": "/assets/guides/claude-code-grok-bot/four-lanes.webp",
     "imageAlt": "Claude Code sends a request ID through a Grok Bot webhook, collects an outbox result, and keeps configuration and cached-chat reading separate.",
     "category": "Agent Engineering",
-    "description": "How Grok Bot differs from Claude Code, whether it uses Claude, and how to connect them with a routine webhook, an outbox for results, and no duplicate sends.",
+    "description": "How Grok Bot differs from Claude Code, whether it uses Claude, and how to connect them with a routine webhook, an outbox for results, and no blind retries.",
     "lead": "Claude Code can hand a task to Grok Bot through a routine's webhook. Send a request ID, collect the bot's result through a separate outbox, and keep an ambiguous send unresolved instead of retrying it. HTTP 200 confirms acceptance; it does not confirm completion.",
     "readingMinutes": 20,
     "formatLabels": [
