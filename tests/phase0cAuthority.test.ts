@@ -84,7 +84,7 @@ test('D2: IDENTITY_LINE stays verbatim, MeridianArtifactStage demotes .glb and e
   assert.doesNotMatch(oia.operatingConstraints, /No public package price list/i);
 });
 
-test('D4 + D6: EcosystemMap shows 3 entities, OIA title is Founder & Principal, and /connect emits ContactPage JSON-LD', () => {
+test('D4 + D6: EcosystemMap shows 3 entities, OIA title is Principal AI Systems Engineer, and /connect emits ContactPage JSON-LD', () => {
   const mapHtml = renderToStaticMarkup(
     React.createElement(EcosystemMap, { selectedSlug: null, onSelect: () => {} }),
   );
@@ -92,7 +92,8 @@ test('D4 + D6: EcosystemMap shows 3 entities, OIA title is Founder & Principal, 
   assert.doesNotMatch(mapHtml, /6 entities/);
 
   const oia = VENTURES.find((v) => v.slug === 'orion-intelligence')!;
-  assert.match(oia.ecosystemRole, /Founder & Principal/);
+  assert.match(oia.ecosystemRole, /Principal AI Systems Engineer/);
+  assert.doesNotMatch(oia.ecosystemRole, /Founder/);
 
   const connectMeta = ROUTE_META['/connect'];
   assert.equal(connectMeta.schemaType, 'ContactPage');
