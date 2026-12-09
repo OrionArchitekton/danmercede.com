@@ -590,8 +590,8 @@ const OPERATING_MILESTONES = [
   },
   {
     period: 'Infrastructure & Systems',
-    role: 'Principal Systems Architect, Cosmocrat OS',
-    detail: 'Built governed multi-agent infrastructure: Neo4j context graphs, deterministic execution gates, and cryptographic audit trails.',
+    role: 'Principal AI Systems Engineer, Orion Intelligence Agency',
+    detail: 'Built governed multi-agent infrastructure: Neo4j context graphs, deterministic execution gates, and cryptographic audit trails. The open-source tools and public skills ship as Cosmocrat.',
   },
   {
     period: 'Contract & Production',
