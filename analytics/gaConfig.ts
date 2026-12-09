@@ -167,14 +167,18 @@ export const REDACTED_SEGMENT = '_redacted';
 
 // Query pairs as raw text, decoded strictly: URLSearchParams turns a bad escape into
 // a replacement character, which would hide it from the detector, so a value that
-// does not decode is null and is treated as personal.
-function strictQueryPairs(search: string): Array<[string, string | null]> {
+// does not decode is null and is treated as personal. The third element is the value
+// exactly as written (what a collector that reports the raw URL sends), the fourth
+// the key as written.
+export function strictQueryPairs(search: string): Array<[string, string | null, string, string]> {
   const decode = (raw: string): string | null => {
     try { return decodeURIComponent(raw.replace(/\+/g, ' ')); } catch { return null; }
   };
   return search.replace(/^\?/, '').split('&').filter(Boolean).map((part) => {
     const eq = part.indexOf('=');
-    return [decode(eq < 0 ? part : part.slice(0, eq)) ?? '', eq < 0 ? '' : decode(part.slice(eq + 1))];
+    const rawKey = eq < 0 ? part : part.slice(0, eq);
+    const rawValue = eq < 0 ? '' : part.slice(eq + 1);
+    return [decode(rawKey) ?? '', eq < 0 ? '' : decode(rawValue), rawValue, rawKey];
   });
 }
 
@@ -248,6 +252,40 @@ function redactPath(pathname: string): string {
   return out.join('/');
 }
 
+// True when redactPath would change the path: some segment, or the whole path read
+// decoded or as sent, carries an email address or a phone number (or fails to
+// decode). The Cloudflare beacon (analytics/cfBeacon) uses it to stay off such pages.
+export function pathCarriesPersonalData(pathname: string): boolean {
+  return redactPath(pathname) !== pathname;
+}
+
+// The campaign value rule GA applies, shared with the Cloudflare beacon: a published
+// dated slug in utm_content is kept; otherwise a value carrying personal data, judged
+// decoded and as it will be sent (`sent`, the encoded value text), is dropped.
+export function campaignValueCarriesPersonalData(key: string, value: string, sent: string): boolean {
+  if (isDeclaredDateCampaignValue(key, value)) return false;
+  return carriesPersonalData(value) || looksLikePhone(emittedForCheck(sent));
+}
+
+// The second declared date-only field: a utm_content equal to a published dated slug.
+export function isDeclaredDateCampaignValue(key: string, value: string): boolean {
+  return key === 'utm_content' && DATED_SECTIONS.some((section) => isPublishedDated(section, value));
+}
+
+// A campaign value as every joined check reads it (issue 300): the value as sent, with
+// only the leading date of a declared date-only field taken out. The rest of the slug
+// stays, so its trailing digits still join with whatever follows.
+export function campaignValueAsChecked(key: string, value: string, sent: string): string {
+  return isDeclaredDateCampaignValue(key, value) ? sent.replace(DATE_ONLY_PREFIX, '') : sent;
+}
+
+// The path as every check reads it: the declared date-only field (the leading date
+// of a published dated slug) taken out, nothing else changed.
+export function pathAsChecked(pathname: string): string {
+  const segs = pathname.split('/');
+  return segs.map((_, i) => withoutDeclaredDate(segs, i)).join('/');
+}
+
 export function redactUrlForAnalytics(href: string): string {
   const absolute = /^[a-z][a-z0-9+.-]*:/i.test(href);
   let url: URL;
@@ -259,12 +297,8 @@ export function redactUrlForAnalytics(href: string): string {
     // Campaign values are free text; one carrying personal data is dropped too, judged
     // both decoded and as it will be sent.
     if (!CAMPAIGN_PARAMS.has(key) || value === null) continue;
-    if (key === 'utm_content' && DATED_SECTIONS.some((section) => isPublishedDated(section, value))) {
-      kept.append(key, value);
-      continue;
-    }
-    if (carriesPersonalData(value)) continue;
-    if (looksLikePhone(emittedForCheck(new URLSearchParams([[key, value]]).toString().slice(key.length + 1)))) continue;
+    const sent = new URLSearchParams([[key, value]]).toString().slice(key.length + 1);
+    if (campaignValueCarriesPersonalData(key, value, sent)) continue;
     kept.append(key, value);
   }
   const query = kept.toString();
