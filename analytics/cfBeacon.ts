@@ -66,8 +66,11 @@ function textCarriesPersonalData(value: string): boolean {
 export function isCfBeaconSafeSearch(search: string | null | undefined): boolean {
   const raw = (search ?? '').trim();
   if (raw.length > MAX_CHECKED_LENGTH) return false;
-  for (const [key, value, sent] of strictQueryPairs(raw)) {
+  for (const [key, value, sent, rawKey] of strictQueryPairs(raw)) {
     if (value === null) return false;
+    // A key must be written plainly (master n1585): a percent escape or a + in a key
+    // (%75tm_source, utm_conten%74) means no beacon.
+    if (rawKey !== key) return false;
     if (key === 'scenario' && sent === value && SIMULATOR_SCENARIO.test(value)) continue;
     if (!CF_BEACON_CAMPAIGN_PARAMS.has(key)) return false;
     if (campaignValueCarriesPersonalData(key, value, sent)) return false;

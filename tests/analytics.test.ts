@@ -988,8 +988,10 @@ test('issue 300: a referrer host whose Punycode carries a phone, or does not dec
     assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), false, `must not load with referrer "${referrer}"`);
     assert.equal(appended.length, 0);
   }
+  // Some Node versions (20) reject a few of these hosts in new URL(), others accept
+  // them; either way the beacon must stay off, so the referrer check does not depend on
+  // the parser. The decoder itself is checked directly below.
   for (const referrer of ['https://xn--zz.example.com/', 'https://xn--.example.com/', 'https://xn--55501-.example.com/', 'https://www.xn--a-.example.com/']) {
-    assert.doesNotThrow(() => new URL(referrer), `the parser accepts "${referrer}"`);
     const { appended, win } = fakeBeaconWindow('www.danmercede.com', { referrer });
     assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), false, `malformed Punycode must not load: "${referrer}"`);
     assert.equal(appended.length, 0);
@@ -998,6 +1000,24 @@ test('issue 300: a referrer host whose Punycode carries a phone, or does not dec
     const { appended, win } = fakeBeaconWindow('www.danmercede.com', { referrer });
     assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), true, `loads with referrer "${referrer}"`);
     assert.equal(appended.length, 1);
+  }
+});
+
+// Push 3 (master n1585), item 1: the decoder and host guard are checked directly, so
+// the fail-closed result never depends on what a given Node's URL parser accepts.
+test('pr301: malformed Punycode labels decode to null, whatever the URL parser accepts', async () => {
+  const { decodePunycode, hostnameAsUnicode } = await import('../analytics/punycode');
+  for (const host of ['xn--zz.example.com', 'xn--.example.com', 'xn--55501-.example.com', 'www.xn--a-.example.com', 'XN--ZZ.example.com', `xn--${'a'.repeat(80)}.example.com`]) {
+    assert.equal(hostnameAsUnicode(host), null, `must not decode "${host}"`);
+  }
+  for (const label of ['', 'zz', '-', '99999999999', 'a'.repeat(64)]) {
+    assert.equal(decodePunycode(label), null, `must not decode "${label}"`);
+  }
+  assert.equal(hostnameAsUnicode('xn--bcher-kva.example.com'), 'b\u00fccher.example.com');
+  assert.equal(hostnameAsUnicode('www.example.com'), 'www.example.com');
+  const { domainToUnicode } = await import('node:url');
+  for (const host of ['xn--bcher-kva.example.com', 'xn--d4bckaa0aa.example.com', 'xn--55501-23a.example.com']) {
+    assert.equal(hostnameAsUnicode(host), domainToUnicode(host), `matches Node for "${host}"`);
   }
 });
 
@@ -1059,6 +1079,10 @@ test('pr301: every case refused at 0223f4dc or bec9bb15 is still refused', async
     { search: '?utm_content=2026-12-05-not-published' },
     { hash: '#user@example.com' },
     { host: 'xn--55501-23a.danmercede.com' },
+    { host: 'danmercede.com', search: '?utm_conten%74=2026-11-09-what-does-your-ai-mean-by-ready', hash: '#55501' },
+    // Refused since 94cf2745.
+    { pathname: '/proof', search: '?utm_source=555-01&utm_content=00-199' },
+    { pathname: '/555-01', search: '?utm_content=00-199' },
     // RED at 0223f4dc, refused since bec9bb15.
     { pathname: '/works/', search: `?utm_content=${slug}`, hash: '#555-012' },
     { pathname: '/works/', search: `?utm_source=share&utm_content=${slug}`, hash: '#555012' },
@@ -1086,6 +1110,32 @@ test('pr301: every case refused at 0223f4dc or bec9bb15 is still refused', async
     const { appended, win } = fakeBeaconWindow('www.danmercede.com', { referrer });
     assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), false, `must not load with referrer "${referrer}"`);
     assert.equal(appended.length, 0);
+  }
+});
+
+// Push 3 (master n1585), item 2: a query key must be written plainly. A key with a
+// percent escape (%75tm_source, utm_conten%74) means no beacon, on the page and in
+// the referrer.
+test('pr301: a percent-encoded query key loads nothing', async () => {
+  const { ensureCfBeacon, isCfBeaconSafeSearch } = await import('../analytics/cfBeacon');
+  const { THOUGHTS_META } = await import('../constants.meta.generated');
+  const dated = THOUGHTS_META.map((t: { slug: string }) => t.slug).find((s: string) => /^\d{4}-\d{2}-\d{2}-/.test(s));
+  const searches = ['?%75tm_source=newsletter', `?utm_conten%74=${dated}`, `?utm_source=share&utm_conten%74=${dated}`, '?%73cenario=proctor-drift', '?utm%5Fsource=x'];
+  for (const search of searches) {
+    assert.equal(isCfBeaconSafeSearch(search), false, `must reject "${search}"`);
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com', { pathname: '/works/', search, hash: '#top' });
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), false, `must not load for "${search}"`);
+    assert.equal(appended.length, 0);
+    const referrer = `https://www.example.com/x${search}`;
+    const r = fakeBeaconWindow('www.danmercede.com', { referrer });
+    assert.equal(ensureCfBeacon(r.win, SYNTHETIC_BEACON_ID), false, `must not load with referrer "${referrer}"`);
+    assert.equal(r.appended.length, 0);
+  }
+  // The same keys written plainly still load.
+  for (const search of ['?utm_source=newsletter', `?utm_content=${dated}`, '?scenario=proctor-drift']) {
+    const { appended, win } = fakeBeaconWindow('www.danmercede.com', { pathname: '/works/', search, hash: '#top' });
+    assert.equal(ensureCfBeacon(win, SYNTHETIC_BEACON_ID), true, `loads for "${search}"`);
+    assert.equal(appended.length, 1);
   }
 });
 
