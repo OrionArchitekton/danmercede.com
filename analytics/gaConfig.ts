@@ -272,6 +272,13 @@ export function isDeclaredDateCampaignValue(key: string, value: string): boolean
   return key === 'utm_content' && DATED_SECTIONS.some((section) => isPublishedDated(section, value));
 }
 
+// A campaign value as every joined check reads it (issue 300): the value as sent, with
+// only the leading date of a declared date-only field taken out. The rest of the slug
+// stays, so its trailing digits still join with whatever follows.
+export function campaignValueAsChecked(key: string, value: string, sent: string): string {
+  return isDeclaredDateCampaignValue(key, value) ? sent.replace(DATE_ONLY_PREFIX, '') : sent;
+}
+
 // The path as every check reads it: the declared date-only field (the leading date
 // of a published dated slug) taken out, nothing else changed.
 export function pathAsChecked(pathname: string): string {
