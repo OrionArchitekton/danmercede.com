@@ -217,3 +217,42 @@ test('Decisions H, D, and I: verified UiPath 31/203 finalist framing without pri
   const composerSrc = fs.readFileSync(path.join(root, 'components/ConnectComposer.tsx'), 'utf8');
   assert.doesNotMatch(composerSrc, /\bfetch\s*\(|\/api\/|resend/i, 'ConnectComposer must remain strictly Tier 1 browser-native');
 });
+
+test('Decision H: no content source or generated constant claims a UiPath AgentHack finale presentation', () => {
+  // Every markdown source under content/ plus every generated constants file the
+  // compile scripts emit. Proctor was a selected finalist only: no finale
+  // presentation and no prize, so the only permitted "finale" wording is the
+  // explicit negation ("no finale presentation", "no live finale presentation").
+  const walk = (dir: string): string[] =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) return walk(full);
+      return /\.mdx?$/.test(entry.name) ? [full] : [];
+    });
+  const generated = fs
+    .readdirSync(root)
+    .filter((name) => /^constants\..*generated\.ts$|^constants\.notes\.index\.ts$/.test(name))
+    .map((name) => path.join(root, name));
+  const sources = [...walk(path.join(root, 'content')), ...generated];
+  assert.ok(generated.length >= 5, 'expected the generated constants files to be scanned');
+  assert.ok(
+    sources.some((file) => file.endsWith('2026-07-23-partial-oracles-for-agent-testing.md')),
+    'expected the partial-oracles note to be scanned',
+  );
+
+  const allowedNegation = /\bno\s+(?:live\s+)?finale\s+presentation\b/gi;
+  const finaleWording = /\b(?:finale|finals|live\s+final|grand\s+final)\b/gi;
+  const offenders: string[] = [];
+  for (const file of sources) {
+    const text = fs.readFileSync(file, 'utf8');
+    if (!/AgentHack|UiPath/i.test(text)) continue;
+    const stripped = text.replace(allowedNegation, '');
+    for (const match of stripped.matchAll(finaleWording)) {
+      const at = match.index ?? 0;
+      offenders.push(
+        `${path.relative(root, file)}: ...${stripped.slice(Math.max(0, at - 80), at + 20).replace(/\s+/g, ' ')}...`,
+      );
+    }
+  }
+  assert.deepEqual(offenders, [], `UiPath AgentHack finale-presentation overclaim found:\n${offenders.join('\n')}`);
+});
