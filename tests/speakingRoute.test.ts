@@ -25,7 +25,7 @@ test('flagship grok-bot guide carries verified HytRSllxX1Y video, updated review
   assert.ok(grok, 'claude-code-controls-grok-bot must be present in compiled guides');
   assert.equal(grok.youtube, 'HytRSllxX1Y');
   assert.equal(grok.reviewed, '2026-12-01');
-  assert.equal(grok.modified, '2026-12-01');
+  assert.equal(grok.modified, '2026-12-08');
   assert.match(grok.body, /https:\/\/github\.com\/OrionArchitekton\/failclosed/);
   assert.match(grok.body, /https:\/\/pypi\.org\/project\/schemafit\//);
   assert.match(grok.body, /https:\/\/pypi\.org\/project\/mcp-context-budget\//);
