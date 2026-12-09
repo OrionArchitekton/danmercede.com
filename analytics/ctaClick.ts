@@ -1,5 +1,6 @@
 import { SITE_ORIGIN } from '../siteOrigin';
-import { trackEvent, type GaDebugTarget } from './gaConfig';
+import { analyticsReferrer, emittedForCheck, trackEvent, type GaDebugTarget } from './gaConfig';
+import { carriesPersonalData, looksLikePhone } from './personalData';
 import { CASE_STUDIES } from '../constants';
 import { DIAGRAMS_META, GUIDES_META, NOTES_SEO, THOUGHTS_META } from '../constants.meta.generated';
 import { findWorkShowcaseSummary } from '../worksShowcaseIndex';
@@ -55,29 +56,15 @@ export function classifyCtaHref(href: string, pageHref: string = SITE_ORIGIN): C
   return null;
 }
 
-// Decode a value until it stops changing and test for an address. A value still
-// changing at the decode limit, or one that fails to decode, is treated as carrying
-// one (fail closed). A stray % that is not an escape is ordinary text.
-const DECODE_LIMIT = 6;
-function carriesEmail(value: string): boolean {
-  let v = value;
-  for (let i = 0; i < DECODE_LIMIT; i += 1) {
-    if (v.includes('@')) return true;
-    if (!/%[0-9a-f]{2}/i.test(v)) return false;
-    let next: string;
-    try { next = decodeURIComponent(v); } catch { return true; }
-    if (next === v) return false;
-    v = next;
-  }
-  return true;
-}
-
 function cleanLabel(raw: string | null | undefined, kind: CtaKind): string {
   const text = (raw ?? '').replace(/\s+/g, ' ').trim();
   // A label that is (or decodes to) an email address, such as the /connect direct
-  // email link, is never sent.
-  if (carriesEmail(text)) return kind === 'email' ? 'email address' : kind;
-  return text ? text.slice(0, MAX_LABEL) : kind;
+  // email link, or a phone number is never sent (the shared detector). The label as
+  // sent is checked too, like a URL path: an escape can swallow the separator
+  // between digit groups (415%555%0132 decodes to 415U5\x0132, but is sent as written).
+  const sent = text.slice(0, MAX_LABEL);
+  if (carriesPersonalData(text) || looksLikePhone(emittedForCheck(sent))) return kind === 'email' ? 'email address' : kind;
+  return sent || kind;
 }
 
 // The source page the event carries: a known route, or a published slug under a
@@ -197,7 +184,9 @@ export function installCtaClickTracking(win: CtaWindow): () => void {
     const target = event.target as { closest?: (s: string) => Element | null } | null;
     const anchor = typeof target?.closest === 'function' ? target.closest('a[href]') : null;
     if (!anchor) return;
-    const params = ctaClickFromAnchor(anchor, win.location.href, win.document.referrer);
+    // The in-app referrer the page context set (the previous in-app page after a
+    // client-side navigation), else document.referrer.
+    const params = ctaClickFromAnchor(anchor, win.location.href, analyticsReferrer(win));
     if (params) trackEvent(win, 'cta_click', params);
   };
   win.document.addEventListener('click', onClick, true);
