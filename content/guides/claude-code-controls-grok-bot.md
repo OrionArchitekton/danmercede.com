@@ -3,12 +3,12 @@ title: "How to Connect Claude Code to Grok Bot with a Webhook"
 slug: claude-code-controls-grok-bot
 date: 2026-10-07
 reviewed: 2026-12-01
-modified: 2026-12-01
+modified: 2026-12-08
 youtube: HytRSllxX1Y
 image: /assets/guides/claude-code-grok-bot/four-lanes.webp
 image_alt: "Claude Code sends a request ID through a Grok Bot webhook, collects an outbox result, and keeps configuration and cached-chat reading separate."
 category: Agent Engineering
-description: "Connect Claude Code to Grok Bot through a routine webhook. Collect results with an outbox, handle uncertain sends, and run the public Python protocol tests."
+description: "How Grok Bot differs from Claude Code, whether it uses Claude, and how to connect them with a routine webhook, an outbox for results, and no duplicate sends."
 lead: "Claude Code can hand a task to Grok Bot through a routine's webhook. Send a request ID, collect the bot's result through a separate outbox, and keep an ambiguous send unresolved instead of retrying it. HTTP 200 confirms acceptance; it does not confirm completion."
 ---
 
@@ -18,6 +18,14 @@ lead: "Claude Code can hand a task to Grok Bot through a routine's webhook. Send
 Yes. This bridge uses the [documented routine webhook](https://docs.x.ai/grok-bot/skills-routines-and-automations#webhooks) to start work. The webhook supplies no completion callback, so the bot writes a result file through the desktop app's local execution. Claude Code then collects that file. The desktop UI is needed for setup and configuration, not for each handoff.
 
 The important limit is the return path: unattended file writes require a local-execution permission that applies across your bots. A returned file is evidence of a response, not proof that its contents or any claimed external action are correct. Review the result before using it as authority.
+
+## How is Grok Bot different from Claude Code?
+
+[Claude Code](https://code.claude.com/docs/en/overview) is Anthropic's agentic coding tool: it reads your codebase, edits files, and runs commands from your terminal, IDE, desktop app, or browser. [Grok Bot](https://docs.grok.com/grok-bot/overview) is an AI teammate whose bots share a persistent cloud computer with a browser, filesystem, and terminal, and a task you ask a bot to repeat becomes a routine on a schedule. You choose Claude Code's model, for example with [the `opus` and `sonnet` aliases](https://code.claude.com/docs/en/model-config); Grok Bot [picks the model for each task](https://docs.grok.com/grok-bot/faq#can-i-pick-the-model) and has no model picker. In this bridge, Claude Code keeps the repository work and hands browser and scheduled work to a bot.
+
+## Does Grok Bot use Claude?
+
+The Grok Bot docs do not say so by name, and you cannot check it for a given run. The [Grok Bot FAQ](https://docs.grok.com/grok-bot/faq#can-i-pick-the-model) says each task goes to a first-party model or to a third-party model from a provider on the sub-processor list, that the choice can change from one request to the next, and that Grok Bot does not show which model served a request. The same answer mentions routing a task to Opus 5.5, which Anthropic lists among its [Claude models](https://platform.claude.com/docs/en/about-claude/models/overview). So Claude may be one of the models behind Grok Bot, but you cannot choose it or confirm it for any particular task.
 
 ## Scope and evidence
 
