@@ -6,6 +6,14 @@ import type { Diagram, GuideMeta, NoteSeo, ThoughtMeta } from './types';
 
 export const THOUGHTS_META: ThoughtMeta[] = [
   {
+    "title": "Does Your Approval Have an End Date?",
+    "preview": "A time-limited approval ends only where the step that does the work checks the date, and an extension is real only when every place that holds the date agrees, with a disagreement refusing the run.",
+    "date": "2026-12-01",
+    "category": "Architecture",
+    "slug": "2026-12-01-does-your-approval-have-an-end-date",
+    "readingMinutes": 7
+  },
+  {
     "title": "Did the Check Look at the Right Work?",
     "preview": "A passing check is evidence only about the work it actually inspected, so the check should be bound to its intended target, report that target in its result and stop when the target cannot be established.",
     "date": "2026-11-23",
