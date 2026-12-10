@@ -31,6 +31,7 @@ export const GUIDE_JOURNEYS: Record<string, GuideJourney> = {
   'where-claude-code-usage-goes': { read: 'claude-code-controls-grok-bot', work: 'mcp-context-budget' },
   'claude-code-controls-grok-bot': {
     read: 'where-claude-code-usage-goes',
+    work: 'orion-skills',
     example: {
       href: GROKBOT_EXAMPLE_URL,
       title: 'Inspect the bridge and protocol tests',
@@ -39,6 +40,7 @@ export const GUIDE_JOURNEYS: Record<string, GuideJourney> = {
   },
   'preserving-conversation-branches-neo4j': {
     read: 'agent-development-evidence-handoff',
+    work: 'engram',
     example: {
       href: '/examples/conversation-branches/branches.mjs',
       title: 'Run the synthetic branch validator',
@@ -57,7 +59,15 @@ export const GUIDE_JOURNEYS: Record<string, GuideJourney> = {
   'operating-ai-agents-windows-wsl-linux': { read: 'self-hosting-websites-and-apps', work: 'orion-skills' },
   'quality-video-on-local-hardware': { read: 'done-needs-a-receipt', work: 'agent-demo-video' },
   'multi-agent-browser-pool': { read: 'giving-your-agent-web-access', work: 'orion-browser' },
-  'openai-dot-starts-claude-code-sessions': { read: 'claude-code-controls-grok-bot' },
+  'openai-dot-starts-claude-code-sessions': {
+    read: 'claude-code-controls-grok-bot',
+    work: 'orion-phone',
+    example: {
+      href: '/proof?scenario=sandbox-drift#gate-simulator',
+      title: 'Inspect a bounded execution boundary',
+      description: 'Compare an unguarded run against a fail-closed start and action boundary with a verifiable receipt.',
+    },
+  },
   'the-fail-closed-harness': {
     read: 'regression-test-ai-agent-prompt-model-change',
     work: 'failclosed',
@@ -71,10 +81,27 @@ export const GUIDE_JOURNEYS: Record<string, GuideJourney> = {
   'off-budget-subagents-under-claude-code': { read: 'where-claude-code-usage-goes', work: 'orion-skills' },
   'giving-your-agent-web-access': { read: 'multi-agent-browser-pool', work: 'mcp-context-budget' },
   'why-agent-code-needs-layered-review': { read: 'regression-test-ai-agent-prompt-model-change', work: 'failclosed' },
-  'governed-double-send-safe-delivery': { read: 'claude-code-controls-grok-bot' },
+  'governed-double-send-safe-delivery': {
+    read: 'claude-code-controls-grok-bot',
+    work: 'failclosed',
+    example: {
+      href: '/proof?scenario=failclosed-drift#gate-simulator',
+      title: 'Inspect a fail-closed approval gate',
+      description: 'Compare an advisory pass with a deterministic gate and decision receipt before an outbound send executes.',
+    },
+  },
   'why-llm-schemas-get-rejected': { read: 'regression-test-ai-agent-prompt-model-change', work: 'schemafit' },
   'verifier-abstention-not-refutation': { read: 'why-agent-code-needs-layered-review', work: 'proctor' },
-  'self-hosting-websites-and-apps': { read: 'operating-ai-agents-windows-wsl-linux' },
+  'self-hosting-websites-and-apps': {
+    read: 'operating-ai-agents-windows-wsl-linux',
+    work: 'localfiscal',
+    example: {
+      href: '/proof#independent',
+      title: 'Inspect verifiable engineering proof',
+      description: 'Review runnable verification commands and public evidence instead of marketing claims.',
+    },
+  },
+  'pull-request-target-blocked-public-repos': { read: 'the-fail-closed-harness', work: 'failclosed' },
 };
 
 export function guideJourney(slug: string) {

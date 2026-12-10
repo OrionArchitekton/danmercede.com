@@ -74,7 +74,7 @@ test('renderNotFoundHtml marks the page noindex, drops the canonical, and keeps 
 
 test('every detail page marks an unknown slug noindex after hydration', () => {
   const appSrc = readFileSync(path.join(root, 'App.tsx'), 'utf8');
-  const pages = ['CaseStudyPage', 'ThoughtDetailPage', 'GuideDetailPage', 'DiagramDetailPage', 'NoteDetailPage'];
+  const pages = ['CaseStudyPage', 'ProofCasePage', 'ThoughtDetailPage', 'GuideDetailPage', 'DiagramDetailPage', 'NoteDetailPage'];
   for (const name of pages) {
     const start = appSrc.indexOf(`const ${name} = `);
     assert.ok(start >= 0, `expected to find ${name} in App.tsx`);

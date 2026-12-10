@@ -19,6 +19,7 @@ import { EngineeringFigure, summarizeEvidenceTiers } from './components/Engineer
 import EcosystemMap from './components/EcosystemMap';
 import { DiagramPreview } from './components/DiagramPreview';
 import { SpeakingResources } from './components/SpeakingResources';
+import ConnectComposer from './components/ConnectComposer';
 import SpeakingView from './components/SpeakingView';
 import WorkShowcasePage from './components/WorkShowcasePage';
 import { findRetiredWorkRedirect, findWorkShowcaseSummary, workShowcaseMeta } from './worksShowcaseIndex';
@@ -26,10 +27,12 @@ import { NotesPage, NoteDetailView } from './components/NotesViews';
 import { useCorpus } from './corpusContext';
 import { estimateReadingMinutes, ReadingProgressBar, ShareStrip, RelatedContentShelf } from './components/ArticleEngagement';
 import { trackEvent } from './analytics/gaConfig';
-import { NAV_ITEMS, IDENTITY_LINE, UPCOMING_SPEAKING, BELIEFS, VENTURES, PRIMARY_VENTURES, READINESS_SCAN, AI_RELIABILITY_BRIDGE, THOUGHT_LANES, FOOTER_DATA, getImageMeta, RESOURCES, CASE_STUDIES, WORKS, worksByPriority, featuredEssays, WORKS_HUB, WORKS_START_HERE, GUIDE_LENSES, guideMatchesLens, GuideLensId, PROOF_EVIDENCE, PRIVACY_SECTIONS, PUBLIC_MAILING_ADDRESS, REFERENCE_ARCHITECTURE_NOTICE, ABOUT_BIO, CONTACT_INTENTS, CONTACT_EMAIL, SELECTED_WORK, PROCTOR_FINALIST, FOOTER_LINKS, START_HERE, proofGroupFor, contactHref, NEWSLETTER } from './constants';
+import { NAV_ITEMS, IDENTITY_LINE, UPCOMING_SPEAKING, BELIEFS, VENTURES, PRIMARY_VENTURES, READINESS_SCAN, AI_RELIABILITY_BRIDGE, THOUGHT_LANES, FOOTER_DATA, getImageMeta, RESOURCES, CASE_STUDIES, WORKS, worksByPriority, featuredEssays, WORKS_HUB, WORKS_START_HERE, GUIDE_LENSES, guideMatchesLens, GuideLensId, PROOF_EVIDENCE, PRIVACY_SECTIONS, PUBLIC_MAILING_ADDRESS, REFERENCE_ARCHITECTURE_NOTICE, ABOUT_BIO, CONTACT_INTENTS, CONTACT_EMAIL, RESUME_PDF_PATH, RECRUITER_FAST_TRACK, SELECTED_WORK, PROCTOR_FINALIST, UPSTREAM_PROOF_PRS, PUBLISHED_PACKAGES, FOOTER_LINKS, START_HERE, proofGroupFor, contactHref, NEWSLETTER } from './constants';
 import { THOUGHTS_META as THOUGHTS, GUIDES_META as GUIDES, DIAGRAMS_META as DIAGRAMS, NOTES_SEO } from './constants.meta.generated';
 import { selectThoughts, selectLatestThoughts, isLaneGroupedThoughtsView } from './thoughtsIndex';
 import { guideReviewStamp } from './guideStamp';
+import { PROOF_CASES } from './constants.cases.generated';
+import { evidenceClassScopeNote } from './data/proofCases';
 
 import { Venture, Resource, CaseStudy, ThoughtMeta as Thought, Work, GuideMeta as Guide, Diagram } from './types';
 import { WorkCard, linkTargetProps } from './components/WorkCard';
@@ -38,6 +41,7 @@ import {
   caseStudyMeta,
   thoughtMeta,
   guideMeta,
+  proofCaseMeta,
   diagramMeta,
   noteMeta,
   typeScopedMetaTags,
@@ -51,7 +55,8 @@ import {
   DEFAULT_TITLE,
 } from './seoMeta';
 
-const CommandPalette = React.lazy(() => import('./components/CommandPalette'));
+import { SearchPalette, preloadSearchPalette } from './components/SearchPalette';
+import { ScrollToTop } from './scrollOnNavigate';
 
 // --- Shared Components ---
 
@@ -143,6 +148,7 @@ const Navigation: React.FC<{ onOpenSearch: () => void }> = ({ onOpenSearch }) =>
                 <Link
                   key={item.path}
                   to={item.path}
+                  data-cta-label={item.label}
                   aria-current={active ? (currentPath === item.path ? 'page' : 'location') : undefined}
                   className={`relative inline-flex min-h-[44px] items-center text-sm font-medium uppercase tracking-wider hover:text-copper-300 transition-colors ${
                     active ? 'text-copper-300' : 'text-slate-200'
@@ -157,6 +163,9 @@ const Navigation: React.FC<{ onOpenSearch: () => void }> = ({ onOpenSearch }) =>
             })}
             <button
               type="button"
+              data-search-trigger
+              onPointerEnter={preloadSearchPalette}
+              onFocus={preloadSearchPalette}
               onClick={openSearch}
               className="inline-flex min-h-[44px] items-center gap-2 px-3.5 py-1.5 rounded-sm border border-white/15 bg-navy-deep/80 text-xs font-mono text-slate-200 hover:border-copper-500/55 hover:text-white transition-colors whitespace-nowrap"
             >
@@ -171,6 +180,9 @@ const Navigation: React.FC<{ onOpenSearch: () => void }> = ({ onOpenSearch }) =>
           <div className="md:hidden flex items-center gap-2">
             <button
               type="button"
+              data-search-trigger
+              onPointerEnter={preloadSearchPalette}
+              onFocus={preloadSearchPalette}
               onClick={openSearch}
               aria-label="Search site"
               className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-white/15 bg-navy-deep/70 text-slate-200 hover:text-copper-300"
@@ -195,13 +207,14 @@ const Navigation: React.FC<{ onOpenSearch: () => void }> = ({ onOpenSearch }) =>
         {isOpen && (
           <div className="md:hidden absolute top-full inset-x-0 h-[calc(100dvh-5rem)]">
             <div aria-hidden="true" onClick={closeMenu} className="absolute inset-0 bg-slate-950/80" />
-            <div id="mobile-menu" ref={menuRef} className="relative max-h-full overflow-y-auto overscroll-contain bg-navy-deep border-b border-copper-500/35 px-6 py-5 space-y-1">
+            <div id="mobile-menu" data-cta-location="nav_mobile" ref={menuRef} className="relative max-h-full overflow-y-auto overscroll-contain bg-navy-deep border-b border-copper-500/35 px-6 py-5 space-y-1">
               {NAV_ITEMS.map((item, idx) => {
                 const active = isActive(item.path);
                 return (
                   <Link
                     key={item.path}
                     to={item.path}
+                    data-cta-label={item.label}
                     onClick={() => setIsOpen(false)}
                     aria-current={active ? (currentPath === item.path ? 'page' : 'location') : undefined}
                     className={`flex min-h-[48px] items-center justify-between border-l-2 px-3 py-2 text-lg font-medium hover:text-copper-300 ${active ? 'border-copper-300 bg-copper-500/12 text-copper-300' : 'border-transparent text-slate-200'}`}
@@ -211,7 +224,7 @@ const Navigation: React.FC<{ onOpenSearch: () => void }> = ({ onOpenSearch }) =>
                   </Link>
                 );
               })}
-              <button type="button" onClick={openSearch} className="mt-4 flex min-h-[48px] w-full items-center gap-3 rounded-sm border border-white/20 bg-slate-950/80 px-4 py-3 text-left text-sm text-white hover:border-copper-300">
+              <button type="button" data-search-trigger onPointerEnter={preloadSearchPalette} onFocus={preloadSearchPalette} onClick={openSearch} className="mt-4 flex min-h-[48px] w-full items-center gap-3 rounded-sm border border-white/20 bg-slate-950/80 px-4 py-3 text-left text-sm text-white hover:border-copper-300">
                 <Search className="size-4 text-copper-300" aria-hidden="true" />
                 Search site
               </button>
@@ -223,10 +236,16 @@ const Navigation: React.FC<{ onOpenSearch: () => void }> = ({ onOpenSearch }) =>
   );
 };
 
+const FOOTER_COLUMNS = [
+  { id: 'explore', heading: 'Explore' },
+  { id: 'profiles', heading: 'Profiles' },
+  { id: 'ecosystem', heading: 'Ecosystem & Legal' },
+] as const;
+
 const Footer = () => (
   <footer className="border-t border-white/10 bg-navy-deep/50 py-14 mt-20">
-    <div className="max-w-[74rem] mx-auto px-5 sm:px-8 grid grid-cols-1 md:grid-cols-12 gap-10 items-start">
-      <div className="md:col-span-5">
+    <div className="max-w-[74rem] mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      <div className="lg:col-span-4">
         <div className="mb-3">
           <img
             src="/brand/dm-colophon-signature.svg"
@@ -242,21 +261,47 @@ const Footer = () => (
         <p className="mt-3 font-mono text-xs text-slate-400">Meridian Monograph // Midnight &amp; Copper Architecture</p>
       </div>
 
-      <div className="md:col-span-7 flex flex-col items-start md:items-end gap-3 text-slate-300">
-        <div className="flex flex-wrap gap-x-3 gap-y-1">
-          {FOOTER_LINKS.map((l) =>
-            l.href.endsWith('.xml') || /^https?:\/\//.test(l.href) ? (
-              <a key={l.href} href={l.href} {...linkTargetProps(l.href)} className="inline-flex min-h-[44px] items-center px-2 text-xs font-mono hover:text-copper-300 transition-colors">{l.label}</a>
-            ) : (
-              <Link key={l.href} to={l.href} className="inline-flex min-h-[44px] items-center px-2 text-xs font-mono hover:text-copper-300 transition-colors">{l.label}</Link>
-            ),
-          )}
-        </div>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 pt-3 border-t border-white/10 w-full md:w-auto md:justify-end">
-          <Link to="/legal" className="inline-flex min-h-[44px] items-center px-1.5 text-xs hover:text-copper-300 cursor-pointer transition-colors">Legal</Link>
-          <Link to="/privacy" className="inline-flex min-h-[44px] items-center px-1.5 text-xs hover:text-copper-300 cursor-pointer transition-colors">Privacy</Link>
-          <Link to="/imprint" className="inline-flex min-h-[44px] items-center px-1.5 text-xs hover:text-copper-300 cursor-pointer transition-colors">Imprint</Link>
-        </div>
+      <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-8 text-slate-300">
+        {FOOTER_COLUMNS.map((column) => (
+          <div key={column.id} aria-label={column.heading}>
+            <p className="font-mono text-xs text-copper-400 mb-2">{column.heading}</p>
+            <ul className="space-y-0.5 list-none p-0 m-0">
+              {FOOTER_LINKS.filter((l) => l.group === column.id).map((l) => (
+                <li key={l.href}>
+                  {l.href.endsWith('.xml') || /^https?:\/\//.test(l.href) ? (
+                    <a
+                      href={l.href}
+                      {...linkTargetProps(l.href)}
+                      className="inline-flex min-h-[44px] items-center text-xs font-mono hover:text-copper-300 transition-colors"
+                    >
+                      {l.label}
+                    </a>
+                  ) : (
+                    <Link
+                      to={l.href}
+                      className="inline-flex min-h-[44px] items-center text-xs font-mono hover:text-copper-300 transition-colors"
+                    >
+                      {l.label}
+                    </Link>
+                  )}
+                </li>
+              ))}
+              {column.id === 'ecosystem' && (
+                <>
+                  <li>
+                    <Link to="/legal" className="inline-flex min-h-[44px] items-center text-xs font-mono hover:text-copper-300 cursor-pointer transition-colors">Legal</Link>
+                  </li>
+                  <li>
+                    <Link to="/privacy" className="inline-flex min-h-[44px] items-center text-xs font-mono hover:text-copper-300 cursor-pointer transition-colors">Privacy</Link>
+                  </li>
+                  <li>
+                    <Link to="/imprint" className="inline-flex min-h-[44px] items-center text-xs font-mono hover:text-copper-300 cursor-pointer transition-colors">Imprint</Link>
+                  </li>
+                </>
+              )}
+            </ul>
+          </div>
+        ))}
       </div>
     </div>
   </footer>
@@ -300,7 +345,7 @@ const HomePage = () => {
             {IDENTITY_LINE}
           </p>
           <p id="operator-thesis" className="mt-4 max-w-[56ch] scroll-mt-24 text-base leading-relaxed text-slate-300">
-            I ran a club with a <Link to="/about" className="underline decoration-copper-500/60 underline-offset-4 text-white hover:text-copper-300">$3M+ P&amp;L</Link>. Today I build deterministic gates and behavioral checks that tell a team when an AI workflow needs a human decision.
+            I ran a club with a <Link to="/about" className="underline decoration-copper-500/60 underline-offset-4 text-white hover:text-copper-300">$3M+ P&amp;L</Link>. Today I build guardrails and behavioral checks that prevent silent AI failures, keep an auditable trail, and tell a team when a workflow needs a human decision.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-4">
@@ -312,9 +357,17 @@ const HomePage = () => {
             </a>
             <Link
               to="/connect"
+              data-cta-location="home_hero"
               className="inline-flex min-h-[48px] items-center rounded-sm border border-white/15 bg-navy-deep/70 px-5 text-sm font-medium text-slate-100 hover:border-copper-300/60 hover:text-copper-300 transition-colors"
             >
               Contact Dan
+            </Link>
+            <Link
+              to="/connect#recruiter-fast-track"
+              data-cta-location="home_recruiter"
+              className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-mono text-slate-300 underline decoration-white/25 underline-offset-4 hover:text-copper-300 transition-colors"
+            >
+              Hiring? 1-page resume &amp; role fit <ArrowRight className="size-3.5" aria-hidden="true" />
             </Link>
           </div>
 
@@ -334,7 +387,7 @@ const HomePage = () => {
             </div>
             <div>
               <dt className="font-mono text-xs text-slate-400">Conference</dt>
-              <dd className="mt-1 font-mono text-sm font-semibold text-copper-300">NODES · OpsWorld</dd>
+              <dd className="mt-1 font-mono text-sm font-semibold text-copper-300">NODES '26 · OpsWorld '27</dd>
             </div>
           </dl>
         </div>
@@ -364,6 +417,70 @@ const HomePage = () => {
               />
             </picture>
           </MeridianStage>
+        </div>
+
+        {/* Compact Independently Verified Technical Proof Ledger (stays inside hero section so #selected-work follows immediately) */}
+        <div
+          id="verified-proof-strip"
+          aria-label="Independently verified technical proof"
+          className="lg:col-span-12 meridian-plate rounded-lg p-5 sm:p-6"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-b border-white/10 pb-3 mb-4">
+            <p className="folio-index text-copper-400">
+              INDEPENDENTLY VERIFIED TECHNICAL PROOF // MERGED UPSTREAM CODE &amp; PACKAGES
+            </p>
+            <Link to="/proof#independent" className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-mono text-copper-300 hover:text-copper-400">
+              Run every verification command <ArrowRight className="size-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+            <div className="md:col-span-7">
+              <p className="font-mono text-xs text-slate-300 mb-2">
+                5 merged upstream PRs across 4 public AI repositories (contributed by OrionArchitekton):
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {UPSTREAM_PROOF_PRS.map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    {...linkTargetProps(item.href)}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-white/15 bg-navy-midnight/80 px-3 py-1.5 font-mono text-xs text-slate-200 hover:border-copper-300/60 hover:text-copper-300 transition-colors"
+                  >
+                    <span>{item.repo}</span>
+                    <span className="text-copper-300">{item.pr}</span>
+                    <ExternalLink className="size-3 shrink-0 opacity-75" aria-hidden="true" />
+                  </a>
+                ))}
+              </div>
+            </div>
+            <div className="md:col-span-5 md:border-l md:border-white/10 md:pl-5">
+              <p className="font-mono text-xs text-slate-300 mb-2">
+                6 published Dan-owned packages (5 PyPI, 1 npm):
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {PUBLISHED_PACKAGES.map((pkg) => (
+                  <a
+                    key={pkg.href}
+                    href={pkg.href}
+                    {...linkTargetProps(pkg.href)}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-white/10 bg-navy-midnight/70 px-2.5 py-1.5 font-mono text-xs text-slate-200 hover:border-copper-300/60 hover:text-copper-300 transition-colors"
+                  >
+                    <span>{pkg.name}</span>
+                    <span className="text-slate-400">({pkg.registry})</span>
+                  </a>
+                ))}
+              </div>
+              <p className="mt-2.5 text-xs text-slate-400">
+                Recognition:{' '}
+                <a href={PROCTOR_FINALIST.href} {...linkTargetProps(PROCTOR_FINALIST.href)} className="text-slate-200 underline decoration-white/25 underline-offset-4 hover:text-copper-300">
+                  UiPath AgentHack 2026 finalist
+                </a>{' '}
+                (31 finalists from 203 judged submissions, Track 3; no finale presentation or prize) · Delivered talk:{' '}
+                <Link to="/speaking" className="text-slate-200 underline decoration-white/25 underline-offset-4 hover:text-copper-300">NODES 2026</Link>{' '}
+                (recording live) · Upcoming workshop: OpsWorld 2027 (accepted, Feb 9, 2027).
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -451,12 +568,12 @@ const HomePage = () => {
         <section className="meridian-plate rounded-lg p-6">
           <h2 className="text-2xl sm:text-3xl font-medium tracking-tight text-white">Speaking</h2>
           {UPCOMING_SPEAKING && <p className="mt-2 text-sm text-slate-300">Next workshop · {UPCOMING_SPEAKING.event} · {UPCOMING_SPEAKING.date}</p>}
-          <a href="/connect#speaking" className={`mt-3 ${HOME_LINK}`}>Talk topics &amp; speaker kit <ArrowRight className="size-4" aria-hidden="true" /></a>
+          <a href="/connect#speaking" data-cta-location="home_speaking" className={`mt-3 ${HOME_LINK}`}>Talk topics &amp; speaker kit <ArrowRight className="size-4" aria-hidden="true" /></a>
         </section>
         <section className="meridian-plate rounded-lg p-6 mt-5 sm:mt-0">
           <h2 className="text-2xl sm:text-3xl font-medium tracking-tight text-white">Implementation</h2>
-          <p className="mt-2 max-w-[44ch] text-sm text-slate-300">I work through Orion Intelligence Agency to put one workflow into practice.</p>
-          <a href={READINESS_SCAN.href} {...linkTargetProps(READINESS_SCAN.href)} className={`mt-3 ${HOME_LINK}`}>
+          <p className="mt-2 max-w-[44ch] text-sm text-slate-300">I work through Orion Intelligence Agency on fixed-scope AI workflows: start with a Readiness Scan, then ship one workflow your team can run and own, with zero forced retainers.</p>
+          <a href={READINESS_SCAN.href} {...linkTargetProps(READINESS_SCAN.href)} data-cta-location="home_implementation" className={`mt-3 ${HOME_LINK}`}>
             Work with OIA <ExternalLink className="size-3.5" aria-hidden="true" />
           </a>
         </section>
@@ -468,13 +585,13 @@ const HomePage = () => {
 const OPERATING_MILESTONES = [
   {
     period: 'Operations & Field',
-    role: 'General Manager, 24 Hour Fitness (Escondido) & Mosaic Sales Solutions',
-    detail: 'General Manager at 24 Hour Fitness Escondido with full $3M+ annual commercial P&L scope, staffing, KPI dashboards, and CRM automation after frontline representation for Apple through Mosaic.',
+    role: 'General Manager, 24 Hour Fitness (Escondido) & Field Operations (Mosaic, Nestlé USA)',
+    detail: 'General Manager at 24 Hour Fitness in Escondido (2021-2025) with full $3M+ annual commercial P&L scope, staffing, KPI dashboards, and CRM automation; earlier field sales representing Apple and Diageo via Mosaic Sales Solutions (2006-2009) and financial reporting and analysis at Nestlé USA (2011-2014).',
   },
   {
     period: 'Infrastructure & Systems',
-    role: 'Principal Systems Architect, Cosmocrat OS',
-    detail: 'Built governed multi-agent infrastructure: Neo4j context graphs, deterministic execution gates, and cryptographic audit trails.',
+    role: 'Principal AI Systems Engineer, Orion Intelligence Agency',
+    detail: 'Built governed multi-agent infrastructure: Neo4j context graphs, deterministic execution gates, and cryptographic audit trails. The open-source tools and public skills ship as Cosmocrat.',
   },
   {
     period: 'Contract & Production',
@@ -684,6 +801,7 @@ const EcosystemPage = () => {
           <div className="mt-8 pt-8 border-t border-white/5">
             <a
               href={venture.link}
+              data-cta-location="ecosystem_venture"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center text-copper-500 font-bold uppercase tracking-wider text-sm hover:text-copper-400 transition-colors"
@@ -798,6 +916,7 @@ const EcosystemPage = () => {
           <p className="folio-index text-copper-400 mb-2">ONE WORKFLOW ENTRY</p>
           <a
             href={READINESS_SCAN.href}
+            data-cta-location="ecosystem_readiness"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-[48px] items-center justify-center px-8 py-3 text-sm font-semibold tracking-wider uppercase transition-colors border border-copper-300 bg-copper-300 text-slate-950 hover:bg-copper-400 rounded-sm"
@@ -925,6 +1044,7 @@ const ReadinessScanCTA = () => (
       </div>
       <a
         href={READINESS_SCAN.href}
+        data-cta-location="proof_readiness"
         target="_blank"
         rel="noopener noreferrer"
         className="inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 bg-copper-300 hover:bg-copper-400 text-slate-950 text-sm font-semibold rounded-sm transition-colors whitespace-nowrap"
@@ -937,7 +1057,7 @@ const ReadinessScanCTA = () => (
 );
 
 const RunnableProofCallout = () => (
-  <div id="runnable-proof" className="mb-14">
+  <div id="runnable-proof" className={`mb-14 ${PROOF_ANCHOR_OFFSET}`}>
     <div className="meridian-plate-accent rounded-lg p-6 sm:p-8">
       <h2 className="text-2xl md:text-3xl font-medium text-white mb-1.5">
         failclosed: the Authority Gate, made runnable
@@ -979,6 +1099,7 @@ const RunnableProofCallout = () => (
         </Link>
         <a
           href={AI_RELIABILITY_BRIDGE.href}
+          data-cta-location="proof_runnable_callout"
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex min-h-[44px] items-center gap-2 px-2 text-sm text-copper-300 hover:text-copper-400 font-mono transition-colors"
@@ -1008,7 +1129,7 @@ const EvidenceSection = () => {
   };
 
   return (
-    <div id="evidence" className="mb-16 scroll-mt-32">
+    <div id="evidence" className={`mb-16 ${PROOF_ANCHOR_OFFSET}`}>
       <div className="border-l-2 border-copper-500 pl-6 mb-8">
         <h2 className="text-2xl font-bold text-white mb-1">Checkable Claims</h2>
         <p className="text-sm text-slate-400">
@@ -1030,7 +1151,8 @@ const EvidenceSection = () => {
           return (
             <div
               key={tier.id}
-              className={`border-t pt-6 ${
+              id={tier.id}
+              className={`border-t pt-6 scroll-mt-40 ${
                 isLimits
                   ? 'border-white/15'
                   : 'border-copper-500/40'
@@ -1071,6 +1193,7 @@ const EvidenceSection = () => {
                               <a
                                 key={si}
                                 href={src}
+                                data-cta-kind="reference"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 aria-label={`${sourceLabel}: ${c.claim}`}
@@ -1118,6 +1241,11 @@ const DownloadCard = ({ resource, className = '' }: { resource: Resource; classN
     </a>
   </div>
 );
+
+// /proof anchor targets sit under the fixed site header (h-20, 80 px) and the
+// sticky section sub-nav below it (about 57 px). scroll-mt-40 (160 px) clears
+// both, so a jump never hides the top of the target heading.
+const PROOF_ANCHOR_OFFSET = 'scroll-mt-40';
 
 const LAYER_JUMP_LINKS = [
   { id: 'evidence-first', label: 'Evidence' },
@@ -1367,15 +1495,44 @@ const ResourcesPage = () => {
         </p>
 
         {/* Evidence first: runnable proof and checkable claims */}
-        <div id="evidence-first">
+        <div id="evidence-first" className={PROOF_ANCHOR_OFFSET}>
           <RunnableProofCallout />
           <EvidenceSection />
         </div>
 
+        {/* Cases: real, sourced narratives (not illustrative patterns or external client engagements) */}
+        {PROOF_CASES.length > 0 && (
+          <div id="cases" className="mb-16 scroll-mt-40">
+            <div className="border-l-2 border-copper-500 pl-6 mb-8">
+              <h2 className="text-2xl font-bold text-white mb-1">Cases</h2>
+              <p className="text-sm text-slate-400"><span className="text-copper-400">Sourced engineering narratives.</span> Personal production systems and public demonstrations, labeled by evidence class and kept separate from external client work.</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {PROOF_CASES.map((c) => (
+                <Link
+                  key={c.slug}
+                  to={`/proof/cases/${c.slug}`}
+                  className="meridian-plate rounded-lg p-6 hover:border-copper-500/45 transition-all group flex flex-col"
+                >
+                  <span className="inline-flex self-start rounded-xs border border-copper-500/35 bg-copper-500/10 px-2 py-0.5 text-[11px] font-mono text-copper-300 mb-2">
+                    {c.evidenceClass}
+                  </span>
+                  <span className="text-xs font-mono text-slate-400 mb-3">{c.category} · {c.date}</span>
+                  <h3 className="text-lg font-semibold text-white mb-3 group-hover:text-copper-400 transition-colors">{c.title}</h3>
+                  <p className="text-sm text-slate-400 leading-relaxed mb-4">{c.description}</p>
+                  <span className="mt-auto inline-flex min-h-11 items-center gap-1 text-sm text-copper-500 group-hover:text-copper-400 font-mono transition-colors">
+                    Read the case <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Approach: how the systems are built (design, not measured outcomes) */}
-        <div id="approach" className="mb-4">
+        <div id="approach" className={`mb-4 ${PROOF_ANCHOR_OFFSET}`}>
           {/* Old layer deep links (#authority, #receipts, #drift, #substrate) land here. */}
-          <span id="authority" /><span id="receipts" /><span id="drift" /><span id="substrate" />
+          <span id="authority" className={PROOF_ANCHOR_OFFSET} /><span id="receipts" className={PROOF_ANCHOR_OFFSET} /><span id="drift" className={PROOF_ANCHOR_OFFSET} /><span id="substrate" className={PROOF_ANCHOR_OFFSET} />
           <div className="border-l-2 border-copper-500 pl-6 mb-8">
             <h2 className="text-2xl font-bold text-white mb-1">How the systems are built</h2>
             <p className="text-sm text-slate-400">
@@ -1383,8 +1540,8 @@ const ResourcesPage = () => {
               <a href="https://www.cosmocrat.ai/platform" {...linkTargetProps('https://www.cosmocrat.ai/platform')} className="text-copper-400 hover:text-copper-300 underline underline-offset-4">Cosmocrat OS: Platform</a>.
             </p>
           </div>
-          <section id="gate-simulator" aria-labelledby="gate-simulator-heading" className="mb-14 scroll-mt-32">
-            <h3 id="gate-simulator-heading" className="mb-2 text-2xl font-medium text-white">See fail-closed execution in action</h3>
+          <section id="gate-simulator" aria-labelledby="gate-simulator-heading" className={`mb-14 ${PROOF_ANCHOR_OFFSET}`}>
+            <h3 id="gate-simulator-heading" className={`mb-2 text-2xl font-medium text-white ${PROOF_ANCHOR_OFFSET}`}>See fail-closed execution in action</h3>
             <p className="mb-5 text-sm text-slate-300">Interactive example. Compare advisory and gated decisions and inspect the simulated receipt.</p>
             <GateSimulator />
             <p className="mt-5 text-sm text-slate-300">
@@ -1397,7 +1554,7 @@ const ResourcesPage = () => {
         </div>
 
         {/* Signature Diagram, Runtime Execution Control Plane Architecture */}
-        <div id="control-plane" className="mb-14">
+        <div id="control-plane" className={`mb-14 ${PROOF_ANCHOR_OFFSET}`}>
           <div className="w-full rounded-lg border border-copper-500/25 bg-[#0B1533] p-3 sm:p-4 ring-1 ring-inset ring-copper-300/15 overflow-hidden mb-6">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-3 font-mono text-[11px] uppercase tracking-wider text-slate-400">
               <span>Plate I // Control Plane</span>
@@ -1432,7 +1589,7 @@ const ResourcesPage = () => {
         </div>
 
         {/* Diagram, Gated Execution Pipeline (between L1 and L2) */}
-        <div id="gate-cascade" className="mb-16">
+        <div id="gate-cascade" className={`mb-16 ${PROOF_ANCHOR_OFFSET}`}>
           <div className="border-l-2 border-copper-500 pl-6 mb-8">
             <h2 className="text-2xl font-bold text-white mb-1">Gated Execution Pipeline</h2>
             <p className="text-sm text-slate-400"><span className="text-copper-400">Conceptual.</span> PLAN &rarr; EXECUTE &rarr; REVIEW &rarr; APPROVE: the design checks each boundary.</p>
@@ -1463,7 +1620,7 @@ const ResourcesPage = () => {
         </div>
 
         {/* Diagram, conceptual economics framework (above Case Studies) */}
-        <div id="economics" className="mb-16">
+        <div id="economics" className={`mb-16 ${PROOF_ANCHOR_OFFSET}`}>
           <div className="border-l-2 border-copper-500 pl-6 mb-8">
             <h2 className="text-2xl font-bold text-white mb-1">How Governance Could Change the Economics of Risk</h2>
             <p className="text-sm text-slate-400"><span className="text-copper-400">Economics (conceptual).</span> Cost per successful task. Escalation rate. Cycle-time compression. Audit defensibility.</p>
@@ -1492,7 +1649,7 @@ const ResourcesPage = () => {
 
         {/* Reference Enforcement Architectures, Case Studies */}
         {CASE_STUDIES.length > 0 && (
-          <div id="production" className="mb-16">
+          <div id="production" className={`mb-16 ${PROOF_ANCHOR_OFFSET}`}>
             <div className="border-l-2 border-copper-500 pl-6 mb-8">
               <h2 className="text-2xl font-bold text-white mb-1">Reference Enforcement Architectures</h2>
               <p className="text-sm text-slate-400">Reference enforcement architectures by industry and regulatory surface. Illustrative patterns, not measured client outcomes.</p>
@@ -1548,7 +1705,7 @@ const ResourcesPage = () => {
         )}
 
         {/* Commercial and speaking: the speaker one-sheet and the route to Contact, kept apart from evidence */}
-        <div id="commercial" className="mb-16">
+        <div id="commercial" data-cta-location="proof_commercial" className={`mb-16 ${PROOF_ANCHOR_OFFSET}`}>
           <div className="border-l-2 border-copper-500 pl-6 mb-8">
             <h2 className="text-2xl font-bold text-white mb-1">Working together</h2>
             <p className="text-sm text-slate-400"><span className="text-copper-400">Commercial and speaking.</span> The speaker one-sheet describes talks, not results. For hiring, collaboration, or implementation work, use the <Link to="/connect" className="text-copper-400 underline underline-offset-4 hover:text-copper-300">Contact page</Link>.</p>
@@ -1662,11 +1819,110 @@ const CaseStudyPage = () => {
           <a href="/works#reference-architectures" className="font-mono text-sm text-copper-400 hover:text-copper-300">
             Browse reference architectures
           </a>
-          <a href={READINESS_SCAN.href} target="_blank" rel="noopener noreferrer"
+          <a href={READINESS_SCAN.href} target="_blank" rel="noopener noreferrer" data-cta-location="case_study"
             className="inline-flex items-center gap-2 rounded-sm border border-copper-500/30 px-5 py-3 font-mono text-sm text-copper-400 hover:bg-copper-500/10">
             {READINESS_SCAN.cta}
           </a>
         </div>
+      </Section>
+    </div>
+  );
+};
+
+// --- Proof Case Page (/proof/cases/:slug) ---
+// A real, sourced case narrative from content/cases (PROOF_CASES). Static in the
+// bundle, so the build-time render and the hydrating client read the same text.
+const ProofCasePage = () => {
+  const { slug } = useParams<{ slug: string }>();
+  const entry = PROOF_CASES.find((c) => c.slug === slug);
+  usePageMeta(proofCaseMeta(slug), { noindex: !entry });
+
+  if (!entry) {
+    return (
+      <div className="pt-20 min-h-[60vh] flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold text-white mb-4">Case Not Found</h2>
+          <a href="/proof#cases" className="text-copper-500 hover:text-copper-400 font-mono text-sm">
+            ← Back to Proof
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  const { blocks, headings } = parseMarkdown(entry.body);
+  const reviewStamp = guideReviewStamp(entry);
+  const scopeNote = evidenceClassScopeNote(entry.evidenceClass);
+  const isExternalRepo = Boolean(entry.sourceRepo && /^https?:\/\//.test(entry.sourceRepo));
+
+  return (
+    <div className="pt-20">
+      <ReadingProgressBar />
+      <Section>
+        <ArticleLayout key={entry.slug} headings={headings} back={
+          <div className="mb-6">
+            <a href="/proof#cases" className="text-copper-400 hover:text-copper-300 font-mono text-sm inline-flex items-center gap-1">
+              ← Proof
+            </a>
+          </div>
+        }>
+          <article>
+            <h1 className="text-3xl md:text-5xl/none font-bold text-white mb-4 leading-tight">{entry.title}</h1>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4">
+              <span className="inline-flex items-center rounded-xs border border-copper-500/40 bg-copper-500/10 px-2.5 py-0.5 text-xs font-mono text-copper-300">
+                {entry.evidenceClass}
+              </span>
+              <span className={META_ACCENT}>{entry.category}</span>
+              <Link to="/about" rel="author" className={`${META} hover:text-copper-300`}>By Dan Mercede</Link>
+              <span className={META}>{entry.date}</span>
+              {entry.modified && <span className={META}>Updated {entry.modified}</span>}
+              {reviewStamp && <span className={META}>{reviewStamp}</span>}
+            </div>
+            <p className="text-xs font-mono text-slate-300 mb-6">{scopeNote}</p>
+            <p className="text-slate-200 text-lg md:text-xl/7 leading-relaxed mb-10 border-l-2 border-copper-500 pl-5">{entry.lead}</p>
+            {entry.youtube ? <GuideVideo key={entry.slug} id={entry.youtube} title={entry.title} /> : null}
+            {blocks}
+            <ShareStrip title={entry.title} path={`/proof/cases/${entry.slug}`} />
+            <aside aria-label="Next steps" className="mt-10 rounded-lg border border-white/15 bg-navy-deep/70 p-6">
+              <h2 className="text-xl font-semibold text-white">Inspect the work or discuss a similar system</h2>
+              <p className="mt-2 text-sm text-slate-300 leading-relaxed max-w-[60ch]">
+                Review the public source behind this case or get in touch if your team needs comparable verification controls on an AI workflow.
+              </p>
+              <div className="mt-5 flex flex-wrap items-center gap-4">
+                {entry.sourceRepo && (
+                  isExternalRepo ? (
+                    <a
+                      href={entry.sourceRepo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-white/15 bg-navy-midnight/85 px-4 py-2 text-sm font-medium text-slate-100 hover:border-copper-300/60 hover:text-copper-300 transition-colors"
+                    >
+                      {entry.sourceRepoLabel ?? 'Inspect source repository'}
+                      <ExternalLink className="size-3.5" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <Link
+                      to={entry.sourceRepo}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-white/15 bg-navy-midnight/85 px-4 py-2 text-sm font-medium text-slate-100 hover:border-copper-300/60 hover:text-copper-300 transition-colors"
+                    >
+                      {entry.sourceRepoLabel ?? 'Inspect companion guide'}
+                      <ArrowRight className="size-4" aria-hidden="true" />
+                    </Link>
+                  )
+                )}
+                <Link
+                  to="/connect"
+                  data-cta-location="proof_case_cta"
+                  data-cta-label={`Discuss a similar system (${entry.slug})`}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-sm bg-copper-300 px-5 py-2 text-sm font-semibold text-slate-950 hover:bg-copper-400 transition-colors"
+                >
+                  Discuss a similar workflow
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </aside>
+          </article>
+        </ArticleLayout>
       </Section>
     </div>
   );
@@ -1887,7 +2143,7 @@ const WorksPage = () => {
             <a href={WORKS_HUB.githubUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center px-3 rounded-sm border border-white/10 bg-navy-deep/60 text-sm font-medium text-copper-300 hover:border-copper-500/45 hover:text-copper-400">
               GitHub <ExternalLink className="w-3.5 h-3.5 ml-1.5" aria-hidden="true" />
             </a>
-            <a href={AI_RELIABILITY_BRIDGE.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center px-3 rounded-sm border border-white/10 bg-navy-deep/60 text-sm font-medium text-copper-300 hover:border-copper-500/45 hover:text-copper-400">
+            <a href={AI_RELIABILITY_BRIDGE.href} target="_blank" rel="noopener noreferrer" data-cta-location="works_outbound_rail" className="inline-flex min-h-[44px] items-center px-3 rounded-sm border border-white/10 bg-navy-deep/60 text-sm font-medium text-copper-300 hover:border-copper-500/45 hover:text-copper-400">
               {AI_RELIABILITY_BRIDGE.cta} <ExternalLink className="w-3.5 h-3.5 ml-1.5" aria-hidden="true" />
             </a>
           </div>
@@ -1897,7 +2153,7 @@ const WorksPage = () => {
         <div className="mt-14 meridian-plate-accent rounded-lg p-7 sm:p-8 max-w-3xl">
           <p className="text-xl text-white font-semibold mb-3">{WORKS_HUB.availability}</p>
           <p className="text-base text-slate-300 mb-6 leading-relaxed">{WORKS_HUB.pilot}</p>
-          <div className="flex flex-wrap items-center gap-4">
+          <div data-cta-location="works_availability" className="flex flex-wrap items-center gap-4">
             <Button to={WORKS_HUB.contactHref} variant="primary">Get in touch</Button>
           </div>
         </div>
@@ -1966,7 +2222,7 @@ const ThoughtsPage = () => {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-t border-white/10 pt-6 mt-6">
               <p className="text-slate-400 text-sm max-w-xl">
                 Looking for AI strategy or implementation help?{' '}
-                <a href={READINESS_SCAN.href} target="_blank" rel="noopener noreferrer" className="text-copper-400 hover:text-copper-300 underline underline-offset-4">
+                <a href={READINESS_SCAN.href} target="_blank" rel="noopener noreferrer" data-cta-location="thoughts_routing" className="text-copper-400 hover:text-copper-300 underline underline-offset-4">
                   Work with OIA on one workflow.
                 </a>
               </p>
@@ -2132,6 +2388,8 @@ const ThoughtsPage = () => {
             )}
           </div>
         )}
+
+        <FollowFieldNotes />
 
         {/* Doctrine anchor */}
         <div className="mt-16 border-l-2 border-copper-500/40 pl-6 max-w-2xl">
@@ -2712,6 +2970,65 @@ const ConnectPage = () => {
     <Section>
       <SectionHeader as="h1" folio="DISPATCH // DIRECT CHANNELS" title="Contact Dan" subtitle="Email and LinkedIn" />
 
+      {/* Recruiter & Role-Fit Fast-Track */}
+      <section
+        id="recruiter-fast-track"
+        aria-labelledby="recruiter-fast-track-heading"
+        className="scroll-mt-24 mb-10 meridian-plate-accent rounded-lg p-6 sm:p-7"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="max-w-2xl">
+            <p className="folio-index text-copper-400 mb-1.5">HIRING &amp; TECHNICAL SCREENING // DUAL-TRACK</p>
+            <h2 id="recruiter-fast-track-heading" className="text-2xl font-semibold text-white">
+              {RECRUITER_FAST_TRACK.heading}
+            </h2>
+            <p className="mt-2 text-sm sm:text-base leading-relaxed text-slate-200">
+              {RECRUITER_FAST_TRACK.summary}
+            </p>
+            <p className="mt-2 text-xs leading-relaxed text-slate-300">
+              {RECRUITER_FAST_TRACK.logistics}
+            </p>
+            <ul className="mt-4 flex flex-wrap gap-2 list-none p-0">
+              {RECRUITER_FAST_TRACK.proofPills.map((pill) => (
+                <li
+                  key={pill}
+                  className="rounded-sm border border-white/15 bg-navy-midnight/85 px-2.5 py-1 font-mono text-xs text-slate-200"
+                >
+                  {pill}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
+            <a
+              href={RESUME_PDF_PATH}
+              download
+              data-cta-location="connect_resume"
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-sm bg-copper-300 px-5 text-sm font-semibold text-slate-950 hover:bg-copper-400 transition-colors"
+            >
+              <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+              Download 1-page resume (PDF)
+            </a>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <a
+                href={contactHref(CONTACT_INTENTS[0])}
+                data-cta-location="connect_recruiter_email"
+                onClick={() => trackEvent(window, 'generate_lead', { method: 'email', intent: 'employment' })}
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-mono text-copper-300 hover:text-copper-400"
+              >
+                <Mail className="w-3.5 h-3.5" aria-hidden="true" /> Email about a role
+              </a>
+              <Link
+                to="/proof#independent"
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-mono text-slate-300 hover:text-white underline underline-offset-4"
+              >
+                Inspect technical proof <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         <div className="lg:col-span-5 space-y-6">
           <p className="text-xl text-white leading-relaxed">
@@ -2724,6 +3041,7 @@ const ConnectPage = () => {
                 <span className="block font-mono text-xs text-slate-400">Direct email</span>
                 <a
                   href={`mailto:${CONTACT_EMAIL}`}
+                  data-cta-location="connect_direct_email"
                   onClick={() => trackEvent(window, 'generate_lead', { method: 'email' })}
                   className="inline-flex min-h-[44px] items-center text-base font-mono text-copper-300 hover:text-copper-400"
                 >
@@ -2769,6 +3087,8 @@ const ConnectPage = () => {
                 <a
                   key={intent.id}
                   href={href}
+                  data-cta-location="connect_intents"
+                  data-cta-label={intent.label}
                   {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                   onMouseEnter={() => setSelectedIntentId(intent.id)}
                   onFocus={() => setSelectedIntentId(intent.id)}
@@ -2804,6 +3124,7 @@ const ConnectPage = () => {
               Implementation routing preserves attribution tags to{' '}
               <a
                 href={READINESS_SCAN.href}
+                data-cta-location="connect_readiness_note"
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => trackEvent(window, 'generate_lead', { method: 'oia_readiness_scan', intent: 'implementation' })}
@@ -2815,7 +3136,8 @@ const ConnectPage = () => {
             </p>
           </div>
         </div>
-        <div className="lg:col-span-7">
+        <div className="lg:col-span-7 space-y-10">
+          <ConnectComposer activeIntentId={selectedIntentId} />
           <SpeakingResources />
         </div>
       </div>
@@ -2943,22 +3265,6 @@ const NotFoundPage = () => {
 
 // --- App Layout ---
 
-const ScrollToTop = () => {
-  const { pathname } = useLocation();
-  // Skip the first mount: a route rendered at build time is readable before the
-  // scripts load, and a visitor who has already scrolled must not be sent back
-  // to the top when it hydrates. Later navigations still start at the top.
-  const firstMount = React.useRef(true);
-  React.useEffect(() => {
-    if (firstMount.current) {
-      firstMount.current = false;
-      return;
-    }
-    window.scrollTo(0, 0);
-  }, [pathname]);
-  return null;
-};
-
 // The router is chosen by the caller: BrowserRouter in the client entry
 // (index.tsx), StaticRouter in the build-time render (entry-server.tsx).
 const App: React.FC = () => {
@@ -2995,11 +3301,7 @@ const App: React.FC = () => {
           className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[60] focus:px-4 focus:py-2 focus:bg-copper-500 focus:text-slate-950 focus:rounded-sm"
         >Skip to content</a>
         <Navigation onOpenSearch={() => setIsSearchOpen(true)} />
-        {isSearchOpen ? (
-          <React.Suspense fallback={null}>
-            <CommandPalette isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
-          </React.Suspense>
-        ) : null}
+        <SearchPalette isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
 
         <main id="main-content" tabIndex={-1} className="relative z-10 focus:outline-hidden">
           <Routes>
@@ -3007,6 +3309,7 @@ const App: React.FC = () => {
             <Route path="/about" element={<AboutPage />} />
             <Route path="/ecosystem" element={<EcosystemPage />} />
             <Route path="/proof" element={<ResourcesPage />} />
+            <Route path="/proof/cases/:slug" element={<ProofCasePage />} />
             <Route path="/case-studies/:slug" element={<CaseStudyPage />} />
             <Route path="/thoughts" element={<ThoughtsPage />} />
             <Route path="/thoughts/:slug" element={<ThoughtDetailPage />} />

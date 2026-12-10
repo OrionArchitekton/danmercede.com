@@ -11,6 +11,7 @@ import { ABOUT_BIO, AI_RELIABILITY_BRIDGE, CASE_STUDIES, CONTACT_EMAIL, CONTACT_
 import { FORBIDDEN_NEEDLES } from './contentBoundaryNeedles';
 import { lintExtractability } from '../extractability';
 import { RENDERED_ROUTES, collectRoutes } from '../scripts/injectRouteMeta';
+import { PROOF_CASES } from '../constants.cases.generated';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const buildDir = path.join(root, 'build');
@@ -326,7 +327,7 @@ test('the newsletter renders as an off-site link on Writing and in the footer', 
   const escaped = NEWSLETTER.href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const anchor = new RegExp(`<a href="${escaped}" target="_blank" rel="noopener noreferrer"`, 'g');
   const count = (route: string) => (rootOf(fs.readFileSync(fileFor(route), 'utf8')).inner.match(anchor) ?? []).length;
-  assert.equal(count('/thoughts'), 2, 'Writing links the newsletter beside RSS and in the footer');
+  assert.equal(count('/thoughts'), 3, 'Writing links the newsletter in Start here, FollowFieldNotes, and the footer');
   assert.equal(count('/about'), 1, 'every page carries the footer link');
 });
 
@@ -376,6 +377,49 @@ test('a guide page carries the video facade only when the guide declares a video
 // homepage render lands in build/index.html itself, so the injector keeps the
 // empty template beside the SSR bundle, and it reads the committed sitemap
 // rather than the copy a previous run already extended.
+// Proof cases (/proof/cases/<slug>). The build publishes exactly the cases the publish
+// gate allows in this build environment (every case in a GitHub Actions or preview
+// build, reviewed cases only in production). Each published case ships its whole
+// narrative in the initial HTML (every non-markup word of the source body), the video
+// facade only when it declares a video, and a link from /proof; a held case has no
+// page and no link.
+test('the build publishes exactly the gated proof cases, each with its full narrative', async () => {
+  const { compileCases, publishableCases } = await import('../scripts/compileCases.mjs');
+  const source = await compileCases();
+  const expected = publishableCases(source, process.env).map((c: { slug: string }) => c.slug).sort();
+  assert.deepEqual(PROOF_CASES.map((c) => c.slug).sort(), expected, 'the built bundle carries exactly the publishable cases');
+  const proof = rootOf(fs.readFileSync(fileFor('/proof'), 'utf8')).inner;
+  if (PROOF_CASES.length > 0) {
+    assert.match(proof, /id="cases"[^>]*scroll-mt-40/, '/proof#cases must render scroll-mt-40 to clear sticky bars');
+  }
+  for (const held of source.filter((c: { slug: string }) => !expected.includes(c.slug))) {
+    const route = `/proof/cases/${held.slug}`;
+    assert.ok(!proof.includes(`href="${route}"`), `/proof must not link the held case ${route}`);
+    assert.ok(!fs.existsSync(fileFor(route)), `${route}: a held case must have no built page`);
+  }
+  const words = (text: string) => text.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w));
+  for (const c of PROOF_CASES) {
+    const route = `/proof/cases/${c.slug}`;
+    assert.ok(proof.includes(`href="${route}"`), `/proof must link ${route}`);
+    const html = fs.readFileSync(fileFor(route), 'utf8');
+    assert.match(html, new RegExp(`<link rel="canonical" href="https://www\\.danmercede\\.com${route}"`), `${route}: canonical`);
+    const inner = rootOf(html).inner;
+    const text = decode(inner.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
+    for (const field of [c.title, c.lead, c.evidenceClass]) assert.ok(text.includes(field), `${route}: "${field.slice(0, 40)}"`);
+    assert.ok(inner.includes('data-cta-location="proof_case_cta"'), `${route}: post-read contextual CTA missing`);
+    assert.ok(inner.includes('href="/connect"'), `${route}: /connect CTA link missing`);
+    const body = c.body.replace(/\[([^\]]*)\]\([^)]*\)/g, ' $1 ').replace(/^#+\s*|^-\s+/gm, '');
+    const missing = words(body).filter((w) => !text.includes(w));
+    assert.deepEqual(missing, [], `${route}: body words missing from the initial HTML`);
+    assert.doesNotMatch(inner, /<iframe\b/i, `${route}: no frame in the initial HTML`);
+    if (c.youtube) {
+      assert.ok(inner.includes(`src="https://i.ytimg.com/vi/${c.youtube}/hqdefault.jpg"`), `${route}: preview image for ${c.youtube}`);
+    } else {
+      assert.ok(!html.includes('i.ytimg.com'), `${route}: no video declared, so no YouTube image`);
+    }
+  }
+});
+
 test('re-running the injector changes no built file', () => {
   const snapshot = () =>
     Object.fromEntries(
@@ -474,6 +518,11 @@ test('Proof hosts the simulator after checkable evidence with a receipt in the i
   assert.ok([...demo.querySelectorAll('pre')].some((pre) => pre.textContent?.includes('"decision"')));
   assert.ok(demo.querySelector('a[href="#evidence"]'));
   assert.ok(document.querySelector('#runnable-proof a[href="#gate-simulator"]'));
+  for (const tier of PROOF_EVIDENCE) {
+    const tierEl = document.getElementById(tier.id);
+    assert.ok(tierEl, `/proof must render anchor target #${tier.id}`);
+    assert.match(tierEl.getAttribute('class') ?? '', /\bscroll-mt-40\b/, `#${tier.id} must carry scroll-mt-40`);
+  }
 });
 
 test('guide continuation markers cover the guide shelf and exclude global navigation', async () => {
@@ -529,4 +578,41 @@ test('built route HTML files satisfy Datadog aeo_structured_data_check.py invari
   assert.ok(proofDoc.querySelector(`#runnable-proof a[href="${AI_RELIABILITY_BRIDGE.href}"]`), '/proof built HTML includes /ai-reliability bridge');
   const connectDoc = new JSDOM(fs.readFileSync(fileFor('/connect'), 'utf8')).window.document;
   assert.ok(connectDoc.querySelector(`a[href="${AI_RELIABILITY_BRIDGE.href}"]`), '/connect built HTML includes /ai-reliability bridge');
+});
+
+// Live audit 2026-12-05: on /proof the fixed site header (h-20, 80 px) plus
+// the sticky section sub-nav (44 px links, 6 px padding each side, 1 px
+// border) cover about 137 px, so an anchor jump hid the top of the target's
+// heading. Every in-page anchor target on /proof needs a scroll margin that
+// clears both bars with some room to spare.
+test('/proof anchor targets clear both sticky bars on a jump', () => {
+  const dom = new JSDOM(fs.readFileSync(fileFor('/proof'), 'utf8'));
+  const doc = dom.window.document;
+  const MIN_PX = 144;
+  const subNav = doc.querySelector('div.sticky nav');
+  assert.ok(subNav, 'the /proof sticky section sub-nav renders');
+  const ids = new Set(
+    [...subNav.querySelectorAll('a[href^="#"]')].map((a) => a.getAttribute('href')!.slice(1)),
+  );
+  ids.add('gate-simulator');
+  for (const a of doc.querySelectorAll('#root a[href^="#"]')) {
+    const id = a.getAttribute('href')!.slice(1);
+    if (id && id !== 'main-content') ids.add(id);
+  }
+  // Unlinked fragments are deep-link targets too (shared links, legacy hashes):
+  // every id in the page body except the main landmark and React-generated ids.
+  for (const el of doc.querySelectorAll('#main-content [id]')) {
+    if (!/^_R|:/.test(el.id)) ids.add(el.id);
+  }
+  for (const legacy of ['authority', 'receipts', 'drift', 'substrate', 'runnable-proof', 'control-plane', 'gate-cascade', 'economics']) {
+    assert.ok(ids.has(legacy), `#${legacy} is still a /proof fragment target`);
+  }
+  assert.ok(ids.size >= 5, `expected the sub-nav targets plus #gate-simulator, got ${[...ids].join(', ')}`);
+  for (const id of ids) {
+    const el = doc.getElementById(id);
+    assert.ok(el, `#${id} exists on /proof`);
+    const m = /(?:^|\s)scroll-mt-(\d+)(?:\s|$)/.exec(el.getAttribute('class') ?? '');
+    const px = m ? Number(m[1]) * 4 : 0;
+    assert.ok(px >= MIN_PX, `#${id} scroll margin is ${px} px; it must be at least ${MIN_PX} px`);
+  }
 });

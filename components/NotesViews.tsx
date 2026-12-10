@@ -28,7 +28,7 @@ function labelForContext(ctx: string): string {
   return CONTEXT_LABELS[ctx] ?? ctx;
 }
 
-function splitLeadParagraphs(text: string, maxWordsPerParagraph = 85): string[] {
+export function splitLeadParagraphs(text: string, maxWordsPerParagraph = 85): string[] {
   const clean = text.replace(/\r\n/g, '\n').trim();
   if (!clean) return [];
   const rawParas = clean.split(/\n\n+/).map((p) => p.trim()).filter(Boolean);
@@ -39,7 +39,9 @@ function splitLeadParagraphs(text: string, maxWordsPerParagraph = 85): string[] 
       result.push(para);
       continue;
     }
-    const sentences = para.split(/(?<=[.!?])\s+/);
+    // Split after sentence-ending punctuation, keeping it (no lookbehind: Safari
+    // before 16.4 cannot parse it).
+    const sentences = para.replace(/([.!?])\s+/g, '$1\u0000').split('\u0000');
     let current = '';
     for (const s of sentences) {
       const candidate = current ? `${current} ${s}` : s;
@@ -371,6 +373,30 @@ export const NoteDetailView: React.FC<{
           </p>
 
           <ShareStrip title={title} path={`/notes/${slug ?? ''}`} />
+
+          <div className="mt-6 rounded-sm border border-white/10 bg-navy-deep/70 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <p className="font-mono text-xs text-copper-400">NEXT STEP // FIELD LOG</p>
+              <p className="mt-1 text-sm text-slate-300">
+                Inspect runnable proof checks or reach out about roles, workshops, and workflow implementation.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <Link
+                to="/proof#independent"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-white/15 bg-navy-midnight/80 px-3.5 text-xs font-mono text-slate-200 hover:border-copper-300/60 hover:text-copper-300 transition-colors"
+              >
+                Inspect proof <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+              <Link
+                to="/connect"
+                data-cta-location="note_cta"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-sm bg-copper-300 px-4 text-xs font-semibold text-slate-950 hover:bg-copper-400 transition-colors"
+              >
+                Contact Dan <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
         </article>
       </section>
     </div>

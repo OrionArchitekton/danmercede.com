@@ -6,6 +6,25 @@ import type { Note } from './types';
 
 export const NOTES: Note[] = [
   {
+    "title": "Write Down the No",
+    "slug": "2026-12-04-write-down-the-no",
+    "date": "2026-12-04T19:30:00-08:00",
+    "type": "short-essay",
+    "context": "failure-modes",
+    "tags": [
+      "failure-modes",
+      "workflow-ownership",
+      "execution"
+    ],
+    "claim": "When an agent keeps asking for something you already said you don't have, the fix is not a better answer. It is a written rule in agent memory that the thing does not exist, plus striking it from the plans that keep producing the question.",
+    "implication": "Treat a repeated ask as a cost, not diligence. Any default an agent inherits from a playbook or template needs a durable negative rule when it doesn't apply, or every new session will rediscover it and ask you again.",
+    "externalContext": {
+      "whyItMatters": "Agent-run plans inherit default channels from playbooks and templates, and a session-scoped answer loses to a template-scoped default. Write the no where every session loads it.",
+      "plainTermsNote": "A negative rule is a standing instruction in the agent's always-loaded memory that says what does not exist and must not be asked for again."
+    },
+    "body": "My agents draft go-to-market plans, and every plan came with the same first channel: warm referrals. Ask for introductions, work the referral list. It's in every playbook and template they learned from, so it showed up as step one whether it fit or not.\n\nIt didn't apply to this work, and I said so. Then the next session asked for referral names again. And the one after that. Each one treated the ask as diligence, a fair question to confirm before moving on. From my side it was the same question answered over and over, and every repeat cost me a context switch and a little trust that the system was listening.\n\nSo the answer wasn't the problem. I had given it. The problem was where it lived: in one conversation that ended, while the default lived in every plan the agents read next. A session-scoped no loses to a template-scoped yes every time.\n\nThe fix had two parts. First, a durable negative rule in agent memory, written plainly: this channel does not exist, never ask for it. Second, I struck the channel from the inherited plans, so the default stopped regenerating the question. Neither alone was enough. The memory rule stops the ask, and the edit stops a plan from quietly routing work through a channel that isn't there.\n\nWhen an agent asks for something you already told it you don't have, don't answer again. Write the no down where every session loads it, and remove the default that keeps producing the question."
+  },
+  {
     "title": "The Default Picked the GPU",
     "slug": "2026-11-21-the-default-picked-the-gpu",
     "date": "2026-11-21T19:25:00-08:00",
@@ -1306,7 +1325,7 @@ export const NOTES: Note[] = [
       "execution"
     ],
     "claim": "You cannot regression-test a nondeterministic agent by demanding yesterday's exact words. The useful target is its behavioral contract: required structure, deterministic invariants, and per-field tolerance bands. Invariants run first and cannot be explained away by an LLM judge. Borderline semantic changes become an explicit flaky result, not a forced pass or fail. Legitimate evolution proposes a contract update, but a named human decides whether the boundary moves. The system under test never gets to redefine success by itself.",
-    "implication": "Agent QA needs layered partial oracles: exact rules where truth is deterministic, bounded similarity where variation is legitimate, and human authority where the contract changes. I built that pattern into Proctor and presented it in the UiPath AgentHack 2026 live finale. Architecture, quickstart, and source: https://www.danmercede.com/works/proctor/",
+    "implication": "Agent QA needs layered partial oracles: exact rules where truth is deterministic, bounded similarity where variation is legitimate, and human authority where the contract changes. I built that pattern into Proctor, my UiPath AgentHack 2026 finalist entry. Architecture, quickstart, and source: https://www.danmercede.com/works/proctor/",
     "externalContext": {
       "whyItMatters": "You cannot regression-test a nondeterministic agent by demanding yesterday's exact words. Agent QA needs layered partial oracles: exact rules where truth is deterministic, bounded similarity where variation is legitimate, and human authority where the contract changes.",
       "plainTermsNote": "boundary means the tool or interface layer where deterministic checks override prompt intent.",

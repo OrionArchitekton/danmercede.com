@@ -1004,7 +1004,7 @@ export const WorkShowcasePage: React.FC<WorkShowcasePageProps> = ({ slugOverride
             {showcase.trackBBridge.body}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
+        <div data-cta-location="works_fold" className="flex flex-wrap items-center gap-3 shrink-0">
           <Link
             to={showcase.trackBBridge.fallbackHref}
             className="inline-flex min-h-[44px] items-center rounded-sm bg-copper-500 px-5 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-copper-400"

@@ -46,9 +46,14 @@ const REVIEWED_UNSCANNED: Record<string, { sha256: string; review: string; rende
     review: '2026-09-29: blank template. Field labels only (e.g. ROI Scorecard, Baseline KPI) with no figures, percentages, or currency. The case-study scanner is not applied because it bans those labels as claim shapes.',
   },
   'Speaking_One_Sheet.pdf': {
-    sha256: '71c1fcca67189cffdabcbb7468f3a1bbfa472441817937d211ab2ddba828330c',
-    review: '2026-12-01: refreshed with canonical V2 typography/tokens, $3M+ P&L parity, Chagrin Falls OH commercial address, delivered Neo4j NODES 2026 video + upcoming OpsWorld 2027 workshop, verified OSS links (failclosed GitHub, schemafit/mcp-context-budget PyPI). Zero outcome figures.',
-    renderedFrom: { path: 'docs/one-sheets/speaking-one-sheet.html', sha256: 'ae7ba39b538a169f211cf480786e8a5ee0f87c97a9680aa23af217bac013ea35' },
+    sha256: 'd5a289fe39c706614e1a9261749696f5de03ba5a18d55606e55645d2ac8f127a',
+    review: '2026-12-05: refreshed with Dan-confirmed master n1380 chronology (Apple and Diageo via Mosaic Sales Solutions 2006-2009, Nestle USA 2011-2014) and Decision H UiPath AgentHack 2026 finalist wording (31 finalists from 203 judged submissions, Track 3, no finale presentation or prize), $3M+ P&L parity, Chagrin Falls OH commercial address, delivered NODES 2026 + upcoming OpsWorld 2027, verified OSS links. Zero outcome figures.',
+    renderedFrom: { path: 'docs/one-sheets/speaking-one-sheet.html', sha256: '3f41ab5f4ea2752b12de501f7796413edfed53ef213cc81f7e3d3e9b801f6e16' },
+  },
+  'Dan_Mercede_Resume.pdf': {
+    sha256: 'ad8253ccc76dba8bc500d19f3b39c4b62462a58a48f32ff81c8fc101fe346d02',
+    review: '2026-12-09: current OIA title aligned with LinkedIn (Principal AI Systems Engineer, was Founder & Principal); no other text change (pdftotext diff is that one line). 2026-12-05: 1-page Letter ATS-safe public candidate resume rendered from docs/one-sheets/dan-mercede-resume.html with Dan-confirmed master n1380 chronology (Apple and Diageo via Mosaic Sales Solutions 2006-2009, Nestle USA 2011-2014, B.A. Economics Queen\'s University) and Decision H UiPath AgentHack 2026 finalist recognition (31 finalists from 203 judged submissions, Track 3, no finale presentation or prize), $3M+ P&L parity, 5 merged upstream PRs, 5 PyPI + 1 npm packages, NODES 2026 delivered, OpsWorld 2027 accepted. Zero phone/Gmail/address PII, zero $6M/50+/Day of Data/winner overclaim, zero long dashes (enforced by tests/resumePdf.test.ts).',
+    renderedFrom: { path: 'docs/one-sheets/dan-mercede-resume.html', sha256: '9dedfee48ad1f205b91485907201f5bd358e73c7ab885c84223a74d3499e7b37' },
   },
 };
 

@@ -3,6 +3,7 @@ title: "Build a Supervisor Agent: Talk to One Session While the Rest Keep Moving
 slug: build-a-supervisor-agent
 date: 2026-10-31
 reviewed: 2026-10-31
+youtube: FR_1A1tzRpY
 category: Agent Engineering
 description: "On 2026-10-31 one Claude Code session supervised four Codex threads and a second Claude Code session for a full day while I mostly made decisions. This guide shows how to build that supervisor from built-in messaging, plain files and a few small scripts, and the seven mistakes that became its rules."
 lead: "You run several coding agents on one project, and somewhere along the way you became the message bus between them. A supervisor session fixes that. You talk to it, and it keeps every other session moving, routes their questions, checks their work, merges what passes and brings you only the real decisions."

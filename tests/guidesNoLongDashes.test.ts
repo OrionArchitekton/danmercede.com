@@ -70,6 +70,21 @@ test('the compiled guides bundle carries no long dash either', () => {
   assert.deepEqual(problems, [], `shipped guides bundle contains long dashes:\n  ${problems.join('\n  ')}`);
 });
 
+// The /proof/cases surface (content/cases -> constants.cases.generated.ts) ships the
+// same way guides do, so it gets the same two-sided check: source and shipped bundle.
+test('no proof case source or its compiled bundle carries a long dash', () => {
+  const dir = path.join(projectRoot, 'content', 'cases');
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.md'));
+  assert.ok(files.length > 0, 'expected at least one proof case to scan');
+  const bundle = path.join(projectRoot, 'constants.cases.generated.ts');
+  assert.ok(fs.existsSync(bundle), 'expected the generated cases bundle to exist');
+  const problems = [
+    ...files.flatMap((f) => scan(`content/cases/${f}`, fs.readFileSync(path.join(dir, f), 'utf-8'))),
+    ...scan('constants.cases.generated.ts', fs.readFileSync(bundle, 'utf-8')),
+  ];
+  assert.deepEqual(problems, [], `proof cases contain long dashes:\n  ${problems.join('\n  ')}`);
+});
+
 test('the scanner actually detects each banned character', () => {
   // Without this, a broken scanner and a clean corpus are indistinguishable: both
   // report zero problems. Fixture-drive the detector before trusting its silence.

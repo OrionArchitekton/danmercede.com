@@ -22,7 +22,9 @@ test('renderSeoBlock sets per-route title, canonical, og:url, twitter', () => {
 });
 
 test('renderSeoBlock falls back to the default description when a route omits one', () => {
-  const block = renderSeoBlock('/ecosystem', ROUTE_META['/ecosystem']);
+  // Synthetic route: every real static route now carries its own description
+  // (routeMetaSeo.test.ts), so the fallback is exercised on a fixture.
+  const block = renderSeoBlock('/x', { title: 'X' });
   assert.match(block, /He turns AI experiments into workflows teams can actually run, with builds, guides, and writing to show how\./);
 });
 

@@ -6,6 +6,20 @@ import type { NoteMeta } from './types';
 
 export const NOTES_META: NoteMeta[] = [
   {
+    "title": "Write Down the No",
+    "slug": "2026-12-04-write-down-the-no",
+    "date": "2026-12-04T19:30:00-08:00",
+    "type": "short-essay",
+    "context": "failure-modes",
+    "tags": [
+      "failure-modes",
+      "workflow-ownership",
+      "execution"
+    ],
+    "claim": "When an agent keeps asking for something you already said you don't have, the fix is not a better answer. It is a written rule in agent memory that the thing does not exist, plus striking it from the plans that keep producing the question.",
+    "implication": "Treat a repeated ask as a cost, not diligence. Any default an agent inherits from a playbook or template needs a durable negative rule when it doesn't apply, or every new session will rediscover it and ask you again."
+  },
+  {
     "title": "The Default Picked the GPU",
     "slug": "2026-11-21-the-default-picked-the-gpu",
     "date": "2026-11-21T19:25:00-08:00",
@@ -782,7 +796,7 @@ export const NOTES_META: NoteMeta[] = [
       "execution"
     ],
     "claim": "You cannot regression-test a nondeterministic agent by demanding yesterday's exact words. The useful target is its behavioral contract: required structure, deterministic invariants, and per-field tolerance bands. Invariants run first and cannot be explained away by an LLM judge. Borderline semantic changes become an explicit flaky result, not a forced pass or fail. Legitimate evolution proposes a contract update, but a named human decides whether the boundary moves. The system under test never gets to redefine success by itself.",
-    "implication": "Agent QA needs layered partial oracles: exact rules where truth is deterministic, bounded similarity where variation is legitimate, and human authority where the contract changes. I built that pattern into Proctor and presented it in the UiPath AgentHack 2026 live finale. Architecture, quickstart, and source: https://www.danmercede.com/works/proctor/"
+    "implication": "Agent QA needs layered partial oracles: exact rules where truth is deterministic, bounded similarity where variation is legitimate, and human authority where the contract changes. I built that pattern into Proctor, my UiPath AgentHack 2026 finalist entry. Architecture, quickstart, and source: https://www.danmercede.com/works/proctor/"
   },
   {
     "title": "Review Bycatch Is Not Yours to Fix",

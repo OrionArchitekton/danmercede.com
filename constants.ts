@@ -27,20 +27,23 @@ export const NEWSLETTER = {
 export const IDENTITY_ROLE = "Operator and systems builder";
 export const IDENTITY_LINE = "Operator and systems builder. I turn AI experiments into workflows teams can actually run.";
 
-export const FOOTER_LINKS: { label: string; href: string }[] = [
-  { label: 'Speaking', href: '/speaking' },
-  { label: 'Ecosystem', href: '/ecosystem' },
-  { label: 'Notes', href: '/notes' },
-  { label: 'Diagrams', href: '/diagrams' },
-  { label: 'RSS', href: '/feed.xml' },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/danmercede/' },
-  { label: 'X (@danmercede)', href: 'https://x.com/danmercede' },
-  { label: 'GitHub (OrionArchitekton)', href: 'https://github.com/OrionArchitekton' },
-  { label: 'Cosmocrat OS: the Orion tools', href: 'https://www.cosmocrat.ai/tools' },
-  { label: 'YouTube (@danmercede)', href: 'https://www.youtube.com/@danmercede' },
-  { label: 'Sessionize', href: 'https://sessionize.com/dan-mercede/' },
+export type FooterLinkGroup = 'explore' | 'profiles' | 'ecosystem';
+
+export const FOOTER_LINKS: { label: string; href: string; group: FooterLinkGroup }[] = [
+  { label: 'Speaking', href: '/speaking', group: 'explore' },
+  { label: 'Notes', href: '/notes', group: 'explore' },
+  { label: 'Diagrams', href: '/diagrams', group: 'explore' },
+  { label: 'RSS', href: '/feed.xml', group: 'explore' },
   // "Newsletter", not "Subscribe": the footer also renders on the identity-only /about.
-  { label: 'Newsletter', href: NEWSLETTER.href },
+  { label: 'Newsletter', href: NEWSLETTER.href, group: 'explore' },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/danmercede/', group: 'profiles' },
+  { label: 'GitHub (OrionArchitekton)', href: 'https://github.com/OrionArchitekton', group: 'profiles' },
+  { label: 'Dev.to (@danmercede)', href: 'https://dev.to/danmercede', group: 'profiles' },
+  { label: 'X (@danmercede)', href: 'https://x.com/danmercede', group: 'profiles' },
+  { label: 'YouTube (@danmercede)', href: 'https://www.youtube.com/@danmercede', group: 'profiles' },
+  { label: 'Sessionize', href: 'https://sessionize.com/dan-mercede/', group: 'profiles' },
+  { label: 'Ecosystem', href: '/ecosystem', group: 'ecosystem' },
+  { label: 'Cosmocrat OS: the Orion tools', href: 'https://www.cosmocrat.ai/tools', group: 'ecosystem' },
 ];
 
 // Curated entry points; these link to existing content without changing the lists.
@@ -121,14 +124,15 @@ export const VENTURES: Venture[] = [
   {
     name: "Orion Intelligence Agency",
     role: "SMB AI Strategy & Consulting",
-    description: "Orion Intelligence Agency helps small and mid-sized operators turn one high-friction workflow into an AI-assisted system the team can run: strategy, leadership facilitation, engineering, and agents.",
-    ecosystemRole: "Orion Intelligence Agency (OIA) is the SMB AI strategy consulting arm. Four offering lines: AI Strategy, AI Leadership and Facilitation, AI Engineering, and AI Agents. Builds and deploys, not just advises.",
+    description: "Orion Intelligence Agency helps small and mid-sized operators turn one high-friction workflow into an AI-assisted system the team can run: start with a fixed-scope Readiness Scan, then ship one scoped implementation sprint with clean ownership handoff.",
+    ecosystemRole: "Orion Intelligence Agency (OIA) is the SMB AI strategy and implementation arm where Dan serves as Principal AI Systems Engineer. Diagnostic-first model: start with a fixed-scope Readiness Scan, then move into scoped implementation sprints for one workflow at a time.",
     systemRelationship: "OIA is the commercial delivery lane for operators who need one workflow shipped, adopted, and owned. Cosmocrat remains the Governed AI Operating System product when a control-plane substrate is the right fit.",
-    operatingConstraints: "SMB-focused. One workflow first. Blueprint before build. Transparent scoping on a Readiness Scan call. No public package price list.",
+    operatingConstraints: "SMB-focused. Diagnostic-first: fixed-scope Readiness Scan before scoped implementation sprints, with optional quarterly refresh and zero forced monthly retainers.",
     status: "SMB CONSULTING · LIVE",
     logo: "/oia-shield-only-dark.png",
     slug: "orion-intelligence",
-    link: "https://www.orionintelligenceagency.com"
+    // Same campaign-tag convention as READINESS_SCAN (hub CTAs), so OIA sees this referral.
+    link: "https://www.orionintelligenceagency.com/?utm_source=danmercede.com&utm_medium=hub_cta&utm_campaign=ecosystem"
   },
   {
     name: "Orion Apex Capital",
@@ -168,9 +172,9 @@ export const READINESS_SCAN = {
   href: "https://www.orionintelligenceagency.com/readiness-scan?utm_source=danmercede.com&utm_medium=hub_cta&utm_campaign=readiness_scan",
 };
 
-// Track B /ai-reliability and /partners return 404 on live oia-web as of 2026-12-01;
-// gate direct Track B links behind VITE_OIA_TRACK_B_LIVE=true and route visitors to the live
-// Readiness Scan endpoint (HTTP 200) with preserved Track B attribution UTMs until deployed.
+// Track B bridge routing is gated behind VITE_OIA_TRACK_B_LIVE=true (default false)
+// so hub referrals continue routing cleanly to the live Readiness Scan endpoint with
+// preserved Track B attribution UTMs until an explicit flip is approved.
 export const AI_RELIABILITY_BRIDGE = {
   cta: "AI reliability sprints via OIA",
   targetHref: AI_RELIABILITY_TARGET_URL,
@@ -279,9 +283,53 @@ export const SELECTED_WORK = [
 ] as const satisfies readonly { title: string; status: WorkStatus; summary: string; href: string; action: string }[];
 
 export const PROCTOR_FINALIST = {
-  label: "Finalist, UiPath AgentHack 2026",
+  label: "Finalist, UiPath AgentHack 2026 (31 of 203 judged submissions, Track 3)",
   href: "https://forum.uipath.com/t/this-years-uipath-agenthack-finalist-teams-are-here/5762660",
 };
+
+// Independently verifiable upstream PR contributions (author: OrionArchitekton) and
+// Dan-owned published registry packages surfaced compactly on the homepage.
+export const UPSTREAM_PROOF_PRS = [
+  {
+    repo: "EleutherAI/lm-evaluation-harness",
+    pr: "#3916",
+    scope: "Gemma3 nested text_config max_length",
+    href: "https://github.com/EleutherAI/lm-evaluation-harness/pull/3916",
+  },
+  {
+    repo: "truera/trulens",
+    pr: "#2536",
+    scope: "Bedrock provider capability tests",
+    href: "https://github.com/truera/trulens/pull/2536",
+  },
+  {
+    repo: "truera/trulens",
+    pr: "#2537",
+    scope: "Cortex provider capability tests",
+    href: "https://github.com/truera/trulens/pull/2537",
+  },
+  {
+    repo: "punkpeye/fastmcp",
+    pr: "#275",
+    scope: "HEAD for /health and /ready",
+    href: "https://github.com/punkpeye/fastmcp/pull/275",
+  },
+  {
+    repo: "Arize-ai/openinference",
+    pr: "#3238",
+    scope: "Agno Pydantic JSON MIME type",
+    href: "https://github.com/Arize-ai/openinference/pull/3238",
+  },
+] as const;
+
+export const PUBLISHED_PACKAGES = [
+  { name: "schemafit", registry: "PyPI", href: "https://pypi.org/project/schemafit/" },
+  { name: "mcp-context-budget", registry: "PyPI", href: "https://pypi.org/project/mcp-context-budget/" },
+  { name: "orion-handoff", registry: "PyPI", href: "https://pypi.org/project/orion-handoff/" },
+  { name: "orion-phone", registry: "PyPI", href: "https://pypi.org/project/orion-phone/" },
+  { name: "orion-worktree-report", registry: "PyPI", href: "https://pypi.org/project/orion-worktree-report/" },
+  { name: "agent-demo-video", registry: "npm", href: "https://www.npmjs.com/package/agent-demo-video" },
+] as const;
 
 export const PRIMARY_VENTURES = ['Cosmocrat', 'Orion Intelligence Agency'];
 
@@ -297,7 +345,7 @@ export const ABOUT_BIO = {
       heading: "Operating background",
       paragraphs: [
         "From 2021 to 2025 I was General Manager at 24 Hour Fitness in Escondido, California, with full $3M+ annual P&L ownership and a team of about 20. I built the KPI dashboards and CRM automation the club ran on, and it finished above target four years in a row. I received Sales and GM of the Year awards in 2022, 2023, and 2024.",
-        "Before that I spent fifteen years in sales and financial operations: representing Apple as a field sales rep with Mosaic Sales Solutions, quota-carrying field sales at Diageo, and financial reporting and analysis at Nestl\u00e9 USA. I hold a B.A. in Economics from Queen's University.",
+        "Before that I spent fifteen years in sales and financial operations: representing Apple as a field sales rep with Mosaic Sales Solutions and Diageo via Mosaic (2006-2009), and financial reporting and analysis at Nestl\u00e9 USA (2011-2014). I hold a B.A. in Economics from Queen's University.",
       ],
     },
     {
@@ -337,6 +385,21 @@ export const SPEAKING_CONTACT = {
   subject: "Speaking inquiry",
 } as const;
 export const SPEAKING_ONE_SHEET_PATH = "/assets/Speaking_One_Sheet.pdf";
+export const RESUME_PDF_PATH = "/assets/Dan_Mercede_Resume.pdf";
+
+export const RECRUITER_FAST_TRACK = {
+  heading: "Recruiter & Role-Fit Fast-Track",
+  summary:
+    "Open to Staff / Principal AI Systems, Platform, and Forward-Deployed Engineering roles (full-time or contract) alongside scoped consulting through Orion Intelligence Agency.",
+  logistics:
+    "US-based, remote-friendly. Available for direct engineering leadership and hands-on architecture discussions. Prior studio architecture contract (April to July 2026) is NDA-protected on client name and terms; public technical proof is runnable at /proof.",
+  proofPills: [
+    "$3M+ annual P&L GM (4 yrs)",
+    "5 merged upstream OSS PRs",
+    "6 PyPI / npm packages",
+    "NODES '26 · OpsWorld '27",
+  ],
+} as const;
 
 export const CONTACT_INTENTS: {
   id: "employment" | "speaking" | "collaboration" | "implementation";
@@ -448,7 +511,23 @@ export const RESOURCES: Resource[] = [
     enforcementPoint: "Physical isolation at execution substrate, capability removal over restriction",
     artifactType: "one-sheet",
     fileType: "pdf",
-    fileSize: "103 KB",
+    fileSize: "104 KB",
+  },
+  {
+    title: "Candidate Resume (1-Page PDF)",
+    description: "ATS-friendly public candidate resume (zero private PII): $3M+ annual P&L general management, AI systems architecture, 5 merged upstream open-source PRs, 6 published PyPI/npm packages, and NODES 2026 / OpsWorld 2027 speaking.",
+    category: "sales-collateral",
+    fileName: "Dan_Mercede_Resume.pdf",
+    downloadLabel: "Candidate resume (PDF)",
+    filePath: RESUME_PDF_PATH,
+    enforcementLayers: [1, 2, 3, 4],
+    enforcementLayer: 4,
+    riskDomain: "Public-safe hiring summary with zero private contact PII",
+    gated: false,
+    enforcementPoint: "Direct candidate screening artifact",
+    artifactType: "one-sheet",
+    fileType: "pdf",
+    fileSize: "95 KB",
   },
 ];
 
@@ -976,6 +1055,7 @@ export const GUIDE_LENSES = [
       'self-hosting-websites-and-apps',
       'agent-built-infrastructure-you-can-trust',
       'the-fail-closed-harness',
+      'pull-request-target-blocked-public-repos',
     ] as readonly string[],
   },
 ] as const;
@@ -1020,7 +1100,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'Proctor was named a finalist in UiPath AgentHack 2026, Track 3 (UiPath Test Cloud). 31 finalists were selected from the 203 solutions that reached judging, and Track 3 accounted for 11 of them.',
+          'Proctor was named a finalist in UiPath AgentHack 2026, Track 3 (UiPath Test Cloud): 31 finalists were selected from 203 judged submissions (11 in Track 3); finalist recognition only, with no finale presentation and no prize.',
         verify:
           'https://forum.uipath.com/t/this-years-uipath-agenthack-finalist-teams-are-here/5762660',
         verifyKind: 'url',
@@ -1031,7 +1111,34 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'A pull request authored by OrionArchitekton is merged into Arize-ai/openinference, a public repository with 1,238 stars, read 2026-09-29.',
+          'A pull request authored by OrionArchitekton is merged into EleutherAI/lm-evaluation-harness, a public repository with 14,594 stars, read 2026-12-05.',
+        verify:
+          'gh api repos/EleutherAI/lm-evaluation-harness/pulls/3916 --jq \'{merged,author:.user.login}\' && gh api repos/EleutherAI/lm-evaluation-harness --jq .stargazers_count',
+        verifyKind: 'command',
+        sources: ['https://github.com/EleutherAI/lm-evaluation-harness/pull/3916'],
+      },
+      {
+        kind: 'check',
+        claim:
+          'Pull request #2536 authored by OrionArchitekton is merged into truera/trulens, a public repository with 3,716 stars, read 2026-12-05.',
+        verify:
+          'gh api repos/truera/trulens/pulls/2536 --jq \'{merged,author:.user.login}\' && gh api repos/truera/trulens --jq .stargazers_count',
+        verifyKind: 'command',
+        sources: ['https://github.com/truera/trulens/pull/2536'],
+      },
+      {
+        kind: 'check',
+        claim:
+          'Pull request #2537 authored by OrionArchitekton is merged into truera/trulens, a public repository with 3,716 stars, read 2026-12-05.',
+        verify:
+          'gh api repos/truera/trulens/pulls/2537 --jq \'{merged,author:.user.login}\' && gh api repos/truera/trulens --jq .stargazers_count',
+        verifyKind: 'command',
+        sources: ['https://github.com/truera/trulens/pull/2537'],
+      },
+      {
+        kind: 'check',
+        claim:
+          'A pull request authored by OrionArchitekton is merged into Arize-ai/openinference, a public repository with 1,352 stars, read 2026-12-05.',
         verify:
           'gh api repos/Arize-ai/openinference/pulls/3238 --jq \'{merged,author:.user.login}\' && gh api repos/Arize-ai/openinference --jq .stargazers_count',
         verifyKind: 'command',
@@ -1040,7 +1147,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'A pull request authored by OrionArchitekton is merged into punkpeye/fastmcp, a public repository with 3,272 stars, read 2026-09-29.',
+          'A pull request authored by OrionArchitekton is merged into punkpeye/fastmcp, a public repository with 3,289 stars, read 2026-12-05.',
         verify:
           'gh api repos/punkpeye/fastmcp/pulls/275 --jq \'{merged,author:.user.login}\' && gh api repos/punkpeye/fastmcp --jq .stargazers_count',
         verifyKind: 'command',
@@ -1238,30 +1345,28 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       },
       {
         kind: 'check',
-        // Narrowed from "carries zero percentage or dollar figures": the raw
-        // HTML contains a Tailwind gradient stop ("transparent_68%"), so a
-        // stranger's grep would surface a percent sign that is not content.
-        // The quote is what the command reproduces cleanly.
+        // Re-verified 2026-12-05 against live OIA /sample-diagnostic (which replaced the
+        // retired /case-studies route). Both disclaimer badges reproduce cleanly in text.
         claim:
-          "OIA's case-studies page publishes anonymized engagement shapes under an explicit disclaimer: Not invented guarantees. They show how we work, not promised metrics.",
+          "OIA's sample-diagnostic page publishes a synthetic reference walkthrough under explicit disclaimers: FIRST-PARTY DEMONSTRATION SPECIMEN and NOT A CASE STUDY.",
         verify:
-          "curl -s https://www.orionintelligenceagency.com/case-studies | sed 's/<[^>]*>/ /g' | tr -s ' ' | grep -oE 'Not invented guarantees|These are anonymized engagement shapes|They show how we work, not promised metrics' | sort -u",
+          "curl -s https://www.orionintelligenceagency.com/sample-diagnostic | sed 's/<[^>]*>/ /g' | tr -s ' ' | grep -oE 'FIRST-PARTY DEMONSTRATION SPECIMEN|NOT A CASE STUDY' | sort -u",
         verifyKind: 'command',
-        sources: ['https://www.orionintelligenceagency.com/case-studies'],
+        sources: ['https://www.orionintelligenceagency.com/sample-diagnostic'],
       },
       {
         kind: 'check',
         claim:
-          'Five primary pages of the OIA site (home, about, services, contact, and case-studies) each disclose the operating entity: Orion Intelligence Agency, LLC, founded 2025 in Ohio. Disclosure on my own site, not an independent registry record.',
+          'Five primary pages of the OIA site (home, about, services, contact, and sample-diagnostic) each disclose the operating entity: Orion Intelligence Agency, LLC. Disclosure on my own site, not an independent registry record.',
         verify:
-          'for p in "" about services contact case-studies; do printf \'/%s: \' "$p"; curl -s "https://www.orionintelligenceagency.com/$p" | grep -c \'Orion Intelligence Agency, LLC, founded 2025 in Ohio\'; done',
+          'for p in "" about services contact sample-diagnostic; do printf \'/%s: \' "$p"; curl -s "https://www.orionintelligenceagency.com/$p" | grep -c \'Orion Intelligence Agency, LLC\'; done',
         verifyKind: 'command',
         sources: [
           'https://www.orionintelligenceagency.com/',
           'https://www.orionintelligenceagency.com/about',
           'https://www.orionintelligenceagency.com/services',
           'https://www.orionintelligenceagency.com/contact',
-          'https://www.orionintelligenceagency.com/case-studies',
+          'https://www.orionintelligenceagency.com/sample-diagnostic',
         ],
       },
     ],
@@ -1332,7 +1437,7 @@ export const PRIVACY_SECTIONS: { heading: string; body: string }[] = [
   },
   {
     heading: '3. Analytics and Cookies',
-    body: 'This site uses Google Analytics 4 to count page views and these interactions: clicking the email link, clicking the LinkedIn link, clicking Contact triage, Speaking inquiry links, or Orion Intelligence Agency Readiness Scan links, running the gate simulator, and following links from a guide to another guide, a project, an example, the simulator, the newsletter, or Contact. Guide and interaction click events record only non-personal routing context (such as guide identifier, destination category, path, or intent identifier) without destination query strings, fragments, or personal contact details. They measure clicks, not completed subscriptions or inquiries. If a page fails to start cleanly in your browser, it also sends a technical error report that carries only the page address. Google Analytics sets first-party cookies to tell visits apart. IP anonymization is on, and advertising storage, ad personalization, and ad user data are turned off. Page views record the page address and campaign tags only; any other part of the query string of a link is removed before it is sent. We do not use advertising cookies and do not sell or share analytics data for advertising.',
+    body: 'This site uses Google Analytics 4 to count page views and these interactions: clicking the email link, clicking the LinkedIn link, clicking Contact triage, Speaking inquiry links, or Orion Intelligence Agency Readiness Scan links, running the gate simulator, clicking any link to Contact, Speaking, Orion Intelligence Agency, or email (which records the page section and the link label shown on this site), and following links from a guide to another guide, a project, an example, the simulator, the newsletter, or Contact. Guide and interaction click events record only non-personal routing context (such as guide identifier, destination category, path, or intent identifier) without destination query strings, fragments, or personal contact details. They measure clicks, not completed subscriptions or inquiries. If a page fails to start cleanly in your browser, it also sends a technical error report that carries only the page address. Google Analytics sets first-party cookies to tell visits apart. IP anonymization is on, and advertising storage, ad personalization, and ad user data are turned off. Page views record the page address and campaign tags only; any other part of the query string of a link is removed before it is sent. This site may also use Cloudflare Web Analytics, which uses no cookies and stores nothing in your browser, to count page views and measure how fast pages load; Cloudflare receives each page address as your browser reports it, including any query string, and the address of the page you came from. We do not use advertising cookies and do not sell or share analytics data for advertising.',
   },
   {
     heading: '4. Your Choices',
@@ -1340,7 +1445,7 @@ export const PRIVACY_SECTIONS: { heading: string; body: string }[] = [
   },
   {
     heading: '5. Embedded Videos',
-    body: "Some guide pages include a YouTube video. Until you press play, the page loads only a preview image from YouTube's image server (i.ytimg.com); like any image request, that shares your IP address and browser details with Google, but not the page address. Pressing play loads YouTube's player from youtube-nocookie.com, YouTube's privacy-enhanced mode. From then on, YouTube's privacy policy applies, and YouTube may store cookies or similar data in your browser. Pages without a video make no request to YouTube.",
+    body: "Some guide and case pages include a YouTube video. Until you press play, the page loads only a preview image from YouTube's image server (i.ytimg.com); like any image request, that shares your IP address and browser details with Google, but not the page address. Pressing play loads YouTube's player from youtube-nocookie.com, YouTube's privacy-enhanced mode. From then on, YouTube's privacy policy applies, and YouTube may store cookies or similar data in your browser. Pages without a video make no request to YouTube.",
   },
   {
     heading: '6. Email Newsletter and Mailing Address',

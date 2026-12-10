@@ -89,6 +89,7 @@ const EVENT_DISCLOSURES: Record<string, RegExp> = {
   gate_simulator_run: /running the gate simulator/,
   hydration_error: /technical error report/,
   guide_next_step: /following links from a guide/,
+  cta_click: /clicking any link to Contact, Speaking, Orion Intelligence Agency, or email/,
 };
 
 // Every first-party source file, not a hand-picked list: an event sent from a
@@ -159,4 +160,38 @@ test('the guide video player is disclosed, naming every YouTube host it contacts
   }
   assert.match(text, /until you press play/i, 'the policy says the player loads only on a press');
   assert.match(text, /preview image/i, 'the policy says what loads at rest');
+});
+
+// Cloudflare Web Analytics beacon (analytics/cfBeacon.ts). If the component can
+// load the beacon, the analytics section names it in one plain sentence: it uses
+// no cookies, what it measures, and that it receives the full page address and
+// referrer (the GA query-string removal does not apply to it).
+const CF_BEACON_SENTENCE =
+  'This site may also use Cloudflare Web Analytics, which uses no cookies and stores nothing in your browser, to count page views and measure how fast pages load; Cloudflare receives each page address as your browser reports it, including any query string, and the address of the page you came from.';
+
+test('the Cloudflare Web Analytics beacon is disclosed in the analytics section when the site can load it', () => {
+  const component = read('components/Analytics.tsx');
+  const beacon = read('analytics/cfBeacon.ts');
+  const integrated = /ensureCfBeacon\(/.test(component) && /static\.cloudflareinsights\.com/.test(beacon);
+  assert.ok(integrated, 'expected Analytics.tsx to load the Cloudflare beacon (positive control)');
+  const analytics = PRIVACY_SECTIONS.find((s) => /Analytics and Cookies/.test(s.heading));
+  assert.ok(analytics, 'expected the Analytics and Cookies section');
+  assert.ok(analytics!.body.includes(CF_BEACON_SENTENCE), 'the beacon sentence must sit in the analytics section');
+  // It follows the GA query-string sentence, so the reader sees the contrast.
+  assert.ok(
+    analytics!.body.indexOf('is removed before it is sent.') < analytics!.body.indexOf(CF_BEACON_SENTENCE),
+    'the beacon sentence follows the GA query-string sentence',
+  );
+  assert.doesNotMatch(CF_BEACON_SENTENCE, /[\u2013\u2014\u2015]/);
+});
+
+// Proof case pages (/proof/cases/<slug>) mount the same player, so the policy must say
+// the notice covers them too, not only guide pages.
+test('the video notice covers every page kind that mounts the player', () => {
+  const app = read('App.tsx');
+  const casePage = app.slice(app.indexOf('const ProofCasePage = '), app.indexOf('const WorksPage = '));
+  assert.match(casePage, /<GuideVideo\b/, 'expected the case page to mount the player (positive control)');
+  const notice = PRIVACY_SECTIONS.find((s) => /Embedded Videos/.test(s.heading));
+  assert.ok(notice, 'expected the Embedded Videos section');
+  assert.match(notice!.body, /guide and case pages/i, 'the notice must name case pages as well as guide pages');
 });
