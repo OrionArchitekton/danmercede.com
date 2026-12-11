@@ -433,6 +433,19 @@ export const THOUGHTS_META: ThoughtMeta[] = [
 
 export const GUIDES_META: GuideMeta[] = [
   {
+    "title": "What should a plugin disclose before a marketplace listing?",
+    "slug": "plugin-marketplace-listing-prep",
+    "date": "2026-12-11",
+    "automated": true,
+    "category": "Developer Tools",
+    "description": "How to prepare an agent plugin for a marketplace listing: display name, icon, plain-language examples, and a network table users can check.",
+    "lead": "A reviewer decides on a plugin from what they can see before installing it. A display name, four real example requests and a trigger-by-trigger network table answer most of their questions before they ask.",
+    "readingMinutes": 7,
+    "formatLabels": [
+      "Code"
+    ]
+  },
+  {
     "title": "GitHub Now Blocks pull_request_target in Public Repos: How I Fixed a Required Check That Stopped Starting",
     "slug": "pull-request-target-blocked-public-repos",
     "date": "2026-12-03",
