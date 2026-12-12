@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Copy, Share2, ArrowRight } from 'lucide-react';
-import { WORKS, NEWSLETTER } from '../constants';
+import { Check, Copy, Share2, ArrowRight, ExternalLink } from 'lucide-react';
+import { WORKS, NEWSLETTER, AGENT_GUIDE_NEXT_STEP, guideMatchesLens } from '../constants';
 import { GUIDES_META as GUIDES, THOUGHTS_META as THOUGHTS } from '../constants.meta.generated';
 import { SITE_ORIGIN } from '../seoMeta';
 import { guideJourney } from '../contentDiscovery';
@@ -96,6 +96,7 @@ export const RelatedContentShelf: React.FC<{
   currentSlug: string;
 }> = ({ kind, currentSlug }) => {
   const journey = kind === 'guide' ? guideJourney(currentSlug) : null;
+  const agentOffer = kind === 'guide' && guideMatchesLens({ slug: currentSlug }, 'agent-systems');
   if (journey) {
     return (
       <aside aria-label="Continue reading" className="mt-14 border-t border-white/10 pt-10">
@@ -128,6 +129,34 @@ export const RelatedContentShelf: React.FC<{
             </a>.
           </p>
         )}
+        {agentOffer ? (
+        <div className="mt-5 meridian-plate-accent rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="max-w-xl">
+            <p className="font-mono text-xs text-copper-400">{AGENT_GUIDE_NEXT_STEP.eyebrow}</p>
+            <p className="mt-1 text-sm leading-relaxed text-slate-200">{AGENT_GUIDE_NEXT_STEP.body}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <a
+              data-guide-next-step
+              data-cta-location="guide_journey_oia"
+              href={AGENT_GUIDE_NEXT_STEP.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm bg-copper-300 px-4 text-xs sm:text-sm font-semibold text-slate-950 hover:bg-copper-400 transition-colors"
+            >
+              {AGENT_GUIDE_NEXT_STEP.cta} <ExternalLink className="size-3.5" aria-hidden="true" />
+            </a>
+            <Link
+              data-guide-next-step
+              data-cta-location="guide_journey"
+              to="/connect"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-white/15 bg-navy-midnight/80 px-3 text-xs font-mono text-copper-300 hover:border-copper-300/60 hover:text-copper-400 transition-colors"
+            >
+              Contact Dan <ArrowRight className="size-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+        ) : (
         <div className="mt-5 meridian-plate-accent rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="max-w-xl">
             <p className="font-mono text-xs text-copper-400">NEXT STEP // APPLY THIS PATTERN</p>
@@ -155,6 +184,7 @@ export const RelatedContentShelf: React.FC<{
             </a>
           </div>
         </div>
+        )}
       </aside>
     );
   }

@@ -412,3 +412,28 @@ test('every mapped CTA source site carries a data-cta-location', () => {
   assert.match(read('components/WorkShowcasePage.tsx'), /data-cta-location="works_fold"/);
   assert.match(read('components/ArticleEngagement.tsx'), /data-cta-location="guide_journey"/);
 });
+
+// The email signup form posts to Buttondown's embed-subscribe endpoint. Its submit
+// is a newsletter intent: the destination is bucketed (no username, no query) and
+// the event never carries the address typed into the form.
+test('classifyCtaHref buckets the Buttondown embed-subscribe action as a newsletter intent', () => {
+  assert.deepEqual(
+    classifyCtaHref('https://buttondown.com/api/emails/embed-subscribe/some_list?email=private%40example.com'),
+    { kind: 'newsletter', destination: 'buttondown.com/embed-subscribe' },
+  );
+  assert.equal(classifyCtaHref('https://buttondown.com/some_list'), null);
+  assert.equal(classifyCtaHref('https://buttondown.com.example.org/api/emails/embed-subscribe/x'), null);
+  const params = ctaClickParams({
+    href: 'https://buttondown.com/api/emails/embed-subscribe/some_list',
+    label: 'Join email list',
+    location: 'guide_signup',
+    pageHref: 'https://www.danmercede.com/guides/claude-code-controls-grok-bot',
+  });
+  assert.deepEqual(params, {
+    cta_kind: 'newsletter',
+    cta_destination: 'buttondown.com/embed-subscribe',
+    cta_location: 'guide_signup',
+    cta_label: 'Join email list',
+    page_location: 'https://www.danmercede.com/guides/claude-code-controls-grok-bot',
+  });
+});
