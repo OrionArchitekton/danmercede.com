@@ -6,14 +6,6 @@ import type { Diagram, GuideMeta, NoteSeo, ThoughtMeta } from './types';
 
 export const THOUGHTS_META: ThoughtMeta[] = [
   {
-    "title": "Does Your Approval Have an End Date?",
-    "preview": "A time-limited approval ends only where the step that does the work checks the date, and an extension is real only when every place that holds the date agrees, with a disagreement refusing the run.",
-    "date": "2026-12-01",
-    "category": "Architecture",
-    "slug": "2026-12-01-does-your-approval-have-an-end-date",
-    "readingMinutes": 7
-  },
-  {
     "title": "Did the Check Look at the Right Work?",
     "preview": "A passing check is evidence only about the work it actually inspected, so the check should be bound to its intended target, report that target in its result and stop when the target cannot be established.",
     "date": "2026-11-23",
@@ -432,6 +424,20 @@ export const THOUGHTS_META: ThoughtMeta[] = [
 ];
 
 export const GUIDES_META: GuideMeta[] = [
+  {
+    "title": "Can Grok in My Tesla Start Claude Code on My Home PC?",
+    "slug": "tesla-grok-starts-claude-code-on-home-pc",
+    "date": "2026-12-12",
+    "reviewed": "2026-12-12",
+    "youtube": "IrmzKEREzpU",
+    "category": "Agent Engineering",
+    "description": "I asked Grok in my Tesla to have Grok Bot start Claude Code on my home PC and run a browser search. It worked, but not by the route I asked for. Here is the chain that actually ran, what Claude did on the PC, why the skipped step matters, and what you need before trying it.",
+    "lead": "From the car, I asked Grok to have Grok Bot start a Claude Code session on my home PC and search for a game score. The answer came back to the car. The session records show Grok Bot skipped the checked start route I named and ran Claude Code directly. Both halves are worth knowing before you try this.",
+    "readingMinutes": 9,
+    "formatLabels": [
+      "Video"
+    ]
+  },
   {
     "title": "What should a plugin disclose before a marketplace listing?",
     "slug": "plugin-marketplace-listing-prep",
