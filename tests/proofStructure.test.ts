@@ -75,3 +75,25 @@ test('the priced engagement sheet is retired and Proof points commercial inquiri
   assert.ok(commercial.length < proofPage.length, 'expected the commercial section (positive control)');
   assert.match(commercial, /to="\/connect"/, 'the commercial section must route inquiries to Contact');
 });
+
+// Acceptance review 2026-12-05: the gate simulator receipt cut a long JSON
+// value mid-word at 390 px (and by 45 px at 1280) with no sign that it
+// scrolled, because overlay scrollbars stay hidden on mobile and macOS. The
+// receipt wraps instead, so every value is visible without scrolling.
+test('the gate simulator receipt wraps long values instead of clipping them', async () => {
+  const React = await import('react');
+  const { renderToString } = await import('react-dom/server');
+  const { MemoryRouter } = await import('react-router-dom');
+  const { JSDOM } = await import('jsdom');
+  const { default: GateSimulator } = await import('../components/GateSimulator');
+  const html = renderToString(
+    React.createElement(MemoryRouter, { initialEntries: ['/proof'] }, React.createElement(GateSimulator)),
+  );
+  const doc = new JSDOM(html).window.document;
+  const receipt = doc.querySelector('pre[aria-label="Emitted decision receipt"]');
+  assert.ok(receipt, 'the receipt renders');
+  const cls = (receipt!.getAttribute('class') ?? '').split(/\s+/);
+  assert.ok(cls.includes('whitespace-pre-wrap'), 'the receipt keeps JSON indentation but wraps long lines');
+  assert.ok(cls.includes('break-words'), 'a single long token breaks rather than overflowing');
+  assert.ok(!cls.includes('whitespace-pre'), 'no unwrapped whitespace-pre on the receipt');
+});

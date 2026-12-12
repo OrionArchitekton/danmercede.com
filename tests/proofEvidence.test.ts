@@ -32,11 +32,15 @@ const PLACEHOLDER = /<[a-z][a-z0-9_-]*>/i;
 // truera/trulens#2536/#2537 upstream PR checks, refreshing star readings, and
 // repairing the two live OIA /sample-diagnostic verification commands.
 const EXPECTED_COMMAND_CONTRACT_DIGEST =
-  'd7cf19ea03366327a01f18c7a28ed17902c7aa6b21cf007fabeccd55de49c75b';
+  'd26f42ef36df11ac039512cd115ea3a8ab4e96d0f5e82353219daa40b2c88257';
+// The published-article claim carries counts derived from the corpus, which
+// change with every content sync; the pin covers its wording, not its numbers.
+const DERIVED_COUNTS = /^\d+ (individually addressable articles [^:]*: )\d+ (essays under \/thoughts and )\d+ (long-form guides under \/guides)/;
+const withoutDerivedCounts = (claim: string): string => claim.replace(DERIVED_COUNTS, 'N $1N $2N $3');
 const commandContractDigest = (claims: typeof commandClaims): string => {
   const contract = claims
     .map((c) => ({
-      claim: c.claim,
+      claim: withoutDerivedCounts(c.claim),
       verify: c.verify,
       sources: [...(c.sources ?? [])].sort(),
     }))
@@ -236,4 +240,27 @@ test('tier ids are unique and anchor-safe', () => {
   const ids = PROOF_EVIDENCE.map((t) => t.id);
   assert.deepEqual(ids, [...new Set(ids)], `duplicate tier ids collide as anchors: ${ids}`);
   for (const id of ids) assert.match(id, /^[a-z0-9-]+$/, `tier id "${id}" is not anchor-safe`);
+});
+
+// Acceptance review 2026-12-05: /proof said "9 long-form guides" while /guides
+// and the resume said 27. The published-work counts now come from the same
+// corpus the sitemap is built from, so they cannot go stale again.
+test('the published-article counts on /proof match the sitemap corpus', async () => {
+  const { PROOF_EVIDENCE: evidence } = await import('../constants');
+  const { thoughtPaths, guidePaths } = await import('../seoMeta');
+  const published = evidence.find((t) => t.id === 'published');
+  assert.ok(published, 'the published tier exists');
+  const claim = published!.claims.find((c) => /long-form guides under \/guides/.test(c.claim));
+  assert.ok(claim, 'the article-count claim exists');
+  const essays = thoughtPaths().length;
+  const guides = guidePaths().length;
+  assert.ok(essays > 0 && guides > 0, 'guards against a vacuous pass');
+  assert.match(claim!.claim, new RegExp(`^${essays + guides} individually addressable articles `));
+  assert.match(claim!.claim, new RegExp(`: ${essays} essays under /thoughts and ${guides} long-form guides under /guides`));
+  assert.doesNotMatch(claim!.claim, /read 2026-09-29/, 'a derived count carries no stale reading date');
+  const bumped = commandClaims.map((c) => (c.claim === claim!.claim
+    ? { ...c, claim: c.claim.replace(/^\d+/, String(essays + guides + 1)).replace(`${guides} long-form`, `${guides + 1} long-form`) }
+    : c));
+  assert.notEqual(bumped.find((c) => c.claim !== claim!.claim && /long-form guides/.test(c.claim)), undefined, 'the bump changed the claim');
+  assert.equal(commandContractDigest(bumped), commandContractDigest(commandClaims), 'a content sync that only moves the counts keeps the contract pin');
 });
