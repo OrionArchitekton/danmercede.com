@@ -29,7 +29,7 @@ function labelForContext(ctx: string): string {
   return CONTEXT_LABELS[ctx] ?? ctx;
 }
 
-function splitLeadParagraphs(text: string, maxWordsPerParagraph = 85): string[] {
+export function splitLeadParagraphs(text: string, maxWordsPerParagraph = 85): string[] {
   const clean = text.replace(/\r\n/g, '\n').trim();
   if (!clean) return [];
   const rawParas = clean.split(/\n\n+/).map((p) => p.trim()).filter(Boolean);
@@ -40,7 +40,9 @@ function splitLeadParagraphs(text: string, maxWordsPerParagraph = 85): string[] 
       result.push(para);
       continue;
     }
-    const sentences = para.split(/(?<=[.!?])\s+/);
+    // Split after sentence-ending punctuation, keeping it (no lookbehind: Safari
+    // before 16.4 cannot parse it).
+    const sentences = para.replace(/([.!?])\s+/g, '$1\u0000').split('\u0000');
     let current = '';
     for (const s of sentences) {
       const candidate = current ? `${current} ${s}` : s;

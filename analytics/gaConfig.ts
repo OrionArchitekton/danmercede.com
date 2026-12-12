@@ -7,6 +7,9 @@
 // id, a GTM id, a typo — resolves to null and the component is a no-op. So dev,
 // preview, and any deploy where VITE_GA_MEASUREMENT_ID is not set emit nothing.
 
+import { DIAGRAMS_META, NOTES_SEO, THOUGHTS_META } from '../constants.meta.generated';
+import { carriesPersonalData, looksLikePhone, MAX_CHECKED_LENGTH, normalizeForDetection } from './personalData';
+
 export interface GaConsentDefaults {
   ad_storage: 'denied';
   ad_user_data: 'denied';
@@ -153,18 +156,154 @@ export function trackEvent(
 // address, a token, a search term) and the fragment are dropped before the hit
 // leaves the browser, so a link that carries personal data cannot forward it to
 // Google Analytics. Works for absolute URLs and for path+search strings.
+// Campaign values pass through unchanged unless the shared detector finds an email
+// address or a phone number in them, in any encoded form (owner decision 2026-12-05).
 const CAMPAIGN_PARAMS = new Set(['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']);
+
+// A path segment the same detector flags (a phone number or an email address typed
+// into a URL the 404 shell or the /works/:slug/* route renders) is replaced with this
+// placeholder. Clean segments and the trailing slash are kept as they are.
+export const REDACTED_SEGMENT = '_redacted';
+
+// Query pairs as raw text, decoded strictly: URLSearchParams turns a bad escape into
+// a replacement character, which would hide it from the detector, so a value that
+// does not decode is null and is treated as personal. The third element is the value
+// exactly as written (what a collector that reports the raw URL sends), the fourth
+// the key as written.
+export function strictQueryPairs(search: string): Array<[string, string | null, string, string]> {
+  const decode = (raw: string): string | null => {
+    try { return decodeURIComponent(raw.replace(/\+/g, ' ')); } catch { return null; }
+  };
+  return search.replace(/^\?/, '').split('&').filter(Boolean).map((part) => {
+    const eq = part.indexOf('=');
+    const rawKey = eq < 0 ? part : part.slice(0, eq);
+    const rawValue = eq < 0 ? '' : part.slice(eq + 1);
+    return [decode(rawKey) ?? '', eq < 0 ? '' : decode(rawValue), rawValue, rawKey];
+  });
+}
+
+// A path segment decoded until it stops changing, within a bound. Null when it does
+// not decode or is still escaped at the bound: that segment is redacted (refused).
+const SEGMENT_DECODE_LIMIT = 6;
+function decodeSegmentFully(seg: string): string | null {
+  let v = seg;
+  for (let step = 0; ; step += 1) {
+    if (!/%[0-9a-f]{2}/i.test(v)) return v;
+    if (step === SEGMENT_DECODE_LIMIT) return null;
+    let next: string;
+    try { next = decodeURIComponent(v); } catch { return null; }
+    if (next === v) return null;
+    v = next;
+  }
+}
+
+// The exact text that is sent, read for the phone check (master n1499, issue 298):
+// every % (an escape or a stray percent sign) and every + (a space in a query value)
+// is a separator, and every other character stays, an escape's hex digits included,
+// because what is sent shows them (/415%555%0132, /%2255%220132).
+export function emittedForCheck(sent: string): string {
+  return sent.replace(/[%+]/g, ' ');
+}
+
+// The declared date-only fields (master n1499), the only places a date is not read
+// as a digit run: (1) the leading YYYY-MM-DD of a published /thoughts, /notes or
+// /diagrams slug, the second segment of its page path; (2) a utm_content value equal
+// to such a slug (share links tag the article, guideJourney.taggedShareUrl). Both are
+// matched against the published list, so the date is the site's own text. A date
+// anywhere else (another campaign value, a label, an unpublished slug, another
+// segment) is a digit run like any other.
+const DATE_ONLY_PREFIX = /^\d{4}-\d{2}-\d{2}(?=-|$)/;
+const DATED_SECTIONS = ['thoughts', 'notes', 'diagrams'];
+let datedSlugs: Set<string> | null = null;
+function isPublishedDated(section: string, slug: string): boolean {
+  datedSlugs ??= new Set([...THOUGHTS_META.map((t) => `thoughts/${t.slug}`), ...NOTES_SEO.map((n) => `notes/${n.slug}`),
+    ...DIAGRAMS_META.map((d) => `diagrams/${d.slug}`)]);
+  return datedSlugs.has(`${section}/${slug}`);
+}
+function withoutDeclaredDate(segs: string[], i: number): string {
+  return i === 2 && isPublishedDated(segs[1], segs[2]) ? segs[2].replace(DATE_ONLY_PREFIX, '') : segs[i];
+}
+
+// The whole decoded path is also checked once, segments joined and empty segments
+// skipped, so a number split across segments is caught whatever sits between the
+// groups (/415//555//0132, /call-415-555/0132, /415/x/555/0132). If it carries a
+// phone number, every segment with a digit in it is redacted.
+function redactPath(pathname: string): string {
+  if (pathname.length > MAX_CHECKED_LENGTH) return `/${REDACTED_SEGMENT}`;
+  const segs = pathname.split('/');
+  // Every check reads the segments with the declared date-only field taken out.
+  const checked = segs.map((_, i) => withoutDeclaredDate(segs, i));
+  const decoded = checked.map(decodeSegmentFully);
+  const out = segs.map((seg, i) => (seg && (decoded[i] === null || carriesPersonalData(checked[i])) ? REDACTED_SEGMENT : seg));
+  const whole = decoded.filter((d): d is string => Boolean(d)).join('/');
+  if (looksLikePhone(whole)) {
+    decoded.forEach((d, i) => {
+      if (d !== null && /\d/.test(normalizeForDetection(d))) out[i] = REDACTED_SEGMENT;
+    });
+  }
+  // The path as it will be sent is checked too, with % read as a separator: an escape
+  // can swallow the separator between digit groups (/415%555%0132 decodes to
+  // 415U5\x0132, but is sent as written).
+  if (looksLikePhone(emittedForCheck(checked.filter((c, i) => c && out[i] !== REDACTED_SEGMENT).join('/')))) {
+    out.forEach((seg, i) => {
+      if (/\d/.test(checked[i]) && seg !== REDACTED_SEGMENT) out[i] = REDACTED_SEGMENT;
+    });
+  }
+  return out.join('/');
+}
+
+// True when redactPath would change the path: some segment, or the whole path read
+// decoded or as sent, carries an email address or a phone number (or fails to
+// decode). The Cloudflare beacon (analytics/cfBeacon) uses it to stay off such pages.
+export function pathCarriesPersonalData(pathname: string): boolean {
+  return redactPath(pathname) !== pathname;
+}
+
+// The campaign value rule GA applies, shared with the Cloudflare beacon: a published
+// dated slug in utm_content is kept; otherwise a value carrying personal data, judged
+// decoded and as it will be sent (`sent`, the encoded value text), is dropped.
+export function campaignValueCarriesPersonalData(key: string, value: string, sent: string): boolean {
+  if (isDeclaredDateCampaignValue(key, value)) return false;
+  return carriesPersonalData(value) || looksLikePhone(emittedForCheck(sent));
+}
+
+// The second declared date-only field: a utm_content equal to a published dated slug.
+export function isDeclaredDateCampaignValue(key: string, value: string): boolean {
+  return key === 'utm_content' && DATED_SECTIONS.some((section) => isPublishedDated(section, value));
+}
+
+// A campaign value as every joined check reads it (issue 300): the value as sent, with
+// only the leading date of a declared date-only field taken out. The rest of the slug
+// stays, so its trailing digits still join with whatever follows.
+export function campaignValueAsChecked(key: string, value: string, sent: string): string {
+  return isDeclaredDateCampaignValue(key, value) ? sent.replace(DATE_ONLY_PREFIX, '') : sent;
+}
+
+// The path as every check reads it: the declared date-only field (the leading date
+// of a published dated slug) taken out, nothing else changed.
+export function pathAsChecked(pathname: string): string {
+  const segs = pathname.split('/');
+  return segs.map((_, i) => withoutDeclaredDate(segs, i)).join('/');
+}
 
 export function redactUrlForAnalytics(href: string): string {
   const absolute = /^[a-z][a-z0-9+.-]*:/i.test(href);
-  const url = new URL(href, 'https://www.danmercede.com');
+  let url: URL;
+  // An address the URL parser rejects is sent as a placeholder, never as written, and
+  // never throws into the Analytics subtree.
+  try { url = new URL(href, 'https://www.danmercede.com'); } catch { return `/${REDACTED_SEGMENT}`; }
   const kept = new URLSearchParams();
-  url.searchParams.forEach((value, key) => {
-    // Campaign values are free text; one carrying an email address is dropped too.
-    if (CAMPAIGN_PARAMS.has(key) && !value.includes('@')) kept.append(key, value);
-  });
+  for (const [key, value] of strictQueryPairs(url.search)) {
+    // Campaign values are free text; one carrying personal data is dropped too, judged
+    // both decoded and as it will be sent.
+    if (!CAMPAIGN_PARAMS.has(key) || value === null) continue;
+    const sent = new URLSearchParams([[key, value]]).toString().slice(key.length + 1);
+    if (campaignValueCarriesPersonalData(key, value, sent)) continue;
+    kept.append(key, value);
+  }
   const query = kept.toString();
-  const rest = `${url.pathname}${query ? `?${query}` : ''}`;
+  const path = redactPath(url.pathname);
+  const rest = `${path}${query ? `?${query}` : ''}`;
   return absolute ? `${url.origin}${rest}` : rest;
 }
 
@@ -172,4 +311,44 @@ export function redactUrlForAnalytics(href: string): string {
 // send the same redacted URL that the GA4 page_view carries.
 export function redactEventUrl<T extends { url: string }>(event: T): T {
   return { ...event, url: redactUrlForAnalytics(event.url) };
+}
+
+// GA4 fills dl and dr on page_view and on its automatic events (outbound click,
+// scroll) from the page context unless the hit sets them. The cleaned context is set
+// globally with gtag('set') before config and again on every in-app route change,
+// before that route's hit, so no hit falls back to the raw address bar or
+// document.referrer. After an in-app navigation the referrer is the previous in-app
+// page (document.referrer still names the entry page), and cta_click reads the same
+// referrer through analyticsReferrer.
+export interface AnalyticsPageContext { page_location: string; page_referrer?: string }
+type PageContextSource = { location: { href: string }; document: { referrer: string } };
+
+function redactReferrerForAnalytics(referrer: string): string | undefined {
+  const raw = referrer.trim();
+  if (!raw) return undefined;
+  let url: URL;
+  try { url = new URL(raw); } catch { return undefined; }
+  if (url.protocol === 'https:' || url.protocol === 'http:') return redactUrlForAnalytics(url.href);
+  // A non-web referrer (an app) is sent as its scheme and host only.
+  return url.host ? `${url.protocol}//${url.host}/` : undefined;
+}
+
+export function analyticsPageContext(win: PageContextSource, previousHref?: string | null): AnalyticsPageContext {
+  const referrer = redactReferrerForAnalytics(previousHref ?? win.document.referrer ?? '');
+  return { page_location: redactUrlForAnalytics(win.location.href), ...(referrer ? { page_referrer: referrer } : {}) };
+}
+
+// The raw referrer each window's current page was reached from (cleaned when sent).
+const currentReferrer = new WeakMap<object, string>();
+
+export function analyticsReferrer(win: PageContextSource): string {
+  return currentReferrer.get(win) ?? win.document.referrer ?? '';
+}
+
+export function setAnalyticsPageContext(
+  win: PageContextSource & { gtag?: (...args: unknown[]) => void },
+  previousHref?: string | null,
+): void {
+  currentReferrer.set(win, previousHref ?? win.document.referrer ?? '');
+  win.gtag?.('set', analyticsPageContext(win, previousHref));
 }

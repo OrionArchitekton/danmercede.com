@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
   resolveGaConfig,
@@ -7,10 +7,12 @@ import {
   redactUrlForAnalytics,
   redactEventUrl,
   trackEvent,
+  setAnalyticsPageContext,
   type GaRuntimeConfig,
 } from '../analytics/gaConfig';
 import { guideNextStep } from '../analytics/guideJourney';
 import { installCtaClickTracking } from '../analytics/ctaClick';
+import { resolveCfBeaconToken, ensureCfBeacon } from '../analytics/cfBeacon';
 
 const VercelAnalytics = (_props: { beforeSend?: typeof redactEventUrl }) => null;
 const SpeedInsights = (_props: { beforeSend?: typeof redactEventUrl }) => null;
@@ -18,6 +20,10 @@ const SpeedInsights = (_props: { beforeSend?: typeof redactEventUrl }) => null;
 // Resolved once from the build-time env. Null => GA is a no-op everywhere (dev,
 // preview, or any deploy without VITE_GA_MEASUREMENT_ID). See analytics/gaConfig.
 const gaConfig = resolveGaConfig(import.meta.env.VITE_GA_MEASUREMENT_ID);
+
+// Cloudflare Web Analytics beacon token. Null => no beacon anywhere. Independent
+// of GA: each is switched on or off by its own Production env var.
+const cfBeaconToken = resolveCfBeaconToken(import.meta.env.VITE_CF_BEACON_TOKEN);
 
 declare global {
   interface Window {
@@ -43,6 +49,8 @@ function ensureGtagLoaded(cfg: GaRuntimeConfig): void {
 
   const debugMode = resolveGaDebugMode(window);
   gtag('consent', 'default', cfg.consentDefaults);
+  // Cleaned dl and dr for every hit, GA's automatic events included (issue 283).
+  setAnalyticsPageContext(window);
   gtag('js', new Date());
   gtag('config', cfg.measurementId, debugMode ? { ...cfg.configParams, debug_mode: true } : cfg.configParams);
 
@@ -58,10 +66,16 @@ function ensureGtagLoaded(cfg: GaRuntimeConfig): void {
 const GoogleAnalytics = () => {
   const { pathname, search } = useLocation();
   const analyticsPath = redactUrlForAnalytics(`${pathname}${search}`);
+  // The page the visitor was on before this in-app route change (null on entry).
+  const previousHref = useRef<string | null>(null);
 
   useEffect(() => {
     if (!gaConfig) return;
     ensureGtagLoaded(gaConfig);
+    // Refresh the cleaned page context now, on the route change and before any hit
+    // (automatic events included); the previous in-app page is the referrer.
+    setAnalyticsPageContext(window, previousHref.current);
+    previousHref.current = window.location.href;
     // Defer the send one frame: this <Analytics> effect runs BEFORE the routed
     // page's usePageMeta effect in the same commit (it is a sibling mounted
     // earlier in the tree), so document.title still holds the PREVIOUS route's
@@ -76,7 +90,9 @@ const GoogleAnalytics = () => {
       });
     });
     return () => cancelAnimationFrame(raf);
-  }, [analyticsPath]);
+    // Keyed on the raw path: two addresses that clean to the same value are still
+    // two navigations, and each refreshes the referrer.
+  }, [pathname, search]);
 
   useEffect(() => {
     if (!gaConfig || !pathname.startsWith('/guides/')) return;
@@ -106,19 +122,32 @@ const GoogleAnalytics = () => {
   return null;
 };
 
-// Single mount point for all site instrumentation. ALL of it — GA4 and the Vercel
-// widgets — is gated on the production-only VITE_GA_MEASUREMENT_ID switch (via
-// gaConfig), so dev and preview deploys mount nothing and emit nothing. The
-// Vercel widgets are otherwise cookieless and per-environment.
-const Analytics = () => {
-  if (!gaConfig) return null;
-  return (
-    <>
-      <GoogleAnalytics />
-      <VercelAnalytics beforeSend={redactEventUrl} />
-      <SpeedInsights beforeSend={redactEventUrl} />
-    </>
-  );
+// Loads the Cloudflare beacon once, after hydration (an effect, so the baked HTML
+// and the first client render stay identical). The host and debug checks run in
+// the browser, so a prerendered page served on a preview host never loads it.
+// spa:true lets the beacon count react-router navigations by itself.
+const CloudflareWebAnalytics = () => {
+  useEffect(() => {
+    ensureCfBeacon(window, cfBeaconToken);
+  }, []);
+  return null;
 };
+
+// Single mount point for all site instrumentation. GA4 and the Vercel widgets are
+// gated on the production-only VITE_GA_MEASUREMENT_ID switch (via gaConfig); the
+// Cloudflare beacon is gated on VITE_CF_BEACON_TOKEN plus a danmercede.com host
+// check (via cfBeacon). Dev and preview deploys mount or load nothing.
+const Analytics = () => (
+  <>
+    {cfBeaconToken ? <CloudflareWebAnalytics /> : null}
+    {gaConfig ? (
+      <>
+        <GoogleAnalytics />
+        <VercelAnalytics beforeSend={redactEventUrl} />
+        <SpeedInsights beforeSend={redactEventUrl} />
+      </>
+    ) : null}
+  </>
+);
 
 export default Analytics;

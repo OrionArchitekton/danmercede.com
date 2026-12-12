@@ -102,6 +102,7 @@ export const GUIDE_JOURNEYS: Record<string, GuideJourney> = {
     },
   },
   'pull-request-target-blocked-public-repos': { read: 'the-fail-closed-harness', work: 'failclosed' },
+  'plugin-marketplace-listing-prep': { read: 'done-needs-a-receipt', work: 'proctor' },
 };
 
 export function guideJourney(slug: string) {
