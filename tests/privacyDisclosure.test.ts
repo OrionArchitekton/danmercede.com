@@ -205,3 +205,9 @@ test('the signup form submit event is disclosed', () => {
   assert.match(text, /submitting the email signup form \(which records the page section and that the form was sent, never the address you typed\)/);
   assert.match(text, /They measure clicks and form submissions, not completed subscriptions or inquiries\./);
 });
+
+test('guide continuation disclosure names every destination kind guideNextStep sends', () => {
+  const src = read('analytics/guideJourney.ts');
+  assert.match(src, /kind = 'oia'/, 'expected guideNextStep to count OIA (positive control)');
+  assert.match(policyText(), /following links from a guide to another guide, a project, an example, the simulator, the newsletter, Contact, or Orion Intelligence Agency\./);
+});

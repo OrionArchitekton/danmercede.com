@@ -85,13 +85,13 @@ export default function GuideEmailSignup({ username = ENV_USERNAME }: { username
   const config = resolveButtondownConfig(username);
   if (!config) return null;
   return (
-    <section aria-label="Get new guides by email" className="mt-12 space-y-4 border-y border-copper-500/25 bg-navy-deep/60 px-5 py-6 sm:px-7">
+    <section aria-label="Field notes by email" className="mt-12 space-y-4 border-y border-copper-500/25 bg-navy-deep/60 px-5 py-6 sm:px-7">
       <div className="flex items-start gap-4">
         <Mail size={20} className="mt-1 shrink-0 text-copper-400" aria-hidden="true" />
         <div>
-          <h2 className="text-xl font-semibold text-white">Get the next guide by email</h2>
+          <h2 className="text-xl font-semibold text-white">Get Dan&apos;s field notes by email</h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-300">
-            New guides on running AI agents your team can rely on: gates, handoffs, and receipts, sent when they publish.
+            Occasional field notes on running AI agents your team can rely on, including new guides.
           </p>
         </div>
       </div>

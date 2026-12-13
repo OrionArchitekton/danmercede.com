@@ -19,6 +19,12 @@ const globals = globalThis as Record<string, unknown>;
 globals.window = dom.window;
 globals.document = dom.window.document;
 globals.IS_REACT_ACT_ENVIRONMENT = true;
+// Node 20 (CI) has no global navigator; react-dom/client reads it at import time.
+if (!('navigator' in globalThis)) {
+  Object.defineProperty(globalThis, 'navigator', {
+    value: dom.window.navigator, configurable: true, writable: true,
+  });
+}
 
 const React = await import('react');
 const { renderToString } = await import('react-dom/server');
@@ -94,4 +100,13 @@ test('the site CSP lets guide pages post the form to Buttondown', () => {
   const csp = guideRule?.headers.find((h) => h.key.toLowerCase() === 'content-security-policy')?.value ?? '';
   const formAction = /form-action ([^;]+)/.exec(csp)?.[1] ?? '';
   assert.match(formAction, /(^|\s)https:\/\/buttondown\.com(\s|$)/);
+});
+
+// The form enrolls readers in the existing field-notes list; nothing sends an email
+// automatically when a guide publishes. The copy must not promise that.
+test('the signup copy does not promise an automatic email for each new guide', () => {
+  const text = new JSDOM(html('example_list')).window.document.body.textContent ?? '';
+  assert.doesNotMatch(text, /when (they|it|each|a guide|new guides?) (publish|go live|ship)/i);
+  assert.doesNotMatch(text, /next guide by email/i);
+  assert.match(text, /field notes/i, 'names the list readers actually join');
 });
