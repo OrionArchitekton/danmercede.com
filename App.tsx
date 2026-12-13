@@ -7,6 +7,7 @@ import ConstellationBackground from './components/ConstellationBackground';
 import { parseMarkdown } from './components/Markdown';
 import ArticleLayout from './components/ArticleLayout';
 import FollowFieldNotes from './components/FollowFieldNotes';
+import GuideEmailSignup from './components/EmailSignup';
 import { KnowledgeGraphContext, KNOWLEDGE_GRAPH_SLUG } from './components/KnowledgeGraphContext';
 import { PRIORITY_GUIDE_SLUGS } from './contentDiscovery';
 import { GuideMetadata } from './components/GuideMetadata';
@@ -2741,6 +2742,7 @@ const GuideDetailPage = () => {
             {blocks}
             <ShareStrip title={guideMetaEntry.title} path={`/guides/${guideMetaEntry.slug}`} />
             <RelatedContentShelf kind="guide" currentSlug={guideMetaEntry.slug} />
+            <GuideEmailSignup />
           </article>
         </ArticleLayout>
       </Section>

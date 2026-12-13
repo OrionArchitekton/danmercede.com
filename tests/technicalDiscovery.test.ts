@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { GUIDES, NEWSLETTER } from '../constants';
 import { GUIDE_JOURNEYS, GROKBOT_EXAMPLE_URL, KNOWLEDGE_GRAPH_CONTEXT, PRIORITY_GUIDE_SLUGS, guideJourney } from '../contentDiscovery';
 import { guideNextStep, taggedShareUrl } from '../analytics/guideJourney';
+import { AI_RELIABILITY_TARGET_URL, AI_RELIABILITY_FALLBACK_URL } from '../analytics/oiaBridgeConfig';
 import { guideMeta, thoughtMeta, renderThoughtSitemapEntries, SITE_ORIGIN } from '../seoMeta';
 import { checkInvoice, fixtures } from '../public/examples/agent-regression/invoice-contract.mjs';
 import { validateConversation, conversationPaths, selectedTranscript, toCypher } from '../public/examples/conversation-branches/branches.mjs';
@@ -108,4 +109,22 @@ test('malformed graph ancestry is refused before Cypher generation', () => {
   assert.match(cypher, /\(m\.conversation_id, m\.id\) IS UNIQUE/);
   assert.match(cypher, /REPLIES_TO/);
   assert.doesNotMatch(cypher, /\bDETACH DELETE\b|\bDELETE\b/);
+});
+
+// The agent-guide next step links the OIA bridge. A reader who takes only that step
+// must still count as continuing: OIA inquiry pages are kind oia with a fixed path
+// (no query, so no UTM or typed value), and any other OIA page or look-alike is not.
+test('guide continuation counts the OIA bridge destinations with bounded paths', () => {
+  const source = '/guides/claude-code-controls-grok-bot';
+  assert.deepEqual(guideNextStep(source, AI_RELIABILITY_TARGET_URL), {
+    guide_slug: 'claude-code-controls-grok-bot', destination_kind: 'oia', destination_path: '/ai-reliability',
+  });
+  assert.deepEqual(guideNextStep(source, AI_RELIABILITY_FALLBACK_URL), {
+    guide_slug: 'claude-code-controls-grok-bot', destination_kind: 'oia', destination_path: '/readiness-scan',
+  });
+  for (const href of [
+    'https://www.orionintelligenceagency.com/about',
+    'https://www.orionintelligenceagency.com.example.org/ai-reliability',
+    'http://www.orionintelligenceagency.com/ai-reliability',
+  ]) assert.equal(guideNextStep(source, href), null, href);
 });

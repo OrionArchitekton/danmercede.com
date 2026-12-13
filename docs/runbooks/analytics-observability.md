@@ -44,8 +44,12 @@ turn it on. DNS for both danmercede domains is on **Cloudflare**.
    on browser history events"** (Page views → the gear/settings). The app sends
    `page_view` per route itself (`send_page_view:false` only suppresses the initial
    one); leaving the history-events option on would make GA4 ALSO fire a page_view on
-   every SPA navigation → **double-counted** route metrics. Keep the other Enhanced
-   measurement signals (scrolls, outbound clicks, site search, etc.) ON.
+   every SPA navigation → **double-counted** route metrics.
+4. In the same settings, turn OFF "Form interactions" before setting `VITE_BUTTONDOWN_USERNAME`
+   (the email signup form). The site sends its own bucketed `cta_click` on submit; GA4's
+   automatic `form_start`/`form_submit` would also record started forms and the form's
+   Buttondown destination, which the privacy policy does not describe. Keep the remaining
+   Enhanced measurement signals (scrolls, outbound clicks, site search, etc.) ON.
 
 ## Step 2 — Wire the ID into Vercel (operator, Vercel dashboard)
 1. Vercel → project **`danmercede-com`** → Settings → Environment Variables.

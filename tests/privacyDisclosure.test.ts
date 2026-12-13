@@ -195,3 +195,19 @@ test('the video notice covers every page kind that mounts the player', () => {
   assert.ok(notice, 'expected the Embedded Videos section');
   assert.match(notice!.body, /guide and case pages/i, 'the notice must name case pages as well as guide pages');
 });
+
+// The email signup form sends cta_click on submit. The policy must say so, and must
+// say the address typed into the form is not part of the event.
+test('the signup form submit event is disclosed', () => {
+  const signup = read('components/EmailSignup.tsx');
+  assert.match(signup, /onSubmit=\{onSubmit\}/, 'expected the signup form to record its submit (positive control)');
+  const text = policyText();
+  assert.match(text, /submitting the email signup form \(which records the page section and that the form was sent, never the address you typed\)/);
+  assert.match(text, /They measure clicks and form submissions, not completed subscriptions or inquiries\./);
+});
+
+test('guide continuation disclosure names every destination kind guideNextStep sends', () => {
+  const src = read('analytics/guideJourney.ts');
+  assert.match(src, /kind = 'oia'/, 'expected guideNextStep to count OIA (positive control)');
+  assert.match(policyText(), /following links from a guide to another guide, a project, an example, the simulator, the newsletter, Contact, or Orion Intelligence Agency\./);
+});
