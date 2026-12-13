@@ -110,3 +110,13 @@ test('the signup copy does not promise an automatic email for each new guide', (
   assert.doesNotMatch(text, /next guide by email/i);
   assert.match(text, /field notes/i, 'names the list readers actually join');
 });
+
+// GA4 Enhanced Measurement "Form interactions" would also send form_start and
+// form_submit with the form's destination, beyond the disclosed bucketed event. The
+// runbook must say to turn it off before the signup username is set.
+test('the analytics runbook turns off GA4 form interactions before the signup is enabled', () => {
+  const runbook = fs.readFileSync(path.join(root, 'docs', 'runbooks', 'analytics-observability.md'), 'utf8');
+  assert.match(runbook, /turn OFF "Form interactions"/);
+  assert.match(runbook, /before setting `VITE_BUTTONDOWN_USERNAME`/);
+  assert.doesNotMatch(runbook, /Keep the other Enhanced\s+measurement signals \(scrolls, outbound clicks, site search, etc\.\) ON/);
+});

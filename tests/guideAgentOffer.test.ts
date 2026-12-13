@@ -5,7 +5,7 @@ import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { RelatedContentShelf } from '../components/ArticleEngagement';
-import { AI_RELIABILITY_BRIDGE, AGENT_GUIDE_NEXT_STEP, GUIDE_LENSES, guideMatchesLens } from '../constants';
+import { AI_RELIABILITY_BRIDGE, AGENT_GUIDE_NEXT_STEP, GUIDE_LENSES, NEWSLETTER, guideMatchesLens } from '../constants';
 import { GUIDE_JOURNEYS } from '../contentDiscovery';
 
 // Agent guides (the curated agent-systems lens) end with a next step matched to the
@@ -29,6 +29,9 @@ test('an agent guide shelf leads with the OIA reliability offer and keeps Contac
   assert.ok(oia.hasAttribute('data-guide-next-step'));
   assert.equal(oia.getAttribute('target'), '_blank');
   assert.ok(aside.querySelector('a[href="/connect"][data-guide-next-step]'), 'Contact Dan stays');
+  // The email form renders nothing until Buttondown is enabled, so the tracked
+  // newsletter link stays on the shelf either way.
+  assert.ok(aside.querySelector(`a[href="${NEWSLETTER.href}"][data-guide-next-step]`), 'newsletter link stays');
   assert.deepEqual([...aside.querySelectorAll('a[href]')], [...aside.querySelectorAll('a[data-guide-next-step][href]')]);
 });
 

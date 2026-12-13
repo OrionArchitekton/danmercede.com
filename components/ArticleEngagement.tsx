@@ -130,7 +130,7 @@ export const RelatedContentShelf: React.FC<{
           </p>
         )}
         {agentOffer ? (
-        <div className="mt-5 meridian-plate-accent rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="mt-5 meridian-plate-accent rounded-lg p-5 flex flex-col gap-4">
           <div className="max-w-xl">
             <p className="font-mono text-xs text-copper-400">{AGENT_GUIDE_NEXT_STEP.eyebrow}</p>
             <p className="mt-1 text-sm leading-relaxed text-slate-200">{AGENT_GUIDE_NEXT_STEP.body}</p>
@@ -154,6 +154,15 @@ export const RelatedContentShelf: React.FC<{
             >
               Contact Dan <ArrowRight className="size-3.5" aria-hidden="true" />
             </Link>
+            <a
+              data-guide-next-step
+              href={NEWSLETTER.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center px-3 rounded-sm border border-white/15 bg-navy-midnight/80 text-xs font-mono text-copper-300 hover:border-copper-300/60 hover:text-copper-400 transition-colors"
+            >
+              {NEWSLETTER.name}
+            </a>
           </div>
         </div>
         ) : (
