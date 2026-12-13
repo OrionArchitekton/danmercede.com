@@ -433,6 +433,20 @@ export const THOUGHTS_META: ThoughtMeta[] = [
 
 export const GUIDES_META: GuideMeta[] = [
   {
+    "title": "Can Grok in My Tesla Start Claude Code on My Home PC?",
+    "slug": "tesla-grok-starts-claude-code-on-home-pc",
+    "date": "2026-12-12",
+    "reviewed": "2026-12-12",
+    "youtube": "IrmzKEREzpU",
+    "category": "Agent Engineering",
+    "description": "I asked Grok in my Tesla to have Grok Bot start Claude Code on my home PC and run a browser search. An answer came back and a matching Claude Code run appeared on the PC, but not by the route I asked for, and no record ties the two together. Here is what the records show, what Claude did on the PC, why the skipped step matters, and what you need before trying it.",
+    "lead": "From the car, I asked Grok to have Grok Bot start a Claude Code session on my home PC and search for a game score. The answer came back to the car. The records on the PC show that Claude Code did not start through the checked route I named; it ran as a direct one-shot job. Both halves are worth knowing before you try this.",
+    "readingMinutes": 11,
+    "formatLabels": [
+      "Video"
+    ]
+  },
+  {
     "title": "What should a plugin disclose before a marketplace listing?",
     "slug": "plugin-marketplace-listing-prep",
     "date": "2026-12-11",

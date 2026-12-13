@@ -59,6 +59,7 @@ export const GUIDE_JOURNEYS: Record<string, GuideJourney> = {
   'operating-ai-agents-windows-wsl-linux': { read: 'self-hosting-websites-and-apps', work: 'orion-skills' },
   'quality-video-on-local-hardware': { read: 'done-needs-a-receipt', work: 'agent-demo-video' },
   'multi-agent-browser-pool': { read: 'giving-your-agent-web-access', work: 'orion-browser' },
+  'tesla-grok-starts-claude-code-on-home-pc': { read: 'openai-dot-starts-claude-code-sessions', work: 'orion-skills' },
   'openai-dot-starts-claude-code-sessions': {
     read: 'claude-code-controls-grok-bot',
     work: 'orion-phone',
