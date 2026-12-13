@@ -15,7 +15,7 @@ import { findWorkShowcaseSummary } from '../worksShowcaseIndex';
 // the origin only for any other site, none when there is no referrer). It never
 // carries an email address.
 
-export type CtaKind = 'connect' | 'speaking' | 'oia' | 'oia_reference' | 'email';
+export type CtaKind = 'connect' | 'speaking' | 'oia' | 'oia_reference' | 'email' | 'newsletter';
 export interface CtaDestination { kind: CtaKind; destination: string }
 
 const SITE_HOST = new URL(SITE_ORIGIN).hostname.replace(/^www\./, '');
@@ -26,6 +26,10 @@ const OIA_HOST = 'orionintelligenceagency.com';
 // separate them.
 const OIA_CONVERSION_PATHS = new Set(['/readiness-scan', '/ai-reliability', '/contact', '/partners']);
 const OIA_REFERENCE: CtaDestination = { kind: 'oia_reference', destination: `${OIA_HOST}/other` };
+// The email signup form's action (Buttondown's hosted embed-subscribe endpoint). Its
+// submit is a newsletter intent; the list name is never echoed.
+const BUTTONDOWN_HOST = 'buttondown.com';
+const BUTTONDOWN_SUBSCRIBE: CtaDestination = { kind: 'newsletter', destination: `${BUTTONDOWN_HOST}/embed-subscribe` };
 const INTERNAL_CTA_PATHS: Record<string, CtaKind> = { '/connect': 'connect', '/speaking': 'speaking' };
 const MAX_LABEL = 80;
 const LOCATION_RE = /^[a-z0-9_]{1,40}$/;
@@ -48,6 +52,7 @@ export function classifyCtaHref(href: string, pageHref: string = SITE_ORIGIN): C
     const kind = INTERNAL_CTA_PATHS[path];
     return kind ? { kind, destination: path } : null;
   }
+  if (host === BUTTONDOWN_HOST && /^\/api\/emails\/embed-subscribe\/[^/]+$/.test(path)) return BUTTONDOWN_SUBSCRIBE;
   if (hostIs(host, OIA_HOST)) {
     if (OIA_CONVERSION_PATHS.has(path)) return { kind: 'oia', destination: `${OIA_HOST}${path}` };
     // Reference paths are bucketed, never echoed, so no free-form path segment is sent.

@@ -2,6 +2,9 @@ import { SITE_ORIGIN } from '../siteOrigin';
 import { NEWSLETTER } from '../constants';
 import { GROKBOT_EXAMPLE_URL } from '../contentDiscovery';
 
+const OIA_ORIGINS = new Set(['https://www.orionintelligenceagency.com', 'https://orionintelligenceagency.com']);
+const OIA_GUIDE_PATHS = new Set(['/ai-reliability', '/readiness-scan']);
+
 // These are click intents, not paid work, successful executions or subscriptions.
 // No raw query, fragment, email, link text or external URL enters the event.
 export function guideNextStep(sourcePath: string, destinationHref: string) {
@@ -17,6 +20,9 @@ export function guideNextStep(sourcePath: string, destinationHref: string) {
     kind = 'newsletter';
   } else if (destination.origin === grokExample.origin && path === grokExample.pathname) {
     return { guide_slug: source[1], destination_kind: 'example', destination_path: '/examples/grokbot-source' };
+  } else if (OIA_ORIGINS.has(destination.origin) && OIA_GUIDE_PATHS.has(path)) {
+    // The agent-guide next step (the OIA bridge link): a fixed path, never its query.
+    kind = 'oia';
   } else if (destination.origin === SITE_ORIGIN) {
     if (/^\/guides\/[a-z0-9-]+$/.test(path) && path !== `/guides/${source[1]}`) kind = 'guide';
     else if (/^\/works\/[a-z0-9-]+$/.test(path)) kind = 'project';
