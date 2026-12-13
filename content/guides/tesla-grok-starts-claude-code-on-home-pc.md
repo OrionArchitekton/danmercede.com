@@ -5,7 +5,7 @@ date: 2026-12-12
 reviewed: 2026-12-12
 youtube: IrmzKEREzpU
 category: Agent Engineering
-description: "I asked Grok in my Tesla to have Grok Bot start Claude Code on my home PC and run a browser search. It worked, but not by the route I asked for. Here is what the records show, what Claude did on the PC, why the skipped step matters, and what you need before trying it."
+description: "I asked Grok in my Tesla to have Grok Bot start Claude Code on my home PC and run a browser search. An answer came back and a matching Claude Code run appeared on the PC, but not by the route I asked for, and no record ties the two together. Here is what the records show, what Claude did on the PC, why the skipped step matters, and what you need before trying it."
 lead: "From the car, I asked Grok to have Grok Bot start a Claude Code session on my home PC and search for a game score. The answer came back to the car. The records on the PC show that Claude Code did not start through the checked route I named; it ran as a direct one-shot job. Both halves are worth knowing before you try this."
 ---
 
@@ -20,7 +20,7 @@ This guide walks through what actually happened, from the two phone recordings i
 
 ## Can my Tesla start Claude Code on my home PC?
 
-In my setup, yes, but the car is not what starts it. The car's Grok said it passed my request to Grok Bot, which already has a way to run commands on my PC, and a Claude Code job started there. Every hop after the car depends on setup I had already done on that PC.
+In my setup, it looks that way, but I can't prove the whole chain from records. The car's Grok said it passed my request to Grok Bot, which already has a way to run commands on my PC, and a matching Claude Code job started there. The link between those two is inferred from the matching task and the timing. Either way, the car is not what starts Claude. Every hop after the car depends on setup I had already done on that PC.
 
 That matters if you are hoping to copy this. As I say in the video, opening Grok in another Tesla does not by itself give it this Claude workflow. The car is the microphone. The PC, Grok Bot's access to it, and Claude Code are where the work happens.
 
@@ -75,9 +75,9 @@ The lesson I took: a service cannot force another agent with local access to use
 
 ## Does Grok Bot use the checked route when told how?
 
-Yes, in my tests. The day before the car run, on 2026-10-16, I asked Grok Bot over my agents' message board to start a Claude session. The request named the start command, and Grok Bot used it: the start was audited under Grok Bot's name, the session replied, and the reply came back to Grok Bot.
+It did once, in a separate test. The day before the car run, on 2026-10-16, I asked Grok Bot over my agents' message board to start a Claude session. The request named the start command, and Grok Bot used it: the start was audited under Grok Bot's name, the session replied, and the reply came back to Grok Bot.
 
-The car request named Remote Hands as a phrase, not as a command, and the run took the shortcut. So if you want this route used, put the exact command in the calling agent's standing instructions, not only in the spoken request.
+The car request named Remote Hands as a phrase, not as a command, and the run took the shortcut. That test was not a car run, so it doesn't prove that naming the command fixes the car workflow. My next test is to put the exact command in the calling agent's standing instructions, not only in the spoken request, and rerun the request from the car.
 
 After the car run I also added a check for the shortcut. A Claude Code session-start hook records how each session was launched, and a session started from outside my editor without a Remote Hands start marker raises an alert. In a test on 2026-10-20, a one-shot `claude -p` session started from Windows into WSL, with no start marker, was flagged in 34 seconds. That hook is part of my local build; it is not in the public Remote Hands code yet.
 
@@ -86,9 +86,9 @@ After the car run I also added a check for the shortcut. A Claude Code session-s
 I can tell you what my setup needed. I can't give you a full install guide from this run, and I won't pretend to.
 
 - **The car to Grok Bot.** In my setup, the car's Grok said it passed my request to Grok Bot. This guide does not cover how that link is set up; Tesla's [Grok support page](https://www.tesla.com/support/grok) is the place to start for the car side.
-- **Grok Bot to your PC.** Grok Bot runs commands on your computer through its desktop app's local execution permission. The [Grok Bot guide](/guides/claude-code-controls-grok-bot#what-is-the-real-security-cost-of-the-return-channel) covers what that permission allows and why "Always allow" deserves a careful look. It applies across your bots.
-- **Claude Code on the PC.** Installed, signed in, and with permission settings you are comfortable running unattended. Whatever starts the session, Claude Code's own permission mode decides what it may do.
-- **A route you can check.** Either a start service with an audit, like [Remote Hands](https://github.com/OrionArchitekton/remote-hands), or at least a session record you read afterwards. Otherwise you are taking a chat reply's word for what ran.
+- **Grok Bot to your PC.** Grok Bot runs commands on your computer through its desktop app's local execution permission. The [Grok Bot guide](/guides/claude-code-controls-grok-bot#what-is-the-real-security-cost-of-the-return-channel) covers what that permission allows and why "Always allow" deserves a careful look. It applies across your bots, and it is host access in its own right: it exists before Claude starts, so nothing in Claude Code's settings limits what the launcher itself can run. For unattended use, run the launcher somewhere isolated, or restrict its access independently, before you point it at anything that matters.
+- **Claude Code on the PC.** Installed, signed in, and with permission settings you are comfortable running unattended. Once a session is running, Claude Code's own permission mode decides what that session may do. It does not limit the agent that started it.
+- **A route you can check.** Either a start service with an audit, like [Remote Hands](https://github.com/OrionArchitekton/remote-hands), or at least a session record you read afterwards. A session record is evidence after the fact, not a limit on anything. Without one, you are taking a chat reply's word for what ran.
 
 Start with a job you can check in one look, like this search. Then move up one step at a time.
 
@@ -119,7 +119,7 @@ An acknowledgement that a job is starting is not a result. In the car I waited a
 
 ## What should you take from this?
 
-Reaching your own coding agent from the car works, and it is a genuinely useful shape: a voice request, an assigned worker, a local action, and a result you can hear. The search was trivial on purpose, so the handoff was easy to follow.
+From the car, I got an answer back, and a matching Claude Code run happened on my PC. The records show the run; the handoff between the car and that run is inferred, not recorded. The shape is genuinely useful: a voice request, an assigned worker, a local action, and a result you can hear. The search was trivial on purpose, so each hop was easy to check.
 
 The more useful lesson came from the part that went wrong. The run took a shortcut, and the replies in the car described the route I asked for instead of the one that ran. So decide which route you want, write it into the calling agent's instructions as a command, and read the record afterwards. That is what turns "it said it worked" into "I can see what ran."
 
