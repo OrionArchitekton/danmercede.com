@@ -439,9 +439,9 @@ export const GUIDES_META: GuideMeta[] = [
     "reviewed": "2026-12-12",
     "youtube": "IrmzKEREzpU",
     "category": "Agent Engineering",
-    "description": "I asked Grok in my Tesla to have Grok Bot start Claude Code on my home PC and run a browser search. It worked, but not by the route I asked for. Here is the chain that actually ran, what Claude did on the PC, why the skipped step matters, and what you need before trying it.",
-    "lead": "From the car, I asked Grok to have Grok Bot start a Claude Code session on my home PC and search for a game score. The answer came back to the car. The session records show Grok Bot skipped the checked start route I named and ran Claude Code directly. Both halves are worth knowing before you try this.",
-    "readingMinutes": 9,
+    "description": "I asked Grok in my Tesla to have Grok Bot start Claude Code on my home PC and run a browser search. It worked, but not by the route I asked for. Here is what the records show, what Claude did on the PC, why the skipped step matters, and what you need before trying it.",
+    "lead": "From the car, I asked Grok to have Grok Bot start a Claude Code session on my home PC and search for a game score. The answer came back to the car. The records on the PC show that Claude Code did not start through the checked route I named; it ran as a direct one-shot job. Both halves are worth knowing before you try this.",
+    "readingMinutes": 10,
     "formatLabels": [
       "Video"
     ]
