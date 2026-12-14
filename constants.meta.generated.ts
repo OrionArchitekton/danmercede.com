@@ -6,6 +6,14 @@ import type { Diagram, GuideMeta, NoteSeo, ThoughtMeta } from './types';
 
 export const THOUGHTS_META: ThoughtMeta[] = [
   {
+    "title": "When You Shorten Your AI's Instructions, What Falls Out?",
+    "preview": "A rewrite of an AI agent's standing instructions is shown to preserve a rule only when someone compares the old text and the new text rule by rule, because a summary that says the important parts were kept describes the intent of the rewrite and not its text.",
+    "date": "2026-12-07",
+    "category": "Architecture",
+    "slug": "2026-12-07-when-you-shorten-your-ais-instructions-what-falls-out",
+    "readingMinutes": 7
+  },
+  {
     "title": "Does Your Approval Have an End Date?",
     "preview": "A time-limited approval ends only where the step that does the work checks the date, and an extension is real only when every place that holds the date agrees, with a disagreement refusing the run.",
     "date": "2026-12-01",
