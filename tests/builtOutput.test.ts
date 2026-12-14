@@ -5,6 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { imageSizeFromFile } from 'image-size/fromFile';
 
+import { headLongDashes, jsonLongDashes } from './headLongDashes';
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const buildDir = path.join(root, 'build');
 
@@ -113,6 +115,22 @@ test('every built page carries only the allowed script tags, naming built files'
     assert.match(html, /<script type="module" crossorigin src="\/assets\//, `${rel}: expected the client entry script`);
     assert.deepEqual(scriptTagProblems(html, isBuiltFile), [], rel);
   }
+});
+
+// Long dashes are banned on every public surface; a page head is quoted verbatim
+// by search results and link previews. Source-side twin: tests/headNoLongDashes.test.ts.
+test('every built page head (title, meta, JSON-LD) carries zero long dashes', () => {
+  const pages = walk(buildDir, '.html');
+  assert.ok(pages.length > 50, `expected every baked route, found ${pages.length}`);
+  const problems: string[] = [];
+  for (const page of pages) {
+    const html = fs.readFileSync(page, 'utf8');
+    const end = html.indexOf('</head>');
+    assert.ok(end > 0, `${path.relative(root, page)}: no </head>`);
+    const head = html.slice(0, end);
+    for (const p of [...headLongDashes(head), ...jsonLongDashes(head)]) problems.push(`${path.relative(root, page)}: ${p}`);
+  }
+  assert.deepEqual(problems, [], `long dashes in built page heads:\n  ${problems.join('\n  ')}`);
 });
 
 test('the built revision marker is public JSON with no-store caching and no secrets', () => {

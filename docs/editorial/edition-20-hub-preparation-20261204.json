@@ -1,0 +1,33 @@
+{
+  "observed_at_utc": "2026-12-04T05:28:33.394Z",
+  "scope": "Read-only admission and actual Markdown renderer comparison; no generated bundle written",
+  "substrate_main": "f59019981eee16e2ad6a66386f1aa00a18c59d90",
+  "canonical_sha256": "5071313010caec06b0bcd04d55ad0f4310b0dda28672e4873b0084df9310fe86",
+  "approved_block_map_sha256": "d4bb4c63dbfac507b50013d592e813976fc5981adc6b996e9723e572c93abc7f",
+  "public_date_published_utc": "2026-12-01T21:26:48Z",
+  "eligible_from_utc": "2026-12-08T21:26:48Z",
+  "prior_entries_unchanged": 52,
+  "added_slug": "2026-12-01-does-your-approval-have-an-end-date",
+  "superseded_slug_admitted": false,
+  "proposed_entries": 53,
+  "committed_thoughts": 52,
+  "committed_diagrams": 23,
+  "fatal_diagnostics": 0,
+  "thoughts_without_e20_byte_identical": true,
+  "approved_blocks": 33,
+  "h2": 5,
+  "anchors": 0,
+  "inline_images": 0,
+  "literal_identifiers": [
+    "x_config_invalid"
+  ],
+  "corrected_phrase_present": true,
+  "superseded_phrase_absent": true,
+  "closing_question_fully_bold": true,
+  "exact_closing_question": true,
+  "all_blocks_styles_exact": true,
+  "altered_map_control_mismatches": [
+    3,
+    10
+  ]
+}

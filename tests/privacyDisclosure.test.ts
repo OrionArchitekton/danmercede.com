@@ -162,6 +162,29 @@ test('the guide video player is disclosed, naming every YouTube host it contacts
   assert.match(text, /preview image/i, 'the policy says what loads at rest');
 });
 
+// Cloudflare Web Analytics beacon (analytics/cfBeacon.ts). If the component can
+// load the beacon, the analytics section names it in one plain sentence: it uses
+// no cookies, what it measures, and that it receives the full page address and
+// referrer (the GA query-string removal does not apply to it).
+const CF_BEACON_SENTENCE =
+  'This site may also use Cloudflare Web Analytics, which uses no cookies and stores nothing in your browser, to count page views and measure how fast pages load; Cloudflare receives each page address as your browser reports it, including any query string, and the address of the page you came from.';
+
+test('the Cloudflare Web Analytics beacon is disclosed in the analytics section when the site can load it', () => {
+  const component = read('components/Analytics.tsx');
+  const beacon = read('analytics/cfBeacon.ts');
+  const integrated = /ensureCfBeacon\(/.test(component) && /static\.cloudflareinsights\.com/.test(beacon);
+  assert.ok(integrated, 'expected Analytics.tsx to load the Cloudflare beacon (positive control)');
+  const analytics = PRIVACY_SECTIONS.find((s) => /Analytics and Cookies/.test(s.heading));
+  assert.ok(analytics, 'expected the Analytics and Cookies section');
+  assert.ok(analytics!.body.includes(CF_BEACON_SENTENCE), 'the beacon sentence must sit in the analytics section');
+  // It follows the GA query-string sentence, so the reader sees the contrast.
+  assert.ok(
+    analytics!.body.indexOf('is removed before it is sent.') < analytics!.body.indexOf(CF_BEACON_SENTENCE),
+    'the beacon sentence follows the GA query-string sentence',
+  );
+  assert.doesNotMatch(CF_BEACON_SENTENCE, /[\u2013\u2014\u2015]/);
+});
+
 // Proof case pages (/proof/cases/<slug>) mount the same player, so the policy must say
 // the notice covers them too, not only guide pages.
 test('the video notice covers every page kind that mounts the player', () => {
@@ -171,4 +194,20 @@ test('the video notice covers every page kind that mounts the player', () => {
   const notice = PRIVACY_SECTIONS.find((s) => /Embedded Videos/.test(s.heading));
   assert.ok(notice, 'expected the Embedded Videos section');
   assert.match(notice!.body, /guide and case pages/i, 'the notice must name case pages as well as guide pages');
+});
+
+// The email signup form sends cta_click on submit. The policy must say so, and must
+// say the address typed into the form is not part of the event.
+test('the signup form submit event is disclosed', () => {
+  const signup = read('components/EmailSignup.tsx');
+  assert.match(signup, /onSubmit=\{onSubmit\}/, 'expected the signup form to record its submit (positive control)');
+  const text = policyText();
+  assert.match(text, /submitting the email signup form \(which records the page section and that the form was sent, never the address you typed\)/);
+  assert.match(text, /They measure clicks and form submissions, not completed subscriptions or inquiries\./);
+});
+
+test('guide continuation disclosure names every destination kind guideNextStep sends', () => {
+  const src = read('analytics/guideJourney.ts');
+  assert.match(src, /kind = 'oia'/, 'expected guideNextStep to count OIA (positive control)');
+  assert.match(policyText(), /following links from a guide to another guide, a project, an example, the simulator, the newsletter, Contact, or Orion Intelligence Agency\./);
 });

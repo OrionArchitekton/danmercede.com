@@ -51,9 +51,9 @@ const REVIEWED_UNSCANNED: Record<string, { sha256: string; review: string; rende
     renderedFrom: { path: 'docs/one-sheets/speaking-one-sheet.html', sha256: '3f41ab5f4ea2752b12de501f7796413edfed53ef213cc81f7e3d3e9b801f6e16' },
   },
   'Dan_Mercede_Resume.pdf': {
-    sha256: '40a491db52104132fc36e7eed3e018b4bc5020cbc55b7c2b799e0366caca5488',
-    review: '2026-12-05: 1-page Letter ATS-safe public candidate resume rendered from docs/one-sheets/dan-mercede-resume.html with Dan-confirmed master n1380 chronology (Apple and Diageo via Mosaic Sales Solutions 2006-2009, Nestle USA 2011-2014, B.A. Economics Queen\'s University) and Decision H UiPath AgentHack 2026 finalist recognition (31 finalists from 203 judged submissions, Track 3, no finale presentation or prize), $3M+ P&L parity, 5 merged upstream PRs, 5 PyPI + 1 npm packages, NODES 2026 delivered, OpsWorld 2027 accepted. Zero phone/Gmail/address PII, zero $6M/50+/Day of Data/winner overclaim, zero long dashes (enforced by tests/resumePdf.test.ts).',
-    renderedFrom: { path: 'docs/one-sheets/dan-mercede-resume.html', sha256: '33290931368651565cda08489e4ea9f67520147b945f7ba632af11e3905c1bf8' },
+    sha256: 'ad8253ccc76dba8bc500d19f3b39c4b62462a58a48f32ff81c8fc101fe346d02',
+    review: '2026-12-09: current OIA title aligned with LinkedIn (Principal AI Systems Engineer, was Founder & Principal); no other text change (pdftotext diff is that one line). 2026-12-05: 1-page Letter ATS-safe public candidate resume rendered from docs/one-sheets/dan-mercede-resume.html with Dan-confirmed master n1380 chronology (Apple and Diageo via Mosaic Sales Solutions 2006-2009, Nestle USA 2011-2014, B.A. Economics Queen\'s University) and Decision H UiPath AgentHack 2026 finalist recognition (31 finalists from 203 judged submissions, Track 3, no finale presentation or prize), $3M+ P&L parity, 5 merged upstream PRs, 5 PyPI + 1 npm packages, NODES 2026 delivered, OpsWorld 2027 accepted. Zero phone/Gmail/address PII, zero $6M/50+/Day of Data/winner overclaim, zero long dashes (enforced by tests/resumePdf.test.ts).',
+    renderedFrom: { path: 'docs/one-sheets/dan-mercede-resume.html', sha256: '9dedfee48ad1f205b91485907201f5bd358e73c7ab885c84223a74d3499e7b37' },
   },
 };
 

@@ -125,7 +125,7 @@ export const VENTURES: Venture[] = [
     name: "Orion Intelligence Agency",
     role: "SMB AI Strategy & Consulting",
     description: "Orion Intelligence Agency helps small and mid-sized operators turn one high-friction workflow into an AI-assisted system the team can run: start with a fixed-scope Readiness Scan, then ship one scoped implementation sprint with clean ownership handoff.",
-    ecosystemRole: "Orion Intelligence Agency (OIA) is the SMB AI strategy and implementation arm where Dan serves as Founder & Principal. Diagnostic-first model: start with a fixed-scope Readiness Scan, then move into scoped implementation sprints for one workflow at a time.",
+    ecosystemRole: "Orion Intelligence Agency (OIA) is the SMB AI strategy and implementation arm where Dan serves as Principal AI Systems Engineer. Diagnostic-first model: start with a fixed-scope Readiness Scan, then move into scoped implementation sprints for one workflow at a time.",
     systemRelationship: "OIA is the commercial delivery lane for operators who need one workflow shipped, adopted, and owned. Cosmocrat remains the Governed AI Operating System product when a control-plane substrate is the right fit.",
     operatingConstraints: "SMB-focused. Diagnostic-first: fixed-scope Readiness Scan before scoped implementation sprints, with optional quarterly refresh and zero forced monthly retainers.",
     status: "SMB CONSULTING · LIVE",
@@ -1062,6 +1062,16 @@ export const GUIDE_LENSES = [
 
 export type GuideLensId = (typeof GUIDE_LENSES)[number]['id'];
 
+// End-of-guide next step for agent guides (the agent-systems lens above): readers
+// running Claude Code agents who want them reliable for a team. Points at the
+// existing OIA bridge link, so the Track B flip moves it with every other bridge link.
+export const AGENT_GUIDE_NEXT_STEP = {
+  eyebrow: 'NEXT STEP // MAKE YOUR AGENTS TEAM-READY',
+  body: 'Running Claude Code agents and need them reliable enough for your team to depend on? Orion Intelligence Agency scopes one agent workflow at a time, with the gates, handoffs, and receipts these guides describe.',
+  cta: AI_RELIABILITY_BRIDGE.cta,
+  href: AI_RELIABILITY_BRIDGE.href,
+} as const;
+
 export const guideMatchesLens = (guide: { slug: string }, lensId: GuideLensId): boolean => {
   const lens = GUIDE_LENSES.find((candidate) => candidate.id === lensId);
   if (!lens || lens.id === 'all') return true;
@@ -1091,6 +1101,11 @@ export const WORKS_HUB = {
 // Do not add a line here without a `verify` a stranger can run.
 // tests/proofEvidence.test.ts enforces that, and enforces that the limits tier
 // stays non-empty: a proof page that only lists wins is marketing.
+// Same rule as the sitemap's thoughtPaths() and guidePaths() in seoMeta.ts
+// (which imports this module, so it cannot be imported here).
+const PUBLISHED_ESSAYS = THOUGHTS_META.filter((t) => t.slug).length;
+const PUBLISHED_GUIDES = GUIDES_META.filter((g) => g.slug).length;
+
 export const PROOF_EVIDENCE: EvidenceTier[] = [
   {
     id: 'independent',
@@ -1270,8 +1285,10 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
     claims: [
       {
         kind: 'check',
+        // Counted from the corpus the sitemap is built from (seoMeta thoughtPaths
+        // and guidePaths), so the numbers follow every content sync.
         claim:
-          '51 individually addressable articles are self-published on danmercede.com: 42 essays under /thoughts and 9 long-form guides under /guides, each enumerated in the public sitemap, read 2026-09-29.',
+          `${PUBLISHED_ESSAYS + PUBLISHED_GUIDES} individually addressable articles are self-published on danmercede.com: ${PUBLISHED_ESSAYS} essays under /thoughts and ${PUBLISHED_GUIDES} long-form guides under /guides, each enumerated in the public sitemap, counted when this page was built.`,
         verify:
           "curl -s https://www.danmercede.com/sitemap.xml | grep -oE 'danmercede.com/(thoughts|guides)/' | sort | uniq -c",
         verifyKind: 'command',
@@ -1437,7 +1454,7 @@ export const PRIVACY_SECTIONS: { heading: string; body: string }[] = [
   },
   {
     heading: '3. Analytics and Cookies',
-    body: 'This site uses Google Analytics 4 to count page views and these interactions: clicking the email link, clicking the LinkedIn link, clicking Contact triage, Speaking inquiry links, or Orion Intelligence Agency Readiness Scan links, running the gate simulator, clicking any link to Contact, Speaking, Orion Intelligence Agency, or email (which records the page section and the link label shown on this site), and following links from a guide to another guide, a project, an example, the simulator, the newsletter, or Contact. Guide and interaction click events record only non-personal routing context (such as guide identifier, destination category, path, or intent identifier) without destination query strings, fragments, or personal contact details. They measure clicks, not completed subscriptions or inquiries. If a page fails to start cleanly in your browser, it also sends a technical error report that carries only the page address. Google Analytics sets first-party cookies to tell visits apart. IP anonymization is on, and advertising storage, ad personalization, and ad user data are turned off. Page views record the page address and campaign tags only; any other part of the query string of a link is removed before it is sent. We do not use advertising cookies and do not sell or share analytics data for advertising.',
+    body: 'This site uses Google Analytics 4 to count page views and these interactions: clicking the email link, clicking the LinkedIn link, clicking Contact triage, Speaking inquiry links, or Orion Intelligence Agency Readiness Scan links, running the gate simulator, clicking any link to Contact, Speaking, Orion Intelligence Agency, or email (which records the page section and the link label shown on this site), submitting the email signup form (which records the page section and that the form was sent, never the address you typed), and following links from a guide to another guide, a project, an example, the simulator, the newsletter, Contact, or Orion Intelligence Agency. Guide and interaction click events record only non-personal routing context (such as guide identifier, destination category, path, or intent identifier) without destination query strings, fragments, or personal contact details. They measure clicks and form submissions, not completed subscriptions or inquiries. If a page fails to start cleanly in your browser, it also sends a technical error report that carries only the page address. Google Analytics sets first-party cookies to tell visits apart. IP anonymization is on, and advertising storage, ad personalization, and ad user data are turned off. Page views record the page address and campaign tags only; any other part of the query string of a link is removed before it is sent. This site may also use Cloudflare Web Analytics, which uses no cookies and stores nothing in your browser, to count page views and measure how fast pages load; Cloudflare receives each page address as your browser reports it, including any query string, and the address of the page you came from. We do not use advertising cookies and do not sell or share analytics data for advertising.',
   },
   {
     heading: '4. Your Choices',

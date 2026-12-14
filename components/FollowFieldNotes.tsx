@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Rss } from 'lucide-react';
 import { PUBLIC_MAILING_ADDRESS, resolveButtondownConfig } from '../analytics/newsletterConfig';
 import { NEWSLETTER } from '../constants';
+import { ButtondownSignupForm } from './EmailSignup';
 
 export default function FollowFieldNotes() {
   const buttondown = resolveButtondownConfig(import.meta.env.VITE_BUTTONDOWN_USERNAME);
@@ -27,40 +28,7 @@ export default function FollowFieldNotes() {
       </div>
 
       {buttondown ? (
-        <form
-          action={buttondown.actionUrl}
-          method="post"
-          target="popupwindow"
-          className="border-t border-white/10 pt-5 space-y-3"
-        >
-          <div className="flex flex-col sm:flex-row sm:items-end gap-3">
-            <div className="flex-1 min-w-0">
-              <label htmlFor="bd-email" className="block font-mono text-xs text-slate-300 mb-1.5">
-                Email dispatch (via Buttondown)
-              </label>
-              <input
-                id="bd-email"
-                type="email"
-                name="email"
-                required
-                autoComplete="email"
-                placeholder="you@domain.com"
-                className="w-full min-h-[44px] rounded-sm border border-white/15 bg-navy-midnight px-3.5 py-2 text-sm text-white placeholder:text-slate-400 focus:border-copper-400 focus:outline-hidden"
-              />
-            </div>
-            <button
-              type="submit"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-sm bg-copper-300 px-5 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-copper-400 shrink-0"
-            >
-              Join email list
-            </button>
-          </div>
-          <p className="text-xs leading-relaxed text-slate-400">
-            Consent: only your submitted email is used to send new engineering notes via Buttondown. Unsubscribe anytime in one click. Zero ad profiling.{' '}
-            <span>Public mailing address: {PUBLIC_MAILING_ADDRESS}.</span>{' '}
-            <Link to="/privacy" className="text-copper-300 underline underline-offset-2 hover:text-copper-400">Privacy policy</Link>.
-          </p>
-        </form>
+        <ButtondownSignupForm config={buttondown} location="follow_field_notes" />
       ) : (
         <div className="border-t border-white/10 pt-4 text-xs leading-relaxed text-slate-400 space-y-1">
           <p>

@@ -9,6 +9,7 @@ import { JSDOM } from 'jsdom';
 
 import { ABOUT_BIO, AI_RELIABILITY_BRIDGE, CASE_STUDIES, CONTACT_EMAIL, CONTACT_INTENTS, DIAGRAMS, GUIDES, NEWSLETTER, PRIVACY_SECTIONS, PROOF_EVIDENCE, READINESS_SCAN, REFERENCE_ARCHITECTURE_NOTICE, SELECTED_WORK, SPEAKING, UPCOMING_SPEAKING, THOUGHT_LANES, THOUGHTS, WORKS, WORKS_HUB, WORKS_START_HERE, contactHref, featuredEssays } from '../constants';
 import { FORBIDDEN_NEEDLES } from './contentBoundaryNeedles';
+import { proofAnchorTargetIds } from './proofAnchorTargets';
 import { lintExtractability } from '../extractability';
 import { RENDERED_ROUTES, collectRoutes } from '../scripts/injectRouteMeta';
 import { PROOF_CASES } from '../constants.cases.generated';
@@ -589,21 +590,10 @@ test('/proof anchor targets clear both sticky bars on a jump', () => {
   const dom = new JSDOM(fs.readFileSync(fileFor('/proof'), 'utf8'));
   const doc = dom.window.document;
   const MIN_PX = 144;
-  const subNav = doc.querySelector('div.sticky nav');
-  assert.ok(subNav, 'the /proof sticky section sub-nav renders');
-  const ids = new Set(
-    [...subNav.querySelectorAll('a[href^="#"]')].map((a) => a.getAttribute('href')!.slice(1)),
-  );
-  ids.add('gate-simulator');
-  for (const a of doc.querySelectorAll('#root a[href^="#"]')) {
-    const id = a.getAttribute('href')!.slice(1);
-    if (id && id !== 'main-content') ids.add(id);
-  }
-  // Unlinked fragments are deep-link targets too (shared links, legacy hashes):
-  // every id in the page body except the main landmark and React-generated ids.
-  for (const el of doc.querySelectorAll('#main-content [id]')) {
-    if (!/^_R|:/.test(el.id)) ids.add(el.id);
-  }
+  assert.ok(doc.querySelector('div.sticky nav'), 'the /proof sticky section sub-nav renders');
+  // Unlinked fragments are deep-link targets too (shared links, legacy hashes);
+  // form field ids are not, so an env-gated newsletter form cannot fail this.
+  const ids = proofAnchorTargetIds(doc);
   for (const legacy of ['authority', 'receipts', 'drift', 'substrate', 'runnable-proof', 'control-plane', 'gate-cascade', 'economics']) {
     assert.ok(ids.has(legacy), `#${legacy} is still a /proof fragment target`);
   }

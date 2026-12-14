@@ -36,6 +36,14 @@ const focusSearchTrigger = (opener: HTMLElement | null) => {
   trigger?.focus();
 };
 
+// When search closes from outside (Ctrl+K in the app), the focused control in
+// the shell or notice disappears with it. Hand focus back to Search, unless
+// the visitor has already moved it somewhere else.
+const restoreFocusIfLost = (opener: HTMLElement | null) => {
+  const active = document.activeElement;
+  if (!active || active === document.body) focusSearchTrigger(opener);
+};
+
 // Shown at once while the palette chunk loads, so the first click always
 // answers. It is a real modal: focus moves to its Close button and Tab stays
 // there; Escape, the backdrop or Close dismisses it and focus returns to the
@@ -59,7 +67,10 @@ const PaletteShell: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      restoreFocusIfLost(openerRef.current);
+    };
   }, []);
   const dismiss = () => {
     focusSearchTrigger(openerRef.current);
@@ -91,11 +102,11 @@ const PaletteShell: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   );
 };
 
-type BoundaryProps = { onDismiss: () => void; children: React.ReactNode };
+type BoundaryProps = { onDismiss: () => void; onReload: () => void; children: React.ReactNode };
 
 // Contains a failed palette load (for example a chunk that is gone after a
-// deploy) so it cannot unmount the page. The notice is dismissible; closing it
-// closes search, and the next open retries the import.
+// deploy) so it cannot unmount the page. The notice is dismissible; the next
+// open retries the import (see SearchPalette).
 class PaletteBoundary extends React.Component<BoundaryProps, { failed: boolean }> {
   state = { failed: false };
 
@@ -109,41 +120,107 @@ class PaletteBoundary extends React.Component<BoundaryProps, { failed: boolean }
 
   render() {
     if (!this.state.failed) return this.props.children;
-    return (
-      <div
-        role="alertdialog"
-        aria-labelledby="search-unavailable"
-        className="fixed inset-x-4 top-24 z-[70] mx-auto flex max-w-md items-center justify-between gap-4 rounded-sm border border-white/15 bg-slate-950 px-4 py-3 text-sm text-slate-200 shadow-lg"
-      >
-        <p id="search-unavailable">Search is unavailable, try again.</p>
+    return <PaletteUnavailable onDismiss={this.props.onDismiss} onReload={this.props.onReload} />;
+  }
+}
+
+// The failed-load notice: it takes focus on its Close button, Tab and
+// Shift+Tab stay on its buttons, Escape or Close dismisses it, and focus
+// returns to the Search button. Chromium does not
+// fetch a failed import again, so reopening search may not recover; Reload
+// page loads the current chunks.
+const PaletteUnavailable: React.FC<{ onDismiss: () => void; onReload: () => void }> = ({ onDismiss, onReload }) => {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const dismiss = () => {
+    focusSearchTrigger(null);
+    onDismiss();
+  };
+  const dismissRef = useRef(dismiss);
+  dismissRef.current = dismiss;
+  useEffect(() => {
+    closeRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        dismissRef.current();
+      } else if (e.key === 'Tab') {
+        const buttons = Array.from(boxRef.current?.querySelectorAll('button') ?? []);
+        if (buttons.length === 0) return;
+        e.preventDefault();
+        const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        const next = e.shiftKey
+          ? (at <= 0 ? buttons.length - 1 : at - 1)
+          : (at === -1 || at === buttons.length - 1 ? 0 : at + 1);
+        buttons[next].focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      restoreFocusIfLost(null);
+    };
+  }, []);
+  return (
+    <div
+      ref={boxRef}
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="search-unavailable"
+      className="fixed inset-x-4 top-24 z-[70] mx-auto flex max-w-md items-center justify-between gap-4 rounded-sm border border-white/15 bg-slate-950 px-4 py-3 text-sm text-slate-200 shadow-lg"
+    >
+      <p id="search-unavailable">Search did not load. Reload the page to try again.</p>
+      <div className="flex shrink-0 gap-2">
         <button
           type="button"
-          onClick={this.props.onDismiss}
+          onClick={onReload}
+          className="inline-flex min-h-[44px] items-center rounded-sm border border-white/15 px-3 text-slate-200 hover:border-copper-500/55 hover:text-white"
+        >
+          Reload page
+        </button>
+        <button
+          ref={closeRef}
+          type="button"
+          onClick={dismiss}
           className="inline-flex min-h-[44px] items-center rounded-sm border border-white/15 px-3 text-slate-200 hover:border-copper-500/55 hover:text-white"
         >
           Close
         </button>
       </div>
-    );
-  }
-}
+    </div>
+  );
+};
 
 export interface SearchPaletteProps extends PaletteProps {
   /** Test seam: how the palette module is loaded. */
   load?: () => Promise<PaletteModule>;
+  /** Test seam: how the page reloads from the failed-load notice. */
+  reload?: () => void;
 }
 
-export const SearchPalette: React.FC<SearchPaletteProps> = ({ isOpen, onClose, load = paletteLoader.load }) => {
-  const [Palette, setPalette] = useState(() => React.lazy(load));
+export const SearchPalette: React.FC<SearchPaletteProps> = ({ isOpen, onClose, load = paletteLoader.load, reload = () => window.location.reload() }) => {
+  // React.lazy keeps a rejected import for good. Count failures as they settle,
+  // even after search has closed, and start a fresh lazy import on the next
+  // open after one, however search was closed (notice, Escape, Ctrl+K, or the
+  // loading shell before the import failed).
+  const failures = useRef(0);
+  const makeLazy = () => React.lazy(() => load().catch((error) => {
+    failures.current += 1;
+    throw error;
+  }));
+  const [Palette, setPalette] = useState(makeLazy);
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  const [renewedAt, setRenewedAt] = useState(0);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen && failures.current > renewedAt) {
+      setRenewedAt(failures.current);
+      setPalette(() => makeLazy());
+    }
+  }
   if (!isOpen) return null;
-  const dismiss = () => {
-    // React.lazy keeps a rejected import for good; a fresh one lets the next
-    // open retry.
-    setPalette(() => React.lazy(load));
-    onClose();
-  };
   return (
-    <PaletteBoundary onDismiss={dismiss}>
+    <PaletteBoundary onDismiss={onClose} onReload={reload}>
       <React.Suspense fallback={<PaletteShell onClose={onClose} />}>
         <Palette isOpen={isOpen} onClose={onClose} />
       </React.Suspense>

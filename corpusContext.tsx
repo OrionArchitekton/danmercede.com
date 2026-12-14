@@ -22,6 +22,12 @@ const EMPTY_CORPUS: CorpusState = {
   notes: null,
 };
 
+/** Test seam: how the thoughts and guides bodies load after a client-side visit. */
+export interface CorpusLoaders {
+  thoughts?: () => Promise<Thought[]>;
+  guides?: () => Promise<Guide[]>;
+}
+
 const CorpusContext = createContext<CorpusContextValue>({
   ...EMPTY_CORPUS,
   ensureThoughts: async () => [],
@@ -54,8 +60,9 @@ export async function preloadCorpusForPath(pathname: string): Promise<CorpusStat
 
 export const CorpusProvider: React.FC<{
   initial?: Partial<CorpusState>;
+  loaders?: CorpusLoaders;
   children: React.ReactNode;
-}> = ({ initial, children }) => {
+}> = ({ initial, loaders, children }) => {
   const [state, setState] = useState<CorpusState>(() => ({
     thoughts: initial?.thoughts ?? null,
     guides: initial?.guides ?? null,
@@ -65,17 +72,17 @@ export const CorpusProvider: React.FC<{
 
   const ensureThoughts = useCallback(async () => {
     if (state.thoughts) return state.thoughts;
-    const mod = await import('./constants.generated');
-    setState((prev) => ({ ...prev, thoughts: mod.THOUGHTS }));
-    return mod.THOUGHTS;
-  }, [state.thoughts]);
+    const thoughts = loaders?.thoughts ? await loaders.thoughts() : (await import('./constants.generated')).THOUGHTS;
+    setState((prev) => ({ ...prev, thoughts }));
+    return thoughts;
+  }, [state.thoughts, loaders]);
 
   const ensureGuides = useCallback(async () => {
     if (state.guides) return state.guides;
-    const mod = await import('./constants.guides.generated');
-    setState((prev) => ({ ...prev, guides: mod.GUIDES }));
-    return mod.GUIDES;
-  }, [state.guides]);
+    const guides = loaders?.guides ? await loaders.guides() : (await import('./constants.guides.generated')).GUIDES;
+    setState((prev) => ({ ...prev, guides }));
+    return guides;
+  }, [state.guides, loaders]);
 
   const ensureNotesMeta = useCallback(async () => {
     if (state.notesMeta) return state.notesMeta;
