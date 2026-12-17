@@ -93,7 +93,7 @@ async function loadPageRenderer(): Promise<(url: string) => string> {
 // build/index.html) + dynamic case-study / thought / guide / diagram routes, each
 // derived from committed content so a content refresh needs no slug-list edit.
 // The diagram corpus is injectable (mirrors the S1c seoMeta helpers) because the
-// in-repo DIAGRAMS is empty until the substrate-sync regen — injection lets a test
+// in-repo DIAGRAMS is empty until the substrate-sync regen; injection lets a test
 // prove the diagram wiring with a synthetic corpus. Works microsites are deliberately
 // EXCLUDED: they are Vercel-rewrite proxies and a physical build/works/<slug>/index.html
 // would shadow the rewrite (seoMeta.ts:282).
@@ -113,11 +113,11 @@ export function collectRoutes(diagrams: Diagram[] = DIAGRAMS): Array<{ path: str
   for (const csPath of caseStudyPaths()) {
     routes.push({ path: csPath, meta: caseStudyMeta(csPath.split('/').pop()) });
   }
-  // Dynamic per-thought routes — each bakes the full essay body + an Article JSON-LD node.
+  // Dynamic per-thought routes: each bakes the full essay body + an Article JSON-LD node.
   for (const tPath of thoughtPaths()) {
     routes.push({ path: tPath, meta: thoughtMeta(tPath.split('/').pop()) });
   }
-  // Dynamic per-guide routes — each bakes the full guide prose + an Article JSON-LD node.
+  // Dynamic per-guide routes: each bakes the full guide prose + an Article JSON-LD node.
   for (const gPath of guidePaths()) {
     routes.push({ path: gPath, meta: guideMeta(gPath.split('/').pop()) });
   }
@@ -125,7 +125,7 @@ export function collectRoutes(diagrams: Diagram[] = DIAGRAMS): Array<{ path: str
   for (const pcPath of proofCasePaths()) {
     routes.push({ path: pcPath, meta: proofCaseMeta(pcPath.split('/').pop()) });
   }
-  // Dynamic per-diagram routes — each bakes the caption + alt prose (crawlable) and an
+  // Dynamic per-diagram routes: each bakes the caption + alt prose (crawlable) and an
   // ImageObject JSON-LD node backref-ing the canonical #person. Pass the SAME corpus to
   // diagramPaths + diagramMeta so an injected test corpus resolves on lookup.
   for (const dPath of diagramPaths(diagrams)) {
@@ -173,7 +173,7 @@ export function renderNotFoundHtml(baseHtml: string): string {
 async function main() {
   const indexPath = path.join(BUILD_DIR, 'index.html');
   const builtIndex = await fs.readFile(indexPath, 'utf8').catch(() => {
-    throw new Error(`${indexPath} not found — run \`vite build\` first.`);
+    throw new Error(`${indexPath} not found; run \`vite build\` first.`);
   });
   // The homepage render is written into build/index.html itself, so after one
   // run that file is no longer the empty template every route derives from.
@@ -200,7 +200,7 @@ async function main() {
   for (const anchor of [SEO_BLOCK_START, JSONLD_BLOCK_START]) {
     if (!baseHtml.includes(anchor)) {
       throw new Error(
-        `injector anchor (${anchor}) not found in build/index.html — did the index.html anchors survive the build?`,
+        `injector anchor (${anchor}) not found in build/index.html; did the index.html anchors survive the build?`,
       );
     }
   }
@@ -256,7 +256,7 @@ async function main() {
   });
   const closeTag = '</urlset>';
   if (!sitemapXml.includes(closeTag)) {
-    throw new Error('build/sitemap.xml is missing </urlset> — cannot inject thought entries.');
+    throw new Error('build/sitemap.xml is missing </urlset>; cannot inject thought entries.');
   }
   const extraEntries = buildSitemapExtraEntries();
   if (extraEntries) {
@@ -286,7 +286,7 @@ export function renderDeploymentRevision(env: Record<string, string | undefined>
 
 // Entry-guard: run the injector ONLY when invoked as the CLI (npm run build →
 // `tsx scripts/injectRouteMeta.ts`), not when imported by a test. This is what
-// makes collectRoutes / buildSitemapExtraEntries unit-testable — importing the
+// makes collectRoutes / buildSitemapExtraEntries unit-testable: importing the
 // module no longer fires the build-time bake (which would fail with no build/ dir).
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((err) => {
