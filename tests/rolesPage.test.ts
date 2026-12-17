@@ -122,8 +122,9 @@ test('no page links to /roles; it is reachable by direct link only', () => {
         const src = fs.readFileSync(p, 'utf8');
         if (/(?:to|href)=["{`']+\/roles\b|["'`]\/roles["'`#?]/.test(src)) {
           const rel = path.relative(root, p);
-          // The route table and the unlisted meta map are the only places allowed to name it.
-          if (rel !== 'App.tsx' && rel !== 'seoMeta.ts') offenders.push(rel);
+          // Only the route table, the unlisted meta map, and the analytics route
+          // allowlist may name it; none of them is a link.
+          if (!['App.tsx', 'seoMeta.ts', path.join('analytics', 'ctaClick.ts')].includes(rel)) offenders.push(rel);
         }
       }
     }
@@ -137,4 +138,26 @@ test('the old /connect#recruiter-fast-track deep link forwards to /roles', () =>
   const connect = slice('const ConnectPage', 'const RolesPage');
   assert.match(connect, /hash === '#recruiter-fast-track'/);
   assert.match(connect, /navigate\('\/roles', \{ replace: true \}\)/);
+});
+
+// Review pipeline (PR 314): a direct /roles visit must get the same page security
+// headers as /connect, and recruiter CTA events must keep their source page.
+test('/roles and /roles/ get the page CSP and anti-framing headers', () => {
+  const config = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8')) as {
+    headers: Array<{ source: string; headers: Array<{ key: string; value: string }> }>;
+  };
+  for (const url of ['/roles', '/roles/', '/connect']) {
+    const rule = config.headers.find(
+      (r) => !r.source.includes(':') && new RegExp(`^${r.source}$`).test(url) && r.headers.some((h) => h.key === 'Content-Security-Policy'),
+    );
+    assert.ok(rule, `${url}: no page CSP rule`);
+    const csp = rule.headers.find((h) => h.key === 'Content-Security-Policy')!.value;
+    assert.match(csp, /frame-ancestors 'none'/, `${url}: anti-framing`);
+  }
+});
+
+test('recruiter CTA events on /roles keep their source page', async () => {
+  const { routeForAnalytics } = await import('../analytics/ctaClick');
+  assert.equal(routeForAnalytics('/roles'), '/roles');
+  assert.equal(routeForAnalytics('/roles/'), '/roles');
 });

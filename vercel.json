@@ -480,7 +480,7 @@
       ]
     },
     {
-      "source": "/(about|ecosystem|proof|works|thoughts|guides|diagrams|notes|speaking|connect|legal|privacy|imprint)",
+      "source": "/(about|ecosystem|proof|works|thoughts|guides|diagrams|notes|speaking|connect|roles|legal|privacy|imprint)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -505,7 +505,7 @@
       ]
     },
     {
-      "source": "/(about|ecosystem|proof|works|thoughts|guides|diagrams|notes|speaking|connect|legal|privacy|imprint)/",
+      "source": "/(about|ecosystem|proof|works|thoughts|guides|diagrams|notes|speaking|connect|roles|legal|privacy|imprint)/",
       "headers": [
         {
           "key": "Content-Security-Policy",

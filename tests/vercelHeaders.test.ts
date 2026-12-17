@@ -128,8 +128,8 @@ test('no source pattern uses invalid Vercel path-to-regexp "/?" suffix and secur
   );
   for (const required of [
     '/',
-    '/(about|ecosystem|proof|works|thoughts|guides|diagrams|notes|speaking|connect|legal|privacy|imprint)',
-    '/(about|ecosystem|proof|works|thoughts|guides|diagrams|notes|speaking|connect|legal|privacy|imprint)/',
+    '/(about|ecosystem|proof|works|thoughts|guides|diagrams|notes|speaking|connect|roles|legal|privacy|imprint)',
+    '/(about|ecosystem|proof|works|thoughts|guides|diagrams|notes|speaking|connect|roles|legal|privacy|imprint)/',
     '/(case-studies|thoughts|guides|diagrams|notes)/([^/]+)',
     '/(case-studies|thoughts|guides|diagrams|notes)/([^/]+)/',
     '/works/([^/]+)',
