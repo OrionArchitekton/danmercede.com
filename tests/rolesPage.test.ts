@@ -137,7 +137,8 @@ test('no page links to /roles; it is reachable by direct link only', () => {
 test('the old /connect#recruiter-fast-track deep link forwards to /roles', () => {
   const connect = slice('const ConnectPage', 'const RolesPage');
   assert.match(connect, /hash === '#recruiter-fast-track'/);
-  assert.match(connect, /navigate\('\/roles', \{ replace: true \}\)/);
+  // Campaign tags on a saved link survive the forward (the analytics redactor filters them).
+  assert.match(connect, /navigate\(\{ pathname: '\/roles', search \}, \{ replace: true \}\)/);
 });
 
 // Review pipeline (PR 314): a direct /roles visit must get the same page security

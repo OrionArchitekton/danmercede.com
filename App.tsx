@@ -2946,12 +2946,13 @@ const SpeakingPage = () => {
 
 const ConnectPage = () => {
   usePageMeta();
-  const { hash } = useLocation();
+  const { hash, search } = useLocation();
   const navigate = useNavigate();
-  // The recruiter fast-track moved to /roles (Dan n1863); forward the old anchor.
+  // The recruiter fast-track moved to /roles (Dan n1863); forward the old anchor,
+  // keeping any campaign tags (the analytics redactor filters them).
   useEffect(() => {
-    if (hash === '#recruiter-fast-track') navigate('/roles', { replace: true });
-  }, [hash, navigate]);
+    if (hash === '#recruiter-fast-track') navigate({ pathname: '/roles', search }, { replace: true });
+  }, [hash, search, navigate]);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [selectedIntentId, setSelectedIntentId] = useState<string>(CONTACT_INTENTS[0]?.id ?? 'implementation');
   const selectedIntent = CONTACT_INTENTS.find((i) => i.id === selectedIntentId) ?? CONTACT_INTENTS[0];
