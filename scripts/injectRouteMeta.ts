@@ -20,6 +20,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
   ROUTE_META,
+  UNLISTED_ROUTE_META,
   caseStudyMeta,
   caseStudyPaths,
   thoughtMeta,
@@ -101,6 +102,11 @@ export function collectRoutes(diagrams: Diagram[] = DIAGRAMS): Array<{ path: str
   // Static routes, excluding the homepage (build/index.html is already the homepage).
   for (const [routePath, meta] of Object.entries(ROUTE_META)) {
     if (routePath === '/') continue;
+    routes.push({ path: routePath, meta });
+  }
+  // Unlisted routes (noindex, reachable by direct link only). Baked so the link
+  // serves a real page instead of the 404 file; never sitemapped.
+  for (const [routePath, meta] of Object.entries(UNLISTED_ROUTE_META)) {
     routes.push({ path: routePath, meta });
   }
   // Dynamic case-study routes, derived from committed content.
@@ -206,12 +212,13 @@ async function main() {
   for (const { path: routePath, meta } of routes) {
     // 1) per-route <head> meta (title/og/twitter/canonical)
     let html = injectSeoBlock(baseHtml, renderSeoBlock(routePath, meta));
-    // 2) per-route JSON-LD (Article/ProfilePage + BreadcrumbList) — W4
+    // 2) per-route JSON-LD (Article/ProfilePage + BreadcrumbList), W4.
+    // A noindex route gets none, matching the runtime head (usePageMeta).
     html = injectBlock(
       html,
       JSONLD_BLOCK_START,
       JSONLD_BLOCK_END,
-      renderRouteJsonLd(routePath, meta),
+      meta.noindex ? '' : renderRouteJsonLd(routePath, meta),
       '  ',
     );
     // 3) the real page render inside #root
@@ -262,7 +269,7 @@ async function main() {
 
   console.log(
     `[injectRouteMeta] wrote ${written} per-route static HTML files ` +
-      `(${routes.length} routes: ${Object.keys(ROUTE_META).length - 1} static + ` +
+      `(${routes.length} routes: ${Object.keys(ROUTE_META).length - 1} static + ${Object.keys(UNLISTED_ROUTE_META).length} unlisted + ` +
       `${caseStudyPaths().length} case studies + ${thoughtPaths().length} thoughts + ` +
       `${guidePaths().length} guides + ${proofCasePaths().length} proof cases + ` +
       `${diagramPaths().length} diagrams + ${notePaths().length} notes) ` +

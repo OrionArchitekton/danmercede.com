@@ -380,8 +380,8 @@ export const ABOUT_BIO = {
 export const CONTACT_EMAIL = "contact@danmercede.com";
 export const SPEAKING_CONTACT = {
   id: "speaking",
-  label: "Speaking",
-  detail: "Conference talks, meetups, and podcasts on running AI systems in production.",
+  label: "Speaking and workshops",
+  detail: "Conference talks, workshops, meetups, and podcasts on running AI systems in production.",
   subject: "Speaking inquiry",
 } as const;
 export const SPEAKING_ONE_SHEET_PATH = "/assets/Speaking_One_Sheet.pdf";
@@ -408,11 +408,14 @@ export const CONTACT_INTENTS: {
   subject?: string;
   href?: string;
 }[] = [
+  // Order is Dan's n1863 call: AI reliability audits and advisory first, then
+  // speaking and workshops, then open source. Role inquiries stay last; the
+  // recruiter fast-track lives on the unlisted /roles page.
   {
-    id: "employment",
-    label: "Hiring or team roles",
-    detail: "Full-time or contract roles in AI systems, platform, or forward-deployed engineering.",
-    subject: "Role inquiry",
+    id: "implementation",
+    label: "AI reliability audits and advisory",
+    detail: "Scoped AI reliability gates, offline evals, and workflow sprints run through Orion Intelligence Agency.",
+    href: AI_RELIABILITY_BRIDGE.href,
   },
   SPEAKING_CONTACT,
   {
@@ -422,12 +425,16 @@ export const CONTACT_INTENTS: {
     subject: "Collaboration",
   },
   {
-    id: "implementation",
-    label: "AI implementation for your business",
-    detail: "Scoped AI reliability gates, offline evals, and workflow sprints run through Orion Intelligence Agency.",
-    href: AI_RELIABILITY_BRIDGE.href,
+    id: "employment",
+    label: "Hiring or team roles",
+    detail: "Full-time or contract roles in AI systems, platform, or forward-deployed engineering.",
+    subject: "Role inquiry",
   },
 ];
+
+// The role-inquiry intent, looked up by id so the /roles email link never
+// depends on list order.
+export const EMPLOYMENT_INTENT = CONTACT_INTENTS.find((i) => i.id === "employment")!;
 
 // One href per intent, shared by ConnectPage and the /connect prerender.
 export function contactHref(intent: { subject?: string; href?: string }): string {

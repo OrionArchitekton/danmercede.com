@@ -12,7 +12,7 @@ import type {
   SoftwareSourceCode,
   VideoObject,
 } from 'schema-dts';
-import { CASE_STUDIES, WORKS, REFERENCE_ARCHITECTURE_NOTICE } from './constants';
+import { CASE_STUDIES, WORKS, REFERENCE_ARCHITECTURE_NOTICE, RECRUITER_FAST_TRACK } from './constants';
 import { SPEAKING_JSONLD } from './speakingData';
 import { workShowcaseMeta, workShowcasePaths } from './worksShowcaseIndex';
 import { THOUGHTS_META, GUIDES_META, DIAGRAMS_META, NOTES_SEO } from './constants.meta.generated';
@@ -91,6 +91,10 @@ export interface RouteMeta {
   // description is length-capped for SERP display; structured data keeps the
   // complete text, so capping the tag costs no machine-readable detail.
   articleDescription?: string;
+  // An unlisted page (reachable by direct link only): the head says
+  // "noindex, follow" and claims no canonical or og:url, and the route gets no
+  // JSON-LD. Set only in UNLISTED_ROUTE_META, never in ROUTE_META.
+  noindex?: true;
 }
 
 // Static routes (mirrors the <Route> table in App.tsx). The homepage entry is
@@ -162,9 +166,9 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     schemaType: 'ProfilePage',
   },
   '/connect': {
-    title: 'Contact: Roles, Speaking, and Collaboration | Dan Mercede',
+    title: 'Contact: AI Reliability, Speaking, and Open Source | Dan Mercede',
     description:
-      'Contact Dan Mercede about hiring or team roles, speaking, open-source collaboration, or AI implementation work through Orion Intelligence Agency.',
+      'Contact Dan Mercede about AI reliability audits and advisory through Orion Intelligence Agency, speaking and workshops, or open-source collaboration.',
     schemaType: 'ContactPage',
   },
   '/legal': {
@@ -181,6 +185,17 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     title: 'Imprint: Entity Details | Dan Mercede',
     description:
       'Imprint and entity information for danmercede.com, operating entity, responsible person, jurisdiction.',
+  },
+};
+
+// Unlisted routes (Dan n1863): prerendered so a direct link gets a real page,
+// but kept OUT of ROUTE_META so they never reach the sitemap, the nav/footer
+// reachability set, llms.txt, or routeMetaFor (no JSON-LD). Each entry is noindex.
+export const UNLISTED_ROUTE_META: Record<string, RouteMeta> = {
+  '/roles': {
+    title: `${RECRUITER_FAST_TRACK.heading} | Dan Mercede`,
+    description: RECRUITER_FAST_TRACK.summary,
+    noindex: true,
   },
 };
 
@@ -581,13 +596,17 @@ export function renderSeoBlock(path: string, m: RouteMeta): string {
       : []),
     `  <title>${t}</title>`,
     `  <meta name="description" content="${d}" />`,
-    `  <meta name="robots" content="index, follow, max-image-preview:large" />`,
-    `  <link rel="canonical" href="${canonical}" />`,
+    ...(m.noindex
+      ? [`  <meta name="robots" content="noindex, follow" />`]
+      : [
+          `  <meta name="robots" content="index, follow, max-image-preview:large" />`,
+          `  <link rel="canonical" href="${canonical}" />`,
+        ]),
     `  <meta property="og:type" content="${m.ogType ?? 'profile'}" />`,
     `  <meta property="og:site_name" content="Dan Mercede" />`,
     `  <meta property="og:title" content="${t}" />`,
     `  <meta property="og:description" content="${d}" />`,
-    `  <meta property="og:url" content="${canonical}" />`,
+    ...(m.noindex ? [] : [`  <meta property="og:url" content="${canonical}" />`]),
     `  <meta property="og:image" content="${ogImageUrl}" />`,
     `  <meta property="og:image:type" content="${r.ogImageType}" />`,
     ...(r.ogImageWidth ? [`  <meta property="og:image:width" content="${r.ogImageWidth}" />`] : []),
@@ -675,6 +694,9 @@ function escapeJsonForHtml(json: string): string {
 export function routeMetaFor(pathname: string, diagrams: Diagram[] = DIAGRAMS_META): RouteMeta | null {
   const route = pathname.replace(/\/+$/, '') || '/';
   if (Object.prototype.hasOwnProperty.call(ROUTE_META, route)) return ROUTE_META[route];
+  // Unlisted pages resolve to the same noindex meta the build baked; callers
+  // emit no JSON-LD for a noindex page.
+  if (Object.prototype.hasOwnProperty.call(UNLISTED_ROUTE_META, route)) return UNLISTED_ROUTE_META[route];
   const slug = route.split('/').pop();
   if (caseStudyPaths().includes(route)) return caseStudyMeta(slug);
   if (thoughtPaths().includes(route)) return thoughtMeta(slug);

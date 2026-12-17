@@ -1,0 +1,140 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import {
+  AI_RELIABILITY_BRIDGE,
+  AI_RELIABILITY_TARGET_URL,
+  CONTACT_INTENTS,
+  FOOTER_LINKS,
+  NAV_ITEMS,
+  contactHref,
+} from '../constants';
+import { ROUTE_META, UNLISTED_ROUTE_META, renderSeoBlock, routeMetaFor } from '../seoMeta';
+import { buildSitemapExtraEntries, collectRoutes } from '../scripts/injectRouteMeta';
+
+/**
+ * Dan decision n1863 (2026-12-16): the recruiter content leaves the homepage and
+ * /connect for an unlisted /roles page. /connect leads with AI reliability audits
+ * and advisory (routed to OIA /ai-reliability), then speaking and workshops, then
+ * open source. /roles is reachable only by direct link: noindex, and absent from
+ * the sitemap, llms.txt, the nav, and the footer.
+ */
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const appSrc = fs.readFileSync(path.join(root, 'App.tsx'), 'utf8');
+const slice = (start: string, end: string) => {
+  const a = appSrc.indexOf(start);
+  const b = appSrc.indexOf(end, a);
+  assert.ok(a >= 0 && b > a, `App.tsx must contain ${start} before ${end}`);
+  return appSrc.slice(a, b);
+};
+
+test('the homepage no longer carries the hiring link', () => {
+  const home = slice('const HomePage', '\nconst ');
+  assert.doesNotMatch(home, /Hiring\?/);
+  assert.doesNotMatch(home, /home_recruiter/);
+  assert.doesNotMatch(home, /recruiter-fast-track/);
+  assert.doesNotMatch(home, /\/roles/);
+});
+
+test('/connect leads with AI reliability audits, then speaking and workshops, then open source', () => {
+  assert.deepEqual(
+    CONTACT_INTENTS.slice(0, 3).map((i) => i.id),
+    ['implementation', 'speaking', 'collaboration'],
+  );
+  const [audits, speaking, openSource] = CONTACT_INTENTS;
+  assert.equal(audits.label, 'AI reliability audits and advisory');
+  assert.equal(contactHref(audits), AI_RELIABILITY_BRIDGE.href);
+  assert.ok(
+    AI_RELIABILITY_TARGET_URL.startsWith('https://www.orionintelligenceagency.com/ai-reliability?'),
+    'the live bridge target is OIA /ai-reliability',
+  );
+  assert.equal(speaking.label, 'Speaking and workshops');
+  assert.match(openSource.label, /^Open source/);
+});
+
+test('/connect no longer renders the recruiter block or the resume download', () => {
+  const connect = slice('const ConnectPage', 'const RolesPage');
+  assert.doesNotMatch(connect, /RECRUITER_FAST_TRACK/);
+  assert.doesNotMatch(connect, /RESUME_PDF_PATH/);
+  assert.doesNotMatch(connect, /id="recruiter-fast-track"/);
+});
+
+test('/roles carries the recruiter content verbatim and keeps resume access', () => {
+  const roles = slice('const RolesPage', 'const LegalPage');
+  for (const token of [
+    'id="recruiter-fast-track"',
+    'HIRING &amp; TECHNICAL SCREENING // DUAL-TRACK',
+    '{RECRUITER_FAST_TRACK.heading}',
+    '{RECRUITER_FAST_TRACK.summary}',
+    '{RECRUITER_FAST_TRACK.logistics}',
+    'RECRUITER_FAST_TRACK.proofPills.map(',
+    'href={RESUME_PDF_PATH}',
+    'Download 1-page resume (PDF)',
+    'Email about a role',
+    'Inspect technical proof',
+  ]) {
+    assert.ok(roles.includes(token), `/roles is missing ${token}`);
+  }
+  assert.match(roles, /usePageMeta\(UNLISTED_ROUTE_META\['\/roles'\], \{ noindex: true \}\)/);
+  const employment = CONTACT_INTENTS.find((i) => i.id === 'employment');
+  assert.ok(employment, 'the role email keeps its intent');
+  assert.match(roles, /contactHref\(EMPLOYMENT_INTENT\)/);
+  assert.match(appSrc, /<Route path="\/roles" element=\{<RolesPage \/>\} \/>/);
+});
+
+test('/roles is unlisted: noindex, no canonical, and absent from ROUTE_META, the sitemap, llms.txt, nav and footer', () => {
+  assert.ok(!('/roles' in ROUTE_META), '/roles must not be a listed route');
+  const meta = UNLISTED_ROUTE_META['/roles'];
+  assert.ok(meta, '/roles has unlisted meta');
+  assert.equal(meta.noindex, true);
+  assert.deepEqual(routeMetaFor('/roles'), meta, 'the client resolves the same noindex meta the build bakes');
+
+  const head = renderSeoBlock('/roles', meta);
+  assert.match(head, /<meta name="robots" content="noindex, follow" \/>/);
+  assert.doesNotMatch(head, /rel="canonical"/);
+  assert.doesNotMatch(head, /og:url/);
+  assert.doesNotMatch(head, /index, follow, max-image-preview/);
+
+  const baked = collectRoutes().find((r) => r.path === '/roles');
+  assert.ok(baked, '/roles is prerendered so direct links get a real page');
+  assert.equal(baked.meta.noindex, true);
+
+  const sitemap = fs.readFileSync(path.join(root, 'public', 'sitemap.xml'), 'utf8') + buildSitemapExtraEntries();
+  assert.doesNotMatch(sitemap, /\/roles\b/);
+  const llms = fs.readFileSync(path.join(root, 'public', 'llms.txt'), 'utf8');
+  assert.doesNotMatch(llms, /\/roles\b/);
+  assert.ok(!NAV_ITEMS.some((n) => n.path === '/roles'));
+  assert.ok(!FOOTER_LINKS.some((l) => l.href === '/roles'));
+});
+
+test('no page links to /roles; it is reachable by direct link only', () => {
+  const offenders: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (['node_modules', 'build', 'build-ssr', 'tests', 'docs', 'specs', '.git'].includes(entry.name)) continue;
+      const p = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(p);
+      else if (/\.(tsx?|mjs|json|txt|xml|md|html)$/.test(entry.name)) {
+        const src = fs.readFileSync(p, 'utf8');
+        if (/(?:to|href)=["{`']+\/roles\b|["'`]\/roles["'`#?]/.test(src)) {
+          const rel = path.relative(root, p);
+          // The route table and the unlisted meta map are the only places allowed to name it.
+          if (rel !== 'App.tsx' && rel !== 'seoMeta.ts') offenders.push(rel);
+        }
+      }
+    }
+  };
+  walk(root);
+  assert.deepEqual(offenders, []);
+  assert.doesNotMatch(appSrc, /(?:to|href)=["{`']+\/roles\b/);
+});
+
+test('the old /connect#recruiter-fast-track deep link forwards to /roles', () => {
+  const connect = slice('const ConnectPage', 'const RolesPage');
+  assert.match(connect, /hash === '#recruiter-fast-track'/);
+  assert.match(connect, /navigate\('\/roles', \{ replace: true \}\)/);
+});
