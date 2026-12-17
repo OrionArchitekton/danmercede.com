@@ -441,6 +441,19 @@ export const THOUGHTS_META: ThoughtMeta[] = [
 
 export const GUIDES_META: GuideMeta[] = [
   {
+    "title": "How Do You Publish to PyPI Without Rebuilding What You Reviewed?",
+    "slug": "pypi-trusted-publishing-reviewed-bytes",
+    "date": "2026-12-17",
+    "automated": true,
+    "category": "Developer Tools",
+    "description": "Split a PyPI release into a credential-free build and a gated promotion, so Trusted Publishing uploads the exact files you reviewed.",
+    "lead": "Build once, review the files, then publish those same bytes. This guide walks through a two-workflow GitHub Actions setup where the job that can publish never builds anything.",
+    "readingMinutes": 7,
+    "formatLabels": [
+      "Code"
+    ]
+  },
+  {
     "title": "Can Grok in My Tesla Start Claude Code on My Home PC?",
     "slug": "tesla-grok-starts-claude-code-on-home-pc",
     "date": "2026-12-12",
