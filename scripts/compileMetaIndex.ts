@@ -17,9 +17,12 @@ const OUT_NOTES_INDEX = path.join(ROOT, 'constants.notes.index.ts');
 const FENCE = /^(\s*)```(.*)$/;
 const IMAGE = /^!\[([^\]]*)\]\(([^\s)]+)(?:\s+"([^"]*)")?\)\s*$/;
 
+function countWords(text: string): number {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
 function estimateMinutes(text: string): number {
-  const words = text.trim().split(/\s+/).filter(Boolean).length;
-  return Math.max(1, Math.round(words / 220));
+  return Math.max(1, Math.round(countWords(text) / 220));
 }
 
 function guideFormats(body: string, youtube?: string): string[] {
@@ -55,6 +58,7 @@ export function renderCoreMetaIndexBundle(): string {
     category,
     slug,
     readingMinutes: estimateMinutes(body),
+    wordCount: countWords(body),
   }));
 
   const guidesMeta: GuideMeta[] = GUIDES.map(

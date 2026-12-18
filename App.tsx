@@ -54,6 +54,8 @@ import {
   DEFAULT_OG_IMAGE_PATH,
   DEFAULT_META_DESCRIPTION,
   DEFAULT_TITLE,
+  DEFAULT_ROBOTS,
+  NOINDEX_ROBOTS,
 } from './seoMeta';
 
 import { SearchPalette, preloadSearchPalette } from './components/SearchPalette';
@@ -1380,7 +1382,7 @@ const upsertCanonical = (href: string) => {
 // are kept consistent with seoMeta.renderSeoBlock so the runtime head and the
 // crawler-facing static head agree.
 type PageMetaOverride = Partial<
-  Pick<RouteMeta, 'title' | 'description' | 'ogImage' | 'ogImageAlt' | 'ogType' | 'datePublished' | 'dateModified'>
+  Pick<RouteMeta, 'title' | 'description' | 'ogImage' | 'ogImageAlt' | 'ogType' | 'datePublished' | 'dateModified' | 'robots'>
 >;
 
 const usePageMeta = (override?: PageMetaOverride, opts?: { noindex?: boolean }) => {
@@ -1393,6 +1395,7 @@ const usePageMeta = (override?: PageMetaOverride, opts?: { noindex?: boolean }) 
   const overrideOgType = override?.ogType;
   const overrideDatePublished = override?.datePublished;
   const overrideDateModified = override?.dateModified;
+  const overrideRobots = override?.robots;
 
   useEffect(() => {
     // Normalize trailing slashes (except root) so /about and /about/ resolve the
@@ -1461,9 +1464,11 @@ const usePageMeta = (override?: PageMetaOverride, opts?: { noindex?: boolean }) 
 
     // Robots: indexable by default; the catch-all 404 opts into noindex so
     // unknown paths are not indexed as thin homepage duplicates (soft-404).
+    // Route-level robots overrides (e.g. thin essays or /notes) stay aligned
+    // with renderSeoBlock across client-side navigations.
     upsertMetaByName(
       "robots",
-      noindex ? "noindex, follow" : "index, follow, max-image-preview:large",
+      noindex ? NOINDEX_ROBOTS : (overrideRobots ?? base.robots ?? DEFAULT_ROBOTS),
     );
 
     // Route JSON-LD: the build bakes each page's graph into <head>, so after an
@@ -1481,6 +1486,7 @@ const usePageMeta = (override?: PageMetaOverride, opts?: { noindex?: boolean }) 
     overrideOgType,
     overrideDatePublished,
     overrideDateModified,
+    overrideRobots,
     noindex,
   ]);
 };
