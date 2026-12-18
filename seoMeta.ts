@@ -268,8 +268,17 @@ export function thoughtPaths(): string[] {
   return THOUGHTS_META.filter((t) => t.slug).map((t) => `/thoughts/${t.slug}`);
 }
 
+// Essays the sitemap may submit: the same robots policy as the page head (a
+// thin essay renders noindex, so it is left out here; its page still renders).
+export function indexableThoughtPaths(): string[] {
+  return THOUGHTS_META.filter((t) => t.slug && thoughtMeta(t.slug).robots !== NOINDEX_ROBOTS).map(
+    (t) => `/thoughts/${t.slug}`,
+  );
+}
+
 export function renderThoughtSitemapEntries(): string {
-  const blocks = THOUGHTS_META.filter((t) => t.slug).map((t) =>
+  const indexable = new Set(indexableThoughtPaths());
+  const blocks = THOUGHTS_META.filter((t) => t.slug && indexable.has(`/thoughts/${t.slug}`)).map((t) =>
     [
       '  <url>',
       `    <loc>${SITE_ORIGIN}/thoughts/${t.slug}</loc>`,

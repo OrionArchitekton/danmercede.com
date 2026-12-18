@@ -9,6 +9,8 @@ import {
   caseStudyPaths,
   worksMicrositePaths,
   thoughtPaths,
+  indexableThoughtPaths,
+  NOINDEX_ROBOTS,
   renderThoughtSitemapEntries,
   guidePaths,
   renderGuideSitemapEntries,
@@ -37,7 +39,8 @@ test('committed public/sitemap.xml exactly covers ROUTE_META ∪ case-study path
   assert.deepEqual(dupes, [], `Duplicate <loc> entries in public/sitemap.xml: ${dupes.join(', ')}`);
   const locs = new Set(locList);
   const expected = new Set([
-    ...Object.keys(ROUTE_META).map(toLoc),
+    // A noindex route (for example /notes) renders but is not submitted (PR 318).
+    ...Object.entries(ROUTE_META).filter(([, m]) => m.robots !== NOINDEX_ROBOTS).map(([p]) => toLoc(p)),
     ...caseStudyPaths().map(toLoc),
     ...worksMicrositePaths().map(toLoc),
   ]);
@@ -56,8 +59,10 @@ test('committed public/sitemap.xml exactly covers ROUTE_META ∪ case-study path
 test('renderThoughtSitemapEntries covers exactly the published THOUGHTS corpus (self-syncing)', () => {
   const xml = renderThoughtSitemapEntries();
   const locs = new Set([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => normalize(m[1].trim())));
-  const expected = thoughtPaths().map(toLoc);
+  // Thin essays render noindex and are left out of the sitemap (PR 318).
+  const expected = indexableThoughtPaths().map(toLoc);
   assert.ok(expected.length > 0, 'expected at least one published thought');
+  assert.ok(expected.length <= thoughtPaths().length);
   const missing = expected.filter((u) => !locs.has(u));
   const extra = [...locs].filter((u) => !expected.includes(u));
   assert.deepEqual(

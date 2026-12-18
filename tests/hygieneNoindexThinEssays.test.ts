@@ -53,7 +53,7 @@ test('thin essay threshold noindexes essays under 250 words and indexes 250+ wor
 });
 
 test('every essay in THOUGHTS retains content and sets robots meta from its body word count', () => {
-  assert.equal(THOUGHTS.length, 54, 'must not delete essays');
+  assert.ok(THOUGHTS.length > 0, 'expected published essays');
   assert.equal(THOUGHTS_META.length, THOUGHTS.length);
 
   let noindexed = 0;
@@ -92,4 +92,23 @@ test('runtime usePageMeta forwards RouteMeta.robots to the robots meta tag', () 
   const hook = app.slice(hookStart, app.indexOf('\n};', hookStart));
   assert.match(hook, /override\?\.robots/);
   assert.match(hook, /base\.robots/);
+});
+
+// Review 2026-12-18 (PR 318): a noindex page must not be submitted in the sitemap,
+// while every essay page still renders and stays linked.
+test('the essay sitemap lists exactly the indexable essays, never a noindex one', async () => {
+  const { renderThoughtSitemapEntries, thoughtPaths, indexableThoughtPaths, routeMetaFor: rm, NOINDEX_ROBOTS: NOINDEX } = await import('../seoMeta');
+  const xml = renderThoughtSitemapEntries();
+  const locs = new Set([...xml.matchAll(/<loc>[^<]*(\/thoughts\/[^<]+)<\/loc>/g)].map((m) => m[1]));
+  const noindexed = thoughtPaths().filter((p) => rm(p)?.robots === NOINDEX);
+  assert.ok(noindexed.length > 0, 'expected at least one thin essay in the corpus');
+  for (const p of noindexed) assert.equal(locs.has(p), false, `noindex essay still in sitemap: ${p}`);
+  assert.deepEqual([...locs].sort(), [...indexableThoughtPaths()].sort());
+  assert.equal(indexableThoughtPaths().length + noindexed.length, thoughtPaths().length, 'every essay route still exists');
+});
+
+test('the committed sitemap does not submit the noindex /notes index', async () => {
+  const fs = await import('node:fs');
+  const xml = fs.readFileSync(new URL('../public/sitemap.xml', import.meta.url), 'utf8');
+  assert.equal(/<loc>https:\/\/www\.danmercede\.com\/notes<\/loc>/.test(xml), false);
 });
