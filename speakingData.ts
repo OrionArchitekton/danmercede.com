@@ -44,6 +44,16 @@ export const DELIVERED_TALKS = [
   },
 ] as const;
 
+// One structured-data identity for the OpsWorld 2027 session: the companion page
+// owns the Event @id and url, /speaking references the same node, and both read
+// the schedule from here so a reschedule cannot leave two dates in the markup.
+export const OPSWORLD_2027_EVENT = {
+  id: 'https://www.danmercede.com/workshops/opsworld-2027#event',
+  url: 'https://www.danmercede.com/workshops/opsworld-2027',
+  startIso: '2027-02-09T13:00:00-08:00',
+  endIso: '2027-02-09T13:50:00-08:00',
+} as const;
+
 export const ACCEPTED_FUTURE_TALKS = [
   {
     id: 'opsworld-2027',
@@ -355,10 +365,10 @@ export const SPEAKING_JSONLD = {
     },
     {
       '@type': 'Event',
-      '@id': 'https://www.danmercede.com/speaking#opsworld-2027',
+      '@id': OPSWORLD_2027_EVENT.id,
       name: 'OpsWorld 2027: Close Incidents With Solution Docs and Check Runbook Freshness',
-      startDate: '2027-02-09T13:00:00-08:00',
-      endDate: '2027-02-09T13:50:00-08:00',
+      startDate: OPSWORLD_2027_EVENT.startIso,
+      endDate: OPSWORLD_2027_EVENT.endIso,
       eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
       eventStatus: 'https://schema.org/EventScheduled',
       location: {
@@ -372,7 +382,7 @@ export const SPEAKING_JSONLD = {
         },
       },
       performer: { '@id': 'https://www.danmercede.com/#person' },
-      url: 'https://www.developerweek.com/opsworld/#sessions',
+      url: OPSWORLD_2027_EVENT.url,
     },
     {
       '@type': 'Event',

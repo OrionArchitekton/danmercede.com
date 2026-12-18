@@ -15,7 +15,7 @@
  *   the OpsWorld sessions list already used on /speaking).
  */
 import type { Event } from 'schema-dts';
-import { ACCEPTED_FUTURE_TALKS } from './speakingData';
+import { ACCEPTED_FUTURE_TALKS, OPSWORLD_2027_EVENT } from './speakingData';
 import { SITE_ORIGIN } from './siteOrigin';
 
 export interface WorkshopAgendaItem {
@@ -92,8 +92,8 @@ export const OPSWORLD_2027_WORKSHOP: WorkshopPage = {
     dateLabel: 'Tuesday, February 9, 2027',
     timeLabel: '1:00 to 1:50 PM PST',
     dayLabel: 'PRO Workshops day',
-    startIso: '2027-02-09T13:00:00-08:00',
-    endIso: '2027-02-09T13:50:00-08:00',
+    startIso: OPSWORLD_2027_EVENT.startIso,
+    endIso: OPSWORLD_2027_EVENT.endIso,
     venue: 'Santa Clara Convention Center',
     attendance: 'Live, in person',
     format: '50-minute hands-on workshop; attendees follow along on their laptops',
@@ -118,7 +118,6 @@ export const OPSWORLD_2027_WORKSHOP: WorkshopPage = {
       { label: 'Laptop', detail: 'Bring a charged laptop. This is a live, follow-along workshop.' },
       { label: 'git', detail: 'Confirm git works in your terminal.', command: 'git --version' },
       { label: 'Python 3.11+', detail: 'Confirm Python 3.11 or newer is on your PATH.', command: 'python3 --version' },
-      { label: 'Starter repository', detail: 'Clone the starter repository listed under Session materials before you arrive.' },
     ],
     // TODO(Dan): add the setup verification command for the starter repo.
     starterRepoVerifyCommand: null,

@@ -203,8 +203,8 @@ test('the companion page renders the locked facts, shows every open TODO(Dan) as
     assert.ok(out.includes(fact), `missing fact: ${fact}`);
   }
   assert.equal((out.match(/<h1\b/g) ?? []).length, 1);
+  // No minimum: filling a TODO(Dan) slot must never fail this test.
   const pending = countPendingSlots(OPSWORLD_2027_WORKSHOP);
-  assert.ok(pending >= 8, `expected the open TODO(Dan) slots, got ${pending}`);
   assert.equal((out.match(/To be announced/g) ?? []).length, pending, 'each open slot renders exactly once');
   assert.equal((out.match(/data-tba=""/g) ?? []).length, pending);
   assert.doesNotMatch(out, /TODO/, 'the raw marker never reaches the page');
@@ -237,4 +237,32 @@ test('analytics attributes the companion page by its own route, and unknown work
   assert.equal(routeForAnalytics(WORKSHOP_ROUTE), WORKSHOP_ROUTE);
   assert.equal(routeForAnalytics(`${WORKSHOP_ROUTE}/`), WORKSHOP_ROUTE);
   assert.equal(routeForAnalytics('/workshops/someone-typed-this'), '/workshops/other');
+});
+
+// Review finding (PR 317): one session, one structured-data identity. /speaking and
+// the companion page emit the same Event @id, url and dates.
+test('/speaking and the companion page describe OpsWorld 2027 as one Event', () => {
+  const eventsOn = (route: string) =>
+    (JSON.parse(routeJsonLdText(route, routeMetaFor(route)!))['@graph'] as Array<Record<string, unknown>>).filter(
+      (n) => n['@type'] === 'Event' && String(n['@id']).includes('opsworld'),
+    );
+  const [onSpeaking] = eventsOn('/speaking');
+  const [onPage] = eventsOn(WORKSHOP_ROUTE);
+  assert.ok(onSpeaking && onPage, 'both routes emit the OpsWorld Event');
+  for (const key of ['@id', 'url', 'startDate', 'endDate']) {
+    assert.equal(onSpeaking[key], onPage[key], key);
+  }
+  assert.equal(onPage['@id'], `${SITE_ORIGIN}${WORKSHOP_ROUTE}#event`);
+});
+
+// Review finding (PR 317): while the starter repo is unannounced, the checklist must
+// not tell attendees to clone it before they arrive.
+test('the starter repo checklist item asks for a clone only once the repo is announced', () => {
+  const render = (w: typeof OPSWORLD_2027_WORKSHOP) => html(React.createElement(WorkshopView, { workshop: w }), WORKSHOP_ROUTE);
+  const unset = render({ ...OPSWORLD_2027_WORKSHOP, materials: { ...OPSWORLD_2027_WORKSHOP.materials, starterRepoUrl: null } });
+  assert.doesNotMatch(unset, /Clone the starter repository[^<]*before you arrive/);
+  assert.match(unset, /once it is announced/);
+  const set = render({ ...OPSWORLD_2027_WORKSHOP, materials: { ...OPSWORLD_2027_WORKSHOP.materials, starterRepoUrl: 'https://example.org/repo' } });
+  assert.match(set, /Clone the starter repository before you arrive/);
+  assert.doesNotMatch(set, /once it is announced/);
 });

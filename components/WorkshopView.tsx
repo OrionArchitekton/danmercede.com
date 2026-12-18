@@ -98,6 +98,12 @@ export const WorkshopView = ({ workshop: w }: { workshop: WorkshopPage }) => (
             </li>
           ))}
           <li className="meridian-plate rounded-sm p-4">
+            <strong className="text-white">Starter repository:</strong>{' '}
+            {w.materials.starterRepoUrl === null
+              ? 'Clone the starter repository once it is announced under Session materials.'
+              : 'Clone the starter repository before you arrive (link under Session materials).'}
+          </li>
+          <li className="meridian-plate rounded-sm p-4">
             <strong className="text-white">Setup check command:</strong> <Value value={w.setup.starterRepoVerifyCommand} />
           </li>
         </ul>
