@@ -159,6 +159,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     description:
       'Short working notes, experiment logs, and operational checks from running owned AI workflows.',
     schemaType: 'CollectionPage',
+    robots: NOINDEX_ROBOTS,
   },
   '/speaking': {
     title: 'Speaking & Technical Workshops | Dan Mercede',

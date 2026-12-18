@@ -1908,9 +1908,9 @@ export const NOTES_SEO: NoteSeo[] = [
   },
   {
     "slug": "2026-03-03-governed-memory-as-infrastructure-in-a",
-    "title": "Governed Memory as Infrastructure in the Control Plan",
+    "title": "Governed Memory as Infrastructure in the Control Plane",
     "date": "2026-03-03T06:26:09+00:00",
-    "claim": "Governed Memory functions as a foundational infrastructure within the Cosmocrat system's Control Plan, providing an immutable and auditable record of all operational d..."
+    "claim": "Governed Memory functions as a foundational infrastructure within the Cosmocrat system's Control Plane, providing an immutable and auditable record of all operational..."
   },
   {
     "slug": "2026-02-25-gateway-only-llm-routing-enforced",
