@@ -45,6 +45,36 @@ async function loadRender(): Promise<(url: string) => string> {
   return ((await import(pathToFileURL(ssrEntry).href)) as { render: (url: string) => string }).render;
 }
 
+// n1956 (1) offer path: every commercial OIA CTA in the built pages resolves to the
+// Track B bridge, and /works offers the OIA audit instead of the five-day readout.
+// /connect is out of scope here (PR 314 reorders it).
+test('built pages route every commercial OIA CTA through AI_RELIABILITY_BRIDGE.href', () => {
+  const commercial: [string, string][] = [
+    ['/', 'home_implementation'],
+    ['/ecosystem', 'ecosystem_readiness'],
+    ['/proof', 'proof_readiness'],
+    ['/proof', 'proof_runnable_callout'],
+    [`/case-studies/${CASE_STUDIES[0].slug}`, 'case_study'],
+    ['/thoughts', 'thoughts_routing'],
+    ['/works', 'works_availability'],
+    ['/works', 'works_outbound_rail'],
+  ];
+  for (const [route, loc] of commercial) {
+    const doc = new JSDOM(rootOf(fs.readFileSync(fileFor(route), 'utf8')).inner).window.document;
+    const anchors = [
+      ...doc.querySelectorAll(`a[data-cta-location="${loc}"]`),
+      ...doc.querySelectorAll(`[data-cta-location="${loc}"] a`),
+    ].filter((a) => /orionintelligenceagency\.com/.test(a.getAttribute('href') ?? ''));
+    assert.ok(anchors.length > 0, `${route} ${loc}: an OIA CTA must render`);
+    for (const a of anchors) assert.equal(a.getAttribute('href'), AI_RELIABILITY_BRIDGE.href, `${route} ${loc}`);
+  }
+  for (const route of new Set(commercial.map(([r]) => r))) {
+    assert.ok(!rootOf(fs.readFileSync(fileFor(route), 'utf8')).inner.includes(`href="${READINESS_SCAN.href.replace(/&/g, '&amp;')}"`), `${route}: no hub Readiness Scan CTA`);
+  }
+  const works = decode(rootOf(fs.readFileSync(fileFor('/works'), 'utf8')).inner);
+  assert.doesNotMatch(works, /five-day readout|readout on your own logs/i);
+});
+
 test('Works links each reference architecture to its published diagram and companion repository', () => {
   const worksPage = rootOf(fs.readFileSync(fileFor('/works'), 'utf8')).inner;
   for (const study of CASE_STUDIES) {
@@ -488,7 +518,8 @@ test('the homepage links to reading, speaking, implementation and moved proof in
   const essay = [...THOUGHTS].sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug))[0];
   assert.deepEqual([...desk.querySelectorAll('a')].map((link) => link.getAttribute('href')),
     [`/guides/${guide.slug}`, `/thoughts/${essay.slug}`, '/guides', '/thoughts']);
-  assert.equal(main.querySelectorAll(`a[href="${READINESS_SCAN.href}"]`).length, 1);
+  assert.equal(main.querySelectorAll(`a[href="${AI_RELIABILITY_BRIDGE.href}"]`).length, 1);
+  assert.equal(main.querySelectorAll(`a[href="${READINESS_SCAN.href}"]`).length, 0);
   assert.ok(main.querySelector('a[href="/connect#speaking"]')?.closest('section')?.textContent?.includes(UPCOMING_SPEAKING.event));
   assert.equal(main.querySelectorAll('button[aria-pressed], button[aria-haspopup="dialog"], a[download]').length, 0);
 });

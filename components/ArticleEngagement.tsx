@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Copy, Share2, ArrowRight, ExternalLink } from 'lucide-react';
-import { WORKS, NEWSLETTER, AGENT_GUIDE_NEXT_STEP, guideMatchesLens } from '../constants';
-import { GUIDES_META as GUIDES, THOUGHTS_META as THOUGHTS } from '../constants.meta.generated';
+import { NEWSLETTER, AGENT_GUIDE_NEXT_STEP, guideMatchesLens } from '../constants';
 import { SITE_ORIGIN } from '../seoMeta';
-import { guideJourney } from '../contentDiscovery';
+import { guideJourney, selectTopicClusterGuides } from '../contentDiscovery';
 import { taggedShareUrl } from '../analytics/guideJourney';
 
 export function estimateReadingMinutes(text: string): number {
@@ -197,64 +196,32 @@ export const RelatedContentShelf: React.FC<{
       </aside>
     );
   }
-  const nextGuides = GUIDES.filter((g) => !(kind === 'guide' && g.slug === currentSlug)).slice(0, 2);
-  const nextEssay = THOUGHTS.find((t) => !(kind === 'essay' && t.slug === currentSlug));
-  const featuredWork = WORKS.find((w) => w.slug === (kind === 'guide' ? 'failclosed' : 'proctor')) ?? WORKS[0];
+  const clusterGuides = selectTopicClusterGuides(kind, currentSlug, 3);
 
   return (
     <aside aria-label="Continue reading" className="mt-14 pt-10 border-t border-white/10">
       <div className="flex items-baseline justify-between gap-4 mb-6">
         <h2 className="text-xl font-bold text-white">Continue exploring</h2>
-        <Link to="/works" className="inline-flex min-h-[44px] items-center font-mono text-xs text-copper-400 hover:text-copper-300">
-          All tools &amp; projects
+        <Link to="/guides" className="inline-flex min-h-[44px] items-center font-mono text-xs text-copper-400 hover:text-copper-300">
+          All guides
         </Link>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {nextGuides.slice(0, 1).map((g) => (
+        {clusterGuides.map(({ guide, lensLabel }) => (
           <Link
-            key={g.slug}
-            to={`/guides/${g.slug}`}
+            key={guide.slug}
+            to={`/guides/${guide.slug}`}
             className="group meridian-plate flex flex-col p-5 rounded-lg hover:border-copper-500/40 transition-colors"
           >
-            <span className="font-mono text-xs text-copper-400 mb-2">Guide · {g.category}</span>
+            <span className="font-mono text-xs text-copper-400 mb-2">{lensLabel} · Guide</span>
             <span className="text-base font-semibold text-white group-hover:text-copper-300 transition-colors mb-2">
-              {g.title}
+              {guide.title}
             </span>
             <span className="mt-auto inline-flex min-h-[44px] items-center gap-1 text-xs font-mono text-slate-300 group-hover:text-copper-300">
               Read guide <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </span>
           </Link>
         ))}
-
-        {nextEssay && (
-          <Link
-            to={`/thoughts/${nextEssay.slug}`}
-            className="group meridian-plate flex flex-col p-5 rounded-lg hover:border-copper-500/40 transition-colors"
-          >
-            <span className="font-mono text-xs text-copper-400 mb-2">Essay · {nextEssay.category}</span>
-            <span className="text-base font-semibold text-white group-hover:text-copper-300 transition-colors mb-2">
-              {nextEssay.title}
-            </span>
-            <span className="mt-auto inline-flex min-h-[44px] items-center gap-1 text-xs font-mono text-slate-300 group-hover:text-copper-300">
-              Read essay <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </span>
-          </Link>
-        )}
-
-        {featuredWork && (
-          <a
-            href={featuredWork.link || featuredWork.repo}
-            className="group meridian-plate flex flex-col p-5 rounded-lg hover:border-copper-500/40 transition-colors"
-          >
-            <span className="font-mono text-xs text-copper-400 mb-2">Tool · {featuredWork.category}</span>
-            <span className="text-base font-semibold text-white group-hover:text-copper-300 transition-colors mb-2">
-              {featuredWork.title}
-            </span>
-            <span className="mt-auto inline-flex min-h-[44px] items-center gap-1 text-xs font-mono text-slate-300 group-hover:text-copper-300">
-              Inspect build <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </span>
-          </a>
-        )}
       </div>
 
       <div className="mt-6 meridian-plate-accent rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

@@ -9,7 +9,7 @@ import ArticleLayout from './components/ArticleLayout';
 import FollowFieldNotes from './components/FollowFieldNotes';
 import GuideEmailSignup from './components/EmailSignup';
 import { KnowledgeGraphContext, KNOWLEDGE_GRAPH_SLUG } from './components/KnowledgeGraphContext';
-import { PRIORITY_GUIDE_SLUGS } from './contentDiscovery';
+import { PRIORITY_GUIDE_SLUGS, groupGuidesByLensTracks } from './contentDiscovery';
 import { GuideMetadata } from './components/GuideMetadata';
 import GuideVideo from './components/GuideVideo';
 import Analytics from './components/Analytics';
@@ -32,6 +32,7 @@ import { NAV_ITEMS, IDENTITY_LINE, UPCOMING_SPEAKING, BELIEFS, VENTURES, PRIMARY
 import { THOUGHTS_META as THOUGHTS, GUIDES_META as GUIDES, DIAGRAMS_META as DIAGRAMS, NOTES_SEO } from './constants.meta.generated';
 import { selectThoughts, selectLatestThoughts, isLaneGroupedThoughtsView } from './thoughtsIndex';
 import { guideReviewStamp } from './guideStamp';
+import { OFFER_PATH } from './constants';
 import { PROOF_CASES } from './constants.cases.generated';
 import { evidenceClassScopeNote } from './data/proofCases';
 
@@ -55,6 +56,8 @@ import {
   DEFAULT_OG_IMAGE_PATH,
   DEFAULT_META_DESCRIPTION,
   DEFAULT_TITLE,
+  DEFAULT_ROBOTS,
+  NOINDEX_ROBOTS,
 } from './seoMeta';
 
 import { SearchPalette, preloadSearchPalette } from './components/SearchPalette';
@@ -569,8 +572,8 @@ const HomePage = () => {
         </section>
         <section className="meridian-plate rounded-lg p-6 mt-5 sm:mt-0">
           <h2 className="text-2xl sm:text-3xl font-medium tracking-tight text-white">Implementation</h2>
-          <p className="mt-2 max-w-[44ch] text-sm text-slate-300">I work through Orion Intelligence Agency on fixed-scope AI workflows: start with a Readiness Scan, then ship one workflow your team can run and own, with zero forced retainers.</p>
-          <a href={READINESS_SCAN.href} {...linkTargetProps(READINESS_SCAN.href)} data-cta-location="home_implementation" className={`mt-3 ${HOME_LINK}`}>
+          <p className="mt-2 max-w-[44ch] text-sm text-slate-300">{OFFER_PATH.home}</p>
+          <a href={AI_RELIABILITY_BRIDGE.href} {...linkTargetProps(AI_RELIABILITY_BRIDGE.href)} data-cta-location="home_implementation" className={`mt-3 ${HOME_LINK}`}>
             Work with OIA <ExternalLink className="size-3.5" aria-hidden="true" />
           </a>
         </section>
@@ -912,16 +915,16 @@ const EcosystemPage = () => {
         <div className="max-w-4xl mx-auto px-6 text-center">
           <p className="folio-index text-copper-400 mb-2">ONE WORKFLOW ENTRY</p>
           <a
-            href={READINESS_SCAN.href}
+            href={AI_RELIABILITY_BRIDGE.href}
             data-cta-location="ecosystem_readiness"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-[48px] items-center justify-center px-8 py-3 text-sm font-semibold tracking-wider uppercase transition-colors border border-copper-300 bg-copper-300 text-slate-950 hover:bg-copper-400 rounded-sm"
           >
-            {READINESS_SCAN.cta}
+            {OFFER_PATH.cta}
           </a>
           <p className="text-slate-300 text-xs font-mono mt-4">
-            {READINESS_SCAN.deliverables.join(' · ')}
+            {OFFER_PATH.detail}
           </p>
         </div>
       </div>
@@ -1037,16 +1040,16 @@ const ReadinessScanCTA = () => (
     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
       <div>
         <p className="text-white text-lg font-semibold mb-1">Start with one workflow and clear ownership.</p>
-        <p className="text-sm text-slate-300">Workflow readiness map. Failure-mode heatmap. Ownership and handoff plan. 30/60/90 rollout roadmap.</p>
+        <p className="text-sm text-slate-300">{OFFER_PATH.detail}</p>
       </div>
       <a
-        href={READINESS_SCAN.href}
+        href={AI_RELIABILITY_BRIDGE.href}
         data-cta-location="proof_readiness"
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 bg-copper-300 hover:bg-copper-400 text-slate-950 text-sm font-semibold rounded-sm transition-colors whitespace-nowrap"
+        className="inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 bg-copper-300 hover:bg-copper-400 text-slate-950 text-sm font-semibold rounded-sm transition-colors"
       >
-        {READINESS_SCAN.cta}
+        {OFFER_PATH.cta}
         <ArrowRight className="w-4 h-4" aria-hidden="true" />
       </a>
     </div>
@@ -1374,7 +1377,7 @@ const upsertCanonical = (href: string) => {
 // are kept consistent with seoMeta.renderSeoBlock so the runtime head and the
 // crawler-facing static head agree.
 type PageMetaOverride = Partial<
-  Pick<RouteMeta, 'title' | 'description' | 'ogImage' | 'ogImageAlt' | 'ogType' | 'datePublished' | 'dateModified'>
+  Pick<RouteMeta, 'title' | 'description' | 'ogImage' | 'ogImageAlt' | 'ogType' | 'datePublished' | 'dateModified' | 'robots'>
 >;
 
 const usePageMeta = (override?: PageMetaOverride, opts?: { noindex?: boolean }) => {
@@ -1387,6 +1390,7 @@ const usePageMeta = (override?: PageMetaOverride, opts?: { noindex?: boolean }) 
   const overrideOgType = override?.ogType;
   const overrideDatePublished = override?.datePublished;
   const overrideDateModified = override?.dateModified;
+  const overrideRobots = override?.robots;
 
   useEffect(() => {
     // Normalize trailing slashes (except root) so /about and /about/ resolve the
@@ -1455,9 +1459,11 @@ const usePageMeta = (override?: PageMetaOverride, opts?: { noindex?: boolean }) 
 
     // Robots: indexable by default; the catch-all 404 opts into noindex so
     // unknown paths are not indexed as thin homepage duplicates (soft-404).
+    // Route-level robots overrides (e.g. thin essays or /notes) stay aligned
+    // with renderSeoBlock across client-side navigations.
     upsertMetaByName(
       "robots",
-      noindex ? "noindex, follow" : "index, follow, max-image-preview:large",
+      noindex ? NOINDEX_ROBOTS : (overrideRobots ?? base.robots ?? DEFAULT_ROBOTS),
     );
 
     // Route JSON-LD: the build bakes each page's graph into <head>, so after an
@@ -1475,6 +1481,7 @@ const usePageMeta = (override?: PageMetaOverride, opts?: { noindex?: boolean }) 
     overrideOgType,
     overrideDatePublished,
     overrideDateModified,
+    overrideRobots,
     noindex,
   ]);
 };
@@ -1816,7 +1823,7 @@ const CaseStudyPage = () => {
           <a href="/works#reference-architectures" className="font-mono text-sm text-copper-400 hover:text-copper-300">
             Browse reference architectures
           </a>
-          <a href={READINESS_SCAN.href} target="_blank" rel="noopener noreferrer" data-cta-location="case_study"
+          <a href={AI_RELIABILITY_BRIDGE.href} target="_blank" rel="noopener noreferrer" data-cta-location="case_study"
             className="inline-flex items-center gap-2 rounded-sm border border-copper-500/30 px-5 py-3 font-mono text-sm text-copper-400 hover:bg-copper-500/10">
             {READINESS_SCAN.cta}
           </a>
@@ -2152,6 +2159,9 @@ const WorksPage = () => {
           <p className="text-base text-slate-300 mb-6 leading-relaxed">{WORKS_HUB.pilot}</p>
           <div data-cta-location="works_availability" className="flex flex-wrap items-center gap-4">
             <Button to={WORKS_HUB.contactHref} variant="primary">Get in touch</Button>
+            <a href={WORKS_HUB.pilotHref} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-mono text-copper-300 hover:text-copper-400 underline underline-offset-4">
+              {WORKS_HUB.pilotCta} <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+            </a>
           </div>
         </div>
       </Section>
@@ -2219,7 +2229,7 @@ const ThoughtsPage = () => {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-t border-white/10 pt-6 mt-6">
               <p className="text-slate-400 text-sm max-w-xl">
                 Looking for AI strategy or implementation help?{' '}
-                <a href={READINESS_SCAN.href} target="_blank" rel="noopener noreferrer" data-cta-location="thoughts_routing" className="text-copper-400 hover:text-copper-300 underline underline-offset-4">
+                <a href={AI_RELIABILITY_BRIDGE.href} target="_blank" rel="noopener noreferrer" data-cta-location="thoughts_routing" className="text-copper-400 hover:text-copper-300 underline underline-offset-4">
                   Work with OIA on one workflow.
                 </a>
               </p>
@@ -2497,9 +2507,28 @@ const GuidesPage = () => {
   }, []);
 
   const normalizedQuery = query.trim().toLowerCase();
+  const isTrackGroupedView = activeLens === 'all' && !normalizedQuery;
+  const { tracks: guideTracks, unlensed: unlensedGuides } = groupGuidesByLensTracks(GUIDES);
   const visibleGuides = GUIDES.filter((guide: Guide) =>
     (!normalizedQuery || guideSearchText(guide).includes(normalizedQuery)) &&
     guideMatchesLens(guide, activeLens),
+  );
+  const renderGuideRow = (guide: Guide, index: number) => (
+    <Link
+      key={guide.slug}
+      to={`/guides/${guide.slug}`}
+      className="group grid min-h-28 grid-cols-[2.25rem_1fr_auto] items-center gap-4 border-b border-white/10 py-5 transition-colors hover:bg-white/[0.025] md:grid-cols-[4rem_9rem_1fr_7rem_2rem] md:px-3"
+    >
+      <span className="font-mono text-xs text-copper-400 tabular-nums">{String(index + 1).padStart(2, '0')}</span>
+      <span className="hidden font-mono text-xs uppercase tracking-wider text-slate-400 md:block">{guide.category}</span>
+      <span className="text-lg font-medium leading-snug text-white group-hover:text-copper-300 md:text-2xl/8">
+        {guide.title}
+        <span className={`${META} mt-1 block md:hidden`}>{guide.category} · {guide.date}</span>
+        <GuideMetadata guide={guide} />
+      </span>
+      <span className="hidden text-right font-mono text-xs text-slate-400 tabular-nums md:block">{guide.date}</span>
+      <ChevronRight size={18} className="text-copper-300 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+    </Link>
   );
   return (
     <div className="pt-20">
@@ -2605,35 +2634,58 @@ const GuidesPage = () => {
           ))}
         </div>
         <p className="mb-4 font-mono text-xs uppercase tracking-wider text-slate-400" aria-live="polite">
-          {visibleGuides.length} {visibleGuides.length === 1 ? 'guide' : 'guides'}
+          {isTrackGroupedView
+            ? `${GUIDES.length} guides across ${guideTracks.length} tracks`
+            : `${visibleGuides.length} ${visibleGuides.length === 1 ? 'guide' : 'guides'}`}
         </p>
-        <div className="border-t border-white/15">
-          {visibleGuides.map((guide: Guide, index: number) => (
-            <Link
-              key={guide.slug}
-              to={`/guides/${guide.slug}`}
-              className="group grid min-h-28 grid-cols-[2.25rem_1fr_auto] items-center gap-4 border-b border-white/10 py-5 transition-colors hover:bg-white/[0.025] md:grid-cols-[4rem_9rem_1fr_7rem_2rem] md:px-3"
-            >
-              <span className="font-mono text-xs text-copper-400 tabular-nums">{String(index + 1).padStart(2, '0')}</span>
-              <span className="hidden font-mono text-xs uppercase tracking-wider text-slate-400 md:block">{guide.category}</span>
-              <span className="text-lg font-medium leading-snug text-white group-hover:text-copper-300 md:text-2xl/8">
-                {guide.title}
-                <span className={`${META} mt-1 block md:hidden`}>{guide.category} · {guide.date}</span>
-                <GuideMetadata guide={guide} />
-              </span>
-              <span className="hidden text-right font-mono text-xs text-slate-400 tabular-nums md:block">{guide.date}</span>
-              <ChevronRight size={18} className="text-copper-300 transition-transform group-hover:translate-x-1" aria-hidden="true" />
-            </Link>
-          ))}
-          {visibleGuides.length === 0 && (
-            <div className="flex min-h-40 flex-col items-start justify-center gap-4 border-b border-white/10">
-              <p className="text-slate-300">No field notes match that search.</p>
-              <button type="button" onClick={() => { setQuery(''); setActiveLens('all'); }} className="font-mono text-xs uppercase tracking-widest text-copper-400">
-                Clear filters
-              </button>
-            </div>
-          )}
-        </div>
+        {isTrackGroupedView ? (
+          <div className="space-y-14">
+            {guideTracks.map((track, trackIdx) => (
+              <div key={track.id} data-guide-track={track.id}>
+                <div className="mb-5 border-l-2 border-copper-500/50 pl-4 flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <h3 className="text-2xl font-bold text-white">{track.label}</h3>
+                    <p className="text-slate-400 text-sm mt-1">{track.description}</p>
+                  </div>
+                  <span className="font-mono text-xs text-slate-400 tabular-nums">
+                    Track {String(trackIdx + 1).padStart(2, '0')} · {track.guides.length} {track.guides.length === 1 ? 'guide' : 'guides'}
+                  </span>
+                </div>
+                <div className="border-t border-white/15">
+                  {track.guides.map((guide: Guide, index: number) => renderGuideRow(guide, index))}
+                </div>
+              </div>
+            ))}
+            {unlensedGuides.length > 0 && (
+              <div>
+                <div className="mb-5 border-l-2 border-white/20 pl-4 flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <h3 className="text-xl font-bold text-white">More guides</h3>
+                    <p className="text-slate-400 text-sm mt-1">Additional field guides outside the three core tracks.</p>
+                  </div>
+                  <span className="font-mono text-xs text-slate-400 tabular-nums">
+                    {unlensedGuides.length} {unlensedGuides.length === 1 ? 'guide' : 'guides'}
+                  </span>
+                </div>
+                <div className="border-t border-white/15">
+                  {unlensedGuides.map((guide: Guide, index: number) => renderGuideRow(guide, index))}
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="border-t border-white/15">
+            {visibleGuides.map((guide: Guide, index: number) => renderGuideRow(guide, index))}
+            {visibleGuides.length === 0 && (
+              <div className="flex min-h-40 flex-col items-start justify-center gap-4 border-b border-white/10">
+                <p className="text-slate-300">No field notes match that search.</p>
+                <button type="button" onClick={() => { setQuery(''); setActiveLens('all'); }} className="font-mono text-xs uppercase tracking-widest text-copper-400">
+                  Clear filters
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </Section>
 
       <Section className="pt-8 md:pt-12">

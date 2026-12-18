@@ -16,6 +16,8 @@ Give every message a stable ID, preserve its parent ID, and store the selected l
 
 **Scope:** this is a synthetic, normalized five-message tree. It is not a ChatGPT export specification, a production ingestion pipeline, or a sample from private conversations. The local program validates the tree and generates Cypher text; it makes no network or database calls.
 
+I presented [Don't Flatten the Tree](https://www.youtube.com/watch?v=UNQyEG5QIO0) at [Neo4j NODES 2026](https://neo4j.com/nodes/speakers/dan-mercede/). This five-message example uses synthetic data to show how to follow one branch while preserving the alternatives. [See the implementation and its limits](/proof/cases/nodes-2026-dont-flatten-the-tree).
+
 **Evidence:** the [fixture](/examples/conversation-branches/fixture.json) and [dependency-free program](/examples/conversation-branches/branches.mjs) are published with this page. The Node example was executed for this release. The generated Cypher was checked against Neo4j's documentation, but was not executed against a Neo4j database for this guide.
 
 ![Five synthetic messages fork after u1: one branch is u1, a1, u2; the selected branch is u1, a2, u3. Four parent links preserve both histories.](/assets/guides/conversation-branches/preserve-branches.webp "Synthetic conversation branch-demo. Selecting u3 keeps the rollback path active while preserving the tests path.")

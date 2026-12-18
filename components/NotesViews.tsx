@@ -236,6 +236,21 @@ export const NotesPage: React.FC = () => {
   );
 };
 
+export function dedupeWhyItMatters(note: Pick<Note, 'claim' | 'implication' | 'externalContext'>): string | null {
+  const norm = (s: string) => s.trim().replace(/\s+/g, ' ');
+  const raw = note.externalContext?.whyItMatters;
+  if (!raw) return null;
+  let remaining = norm(raw);
+  for (const existing of [note.claim, note.implication]) {
+    if (!existing) continue;
+    const target = norm(existing);
+    if (target && remaining.includes(target)) {
+      remaining = norm(remaining.replace(target, ''));
+    }
+  }
+  return remaining.length > 0 ? remaining : null;
+}
+
 export const NoteDetailView: React.FC<{
   slug: string | undefined;
   note: Note | undefined;
@@ -266,6 +281,7 @@ export const NoteDetailView: React.FC<{
   const bodyBlocks = normalizedBody ? parseMarkdown(normalizedBody).blocks : [];
   const readMinutes = estimateReadingMinutes(`${claim}\n${note?.body ?? ''}`);
 
+  const whyItMatters = note ? dedupeWhyItMatters(note) : null;
   const structuredFields: Array<{ heading: string; text: string }> = note
     ? [
         note.implication ? { heading: 'Operational implication', text: note.implication } : null,
@@ -277,9 +293,7 @@ export const NoteDetailView: React.FC<{
         note.resultDetails ? { heading: 'Verification details', text: note.resultDetails } : null,
         note.nextStep ? { heading: 'Next step', text: note.nextStep } : null,
         note.openQuestion ? { heading: 'Open question', text: note.openQuestion } : null,
-        note.externalContext?.whyItMatters
-          ? { heading: 'Why it matters', text: note.externalContext.whyItMatters }
-          : null,
+        whyItMatters ? { heading: 'Why it matters', text: whyItMatters } : null,
         note.externalContext?.plainTermsNote
           ? { heading: 'In plain terms', text: note.externalContext.plainTermsNote }
           : null,

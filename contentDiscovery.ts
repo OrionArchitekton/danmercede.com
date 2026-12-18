@@ -1,5 +1,6 @@
-import { WORKS } from './constants';
-import { GUIDES_META as GUIDES } from './constants.meta.generated';
+import { GUIDE_LENSES, WORKS, guideMatchesLens, type GuideLensId } from './constants';
+import { DIAGRAMS_META as DIAGRAMS, GUIDES_META as GUIDES, THOUGHTS_META as THOUGHTS } from './constants.meta.generated';
+import type { GuideMeta } from './types';
 
 export interface GuideJourney {
   read: string;
@@ -104,6 +105,7 @@ export const GUIDE_JOURNEYS: Record<string, GuideJourney> = {
   },
   'pull-request-target-blocked-public-repos': { read: 'the-fail-closed-harness', work: 'failclosed' },
   'plugin-marketplace-listing-prep': { read: 'done-needs-a-receipt', work: 'proctor' },
+  'pypi-trusted-publishing-reviewed-bytes': { read: 'plugin-marketplace-listing-prep', work: 'proctor' },
 };
 
 export function guideJourney(slug: string) {
@@ -121,3 +123,106 @@ export const PRIORITY_GUIDE_SLUGS = [
   'where-claude-code-usage-goes',
   'claude-code-controls-grok-bot',
 ] as const;
+
+export type CuratedGuideLensId = Exclude<GuideLensId, 'all'>;
+
+export interface TopicClusterGuide {
+  guide: GuideMeta;
+  lensId: CuratedGuideLensId;
+  lensLabel: string;
+}
+
+const CURATED_GUIDE_LENSES = GUIDE_LENSES.filter(
+  (lens): lens is Exclude<(typeof GUIDE_LENSES)[number], { id: 'all' }> => lens.id !== 'all',
+);
+
+const ESSAY_CATEGORY_TO_LENS: Record<string, CuratedGuideLensId> = {
+  Architecture: 'agent-systems',
+  Enforcement: 'proof-review',
+  Doctrine: 'governed-delivery',
+};
+
+function resolvePrimaryLensId(kind: 'guide' | 'essay' | 'diagram', currentSlug: string): CuratedGuideLensId {
+  if (kind === 'guide') {
+    const match = CURATED_GUIDE_LENSES.find((lens) => lens.slugs.includes(currentSlug));
+    return match ? match.id : 'agent-systems';
+  }
+  if (kind === 'essay') {
+    const essay = THOUGHTS.find((t) => t.slug === currentSlug);
+    return (essay && ESSAY_CATEGORY_TO_LENS[essay.category]) || 'agent-systems';
+  }
+  const diagram = DIAGRAMS.find((d) => d.slug === currentSlug);
+  const text = `${currentSlug} ${diagram?.title ?? ''} ${diagram?.caption ?? ''}`.toLowerCase();
+  if (/review|receipt|verif|gate|fail-closed|monitor|audit|proof|abstain/.test(text)) {
+    return 'proof-review';
+  }
+  if (/agent|model|schema|context|tool|memory|mcp|orchestr|graph/.test(text)) {
+    return 'agent-systems';
+  }
+  return 'governed-delivery';
+}
+
+// Topic-clustered guide recommendations backed strictly by GUIDE_LENSES:
+// same curated lens first, then other curated lenses in GUIDE_LENSES order.
+export function selectTopicClusterGuides(
+  kind: 'guide' | 'essay' | 'diagram',
+  currentSlug: string,
+  limit = 3,
+): TopicClusterGuide[] {
+  const primaryId = resolvePrimaryLensId(kind, currentSlug);
+  const primary = CURATED_GUIDE_LENSES.find((lens) => lens.id === primaryId) ?? CURATED_GUIDE_LENSES[0];
+  const others = CURATED_GUIDE_LENSES.filter((lens) => lens.id !== primary.id);
+  const guideBySlug = new Map(GUIDES.map((g) => [g.slug, g] as const));
+
+  const picked: TopicClusterGuide[] = [];
+  const seen = new Set<string>(kind === 'guide' ? [currentSlug] : []);
+
+  const takeFromLens = (lens: (typeof CURATED_GUIDE_LENSES)[number], cap: number) => {
+    let added = 0;
+    for (const slug of lens.slugs) {
+      if (picked.length >= limit || added >= cap) break;
+      if (seen.has(slug)) continue;
+      const guide = guideBySlug.get(slug);
+      if (!guide) continue;
+      seen.add(slug);
+      picked.push({ guide, lensId: lens.id, lensLabel: lens.label });
+      added += 1;
+    }
+  };
+
+  // Same lens first (leave at least one slot for another curated lens when limit > 1).
+  const primaryCap = limit > 1 ? Math.max(1, limit - 1) : limit;
+  takeFromLens(primary, primaryCap);
+  for (const lens of others) {
+    takeFromLens(lens, limit - picked.length);
+  }
+  if (picked.length < limit) {
+    takeFromLens(primary, limit - picked.length);
+  }
+  return picked;
+}
+
+export interface GuideLensTrack<T extends { slug: string }> {
+  id: CuratedGuideLensId;
+  label: string;
+  description: string;
+  guides: T[];
+}
+
+// Organize /guides into the 3 existing curated GUIDE_LENSES tracks plus any
+// unlensed guides so no published guide disappears from the index and no new
+// taxonomy is invented.
+export function groupGuidesByLensTracks<T extends { slug: string }>(
+  guides: readonly T[],
+): { tracks: GuideLensTrack<T>[]; unlensed: T[] } {
+  const tracks: GuideLensTrack<T>[] = CURATED_GUIDE_LENSES.map((lens) => ({
+    id: lens.id,
+    label: lens.label,
+    description: lens.description,
+    guides: guides.filter((guide) => guideMatchesLens(guide, lens.id)),
+  }));
+  const unlensed = guides.filter(
+    (guide) => !CURATED_GUIDE_LENSES.some((lens) => guideMatchesLens(guide, lens.id)),
+  );
+  return { tracks, unlensed };
+}

@@ -124,7 +124,13 @@ test('no page links to /roles; it is reachable by direct link only', () => {
           const rel = path.relative(root, p);
           // Only the route table, the unlisted meta map, and the analytics route
           // allowlist may name it; none of them is a link.
-          if (!['App.tsx', 'seoMeta.ts', path.join('analytics', 'ctaClick.ts')].includes(rel)) offenders.push(rel);
+          // vercel.json may name it only as the /roles/ to /roles slash redirect
+          // (a server redirect, not a link), checked exactly below.
+          if (rel === 'vercel.json') {
+            const cfg = JSON.parse(src) as { redirects: Array<{ source: string; destination: string }> };
+            const named = cfg.redirects.filter((r) => /\/roles\b/.test(r.source) || /\/roles\b/.test(r.destination));
+            if (!(named.length === 1 && named[0].source === '/roles/' && named[0].destination === '/roles')) offenders.push(rel);
+          } else if (!['App.tsx', 'seoMeta.ts', path.join('analytics', 'ctaClick.ts')].includes(rel)) offenders.push(rel);
         }
       }
     }
@@ -161,4 +167,27 @@ test('recruiter CTA events on /roles keep their source page', async () => {
   const { routeForAnalytics } = await import('../analytics/ctaClick');
   assert.equal(routeForAnalytics('/roles'), '/roles');
   assert.equal(routeForAnalytics('/roles/'), '/roles');
+});
+
+
+// Merge of PR 314 with PR 318 (2026-12-18): both mark pages noindex. /roles is
+// UNLISTED (noindex, no canonical, no og:url), while a thin essay is noindex but
+// keeps its canonical and og:url. Both must hold together.
+test('unlisted /roles and a noindex thin essay keep their different canonical rules', async () => {
+  const seo = await import('../seoMeta');
+  const roles = seo.renderSeoBlock('/roles', seo.UNLISTED_ROUTE_META['/roles']);
+  assert.equal(seo.UNLISTED_ROUTE_META['/roles'].robots, seo.NOINDEX_ROBOTS);
+  assert.match(roles, /<meta name="robots" content="noindex, follow" \/>/);
+  assert.doesNotMatch(roles, /rel="canonical"/);
+  assert.doesNotMatch(roles, /property="og:url"/);
+
+  const thin = seo.thoughtPaths().find((p) => seo.routeMetaFor(p)?.robots === seo.NOINDEX_ROBOTS);
+  assert.ok(thin, 'expected a thin essay in the corpus');
+  const essay = seo.renderSeoBlock(thin, seo.routeMetaFor(thin)!);
+  assert.match(essay, /<meta name="robots" content="noindex, follow" \/>/);
+  assert.match(essay, new RegExp(`<link rel="canonical" href="https://www\\.danmercede\\.com${thin}" />`));
+  assert.match(essay, /property="og:url"/);
+
+  // /roles stays out of every sitemap source.
+  assert.equal(Object.keys(seo.ROUTE_META).includes('/roles'), false);
 });
