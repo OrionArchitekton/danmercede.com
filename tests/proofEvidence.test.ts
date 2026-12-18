@@ -28,15 +28,20 @@ const commandClaims = checks.filter((c) => c.verifyKind === 'command');
 // A verify a reader cannot literally run. `<repo>` / `<id>` style templates are
 // the specific shape that slipped through the first version of this test.
 const PLACEHOLDER = /<[a-z][a-z0-9_-]*>/i;
-// Re-pinned 2026-12-05 after adding EleutherAI/lm-evaluation-harness#3916 and
-// truera/trulens#2536/#2537 upstream PR checks, refreshing star readings, and
-// repairing the two live OIA /sample-diagnostic verification commands.
+// Re-pinned 2026-12-18 after deriving the /proof showcase/works (24 of 25) and
+// /notes (146) counts from data and removing the hardcoded 24 in the showcase verifier.
 const EXPECTED_COMMAND_CONTRACT_DIGEST =
-  'd26f42ef36df11ac039512cd115ea3a8ab4e96d0f5e82353219daa40b2c88257';
-// The published-article claim carries counts derived from the corpus, which
-// change with every content sync; the pin covers its wording, not its numbers.
-const DERIVED_COUNTS = /^\d+ (individually addressable articles [^:]*: )\d+ (essays under \/thoughts and )\d+ (long-form guides under \/guides)/;
-const withoutDerivedCounts = (claim: string): string => claim.replace(DERIVED_COUNTS, 'N $1N $2N $3');
+  '49798d523a65a3eeb3b422bfa29b7224bbaaa2c74daa819c659cc4af24fc9132';
+// The published-article, showcase/works, and notes claims carry counts derived
+// from the corpus, which change with content syncs; the pin covers wording, not numbers.
+const DERIVED_ARTICLE_COUNTS = /^\d+ (individually addressable articles [^:]*: )\d+ (essays under \/thoughts and )\d+ (long-form guides under \/guides)/;
+const DERIVED_SHOWCASE_COUNTS = /^All \d+ (active project showcase modules under \/works\/<slug>\/ \(out of )\d+ (builds listed on \/works\))/;
+const DERIVED_NOTES_COUNT = /^(The consolidated \/notes archive holds )\d+ (dated working notes )/;
+const withoutDerivedCounts = (claim: string): string =>
+  claim
+    .replace(DERIVED_ARTICLE_COUNTS, 'N $1N $2N $3')
+    .replace(DERIVED_SHOWCASE_COUNTS, 'All N $1N $2')
+    .replace(DERIVED_NOTES_COUNT, '$1N $2');
 const commandContractDigest = (claims: typeof commandClaims): string => {
   const contract = claims
     .map((c) => ({
@@ -263,4 +268,53 @@ test('the published-article counts on /proof match the sitemap corpus', async ()
     : c));
   assert.notEqual(bumped.find((c) => c.claim !== claim!.claim && /long-form guides/.test(c.claim)), undefined, 'the bump changed the claim');
   assert.equal(commandContractDigest(bumped), commandContractDigest(commandClaims), 'a content sync that only moves the counts keeps the contract pin');
+});
+
+test('the /proof showcase and notes counts derive from live catalog and notes data (no 24/25 or 145/146 drift)', async () => {
+  const { PROOF_EVIDENCE: evidence, WORKS } = await import('../constants');
+  const { WORKS_SHOWCASE_SUMMARIES } = await import('../worksShowcaseIndex');
+  const { NOTES_SEO } = await import('../constants.meta.generated');
+  const published = evidence.find((t) => t.id === 'published');
+  assert.ok(published, 'the published tier exists');
+
+  const showcaseClaim = published!.claims.find((c) => /active project showcase modules/.test(c.claim));
+  assert.ok(showcaseClaim, 'the showcase claim exists');
+  assert.match(
+    showcaseClaim!.claim,
+    new RegExp(`^All ${WORKS_SHOWCASE_SUMMARIES.length} active project showcase modules under /works/<slug>/ \\(out of ${WORKS.length} builds listed on /works\\)`),
+  );
+  assert.ok(
+    showcaseClaim!.verify?.includes('WORKS_SHOWCASE_SUMMARIES.length'),
+    'showcase verifier should compare against WORKS_SHOWCASE_SUMMARIES.length rather than a hardcoded count',
+  );
+
+  const notesClaim = published!.claims.find((c) => /dated working notes compiled from local markdown/.test(c.claim));
+  assert.ok(notesClaim, 'the notes claim exists');
+  assert.match(
+    notesClaim!.claim,
+    new RegExp(`^The consolidated /notes archive holds ${NOTES_SEO.length} dated working notes `),
+  );
+
+  const bumped = commandClaims.map((c) => {
+    if (c.claim === showcaseClaim!.claim) {
+      return {
+        ...c,
+        claim: c.claim
+          .replace(`All ${WORKS_SHOWCASE_SUMMARIES.length} `, `All ${WORKS_SHOWCASE_SUMMARIES.length + 1} `)
+          .replace(`out of ${WORKS.length} `, `out of ${WORKS.length + 1} `),
+      };
+    }
+    if (c.claim === notesClaim!.claim) {
+      return {
+        ...c,
+        claim: c.claim.replace(`holds ${NOTES_SEO.length} `, `holds ${NOTES_SEO.length + 1} `),
+      };
+    }
+    return c;
+  });
+  assert.equal(
+    commandContractDigest(bumped),
+    commandContractDigest(commandClaims),
+    'adding a showcase, work, or note keeps the command contract pin stable',
+  );
 });

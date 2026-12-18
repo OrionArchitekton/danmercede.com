@@ -1,7 +1,8 @@
 import { Venture, Belief, Resource, CaseStudy, Work, Guide, Diagram, EvidenceTier } from './types';
 import { THOUGHTS } from './constants.generated';
 import { GUIDES } from './constants.guides.generated';
-import { THOUGHTS_META, GUIDES_META, DIAGRAMS_META } from './constants.meta.generated';
+import { THOUGHTS_META, GUIDES_META, DIAGRAMS_META, NOTES_SEO } from './constants.meta.generated';
+import { WORKS_SHOWCASE_SUMMARIES } from './worksShowcaseIndex';
 import { PUBLIC_MAILING_ADDRESS } from './analytics/newsletterConfig';
 export { PUBLIC_MAILING_ADDRESS };
 
@@ -1105,6 +1106,9 @@ export const WORKS_HUB = {
 // (which imports this module, so it cannot be imported here).
 const PUBLISHED_ESSAYS = THOUGHTS_META.filter((t) => t.slug).length;
 const PUBLISHED_GUIDES = GUIDES_META.filter((g) => g.slug).length;
+const PUBLISHED_NOTES = NOTES_SEO.filter((n) => n.slug).length;
+const PUBLISHED_SHOWCASE_MODULES = WORKS_SHOWCASE_SUMMARIES.length;
+const PUBLISHED_WORKS = WORKS.length;
 
 export const PROOF_EVIDENCE: EvidenceTier[] = [
   {
@@ -1318,16 +1322,16 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
         // Unknown /works paths also return 200 with the hub shell, so liveness
         // is established by each page's own title, never by status code.
         claim:
-          'All 24 active project showcase modules under /works/<slug>/ compile cleanly with unique canonicals, non-client provenance labels, and zero retired off-thesis prototypes (rekindle, whisperways).',
+          `All ${PUBLISHED_SHOWCASE_MODULES} active project showcase modules under /works/<slug>/ (out of ${PUBLISHED_WORKS} builds listed on /works) compile cleanly with unique canonicals, non-client provenance labels, and zero retired off-thesis prototypes (rekindle, whisperways).`,
         verify:
-          "node --import tsx --input-type=module -e \"import { WORKS_SHOWCASE_SUMMARIES, WORK_SHOWCASE_LOADERS, findRetiredWorkRedirect } from './worksShowcaseIndex.ts'; const mods = await Promise.all(Object.values(WORK_SHOWCASE_LOADERS).map((fn) => fn())); const cans = new Set(mods.map((m) => m.default.canonical)); if (mods.length !== 24 || cans.size !== 24 || mods.some((m) => m.default.classification === 'client') || WORKS_SHOWCASE_SUMMARIES.some((s) => s.slug === 'rekindle' || s.slug === 'whisperways') || !findRetiredWorkRedirect('rekindle') || !findRetiredWorkRedirect('whisperways')) process.exit(1); console.log('OK', mods.length, 'canonicals', cans.size);\"",
+          "node --import tsx --input-type=module -e \"import { WORKS_SHOWCASE_SUMMARIES, WORK_SHOWCASE_LOADERS, findRetiredWorkRedirect } from './worksShowcaseIndex.ts'; const mods = await Promise.all(Object.values(WORK_SHOWCASE_LOADERS).map((fn) => fn())); const cans = new Set(mods.map((m) => m.default.canonical)); if (mods.length !== WORKS_SHOWCASE_SUMMARIES.length || cans.size !== WORKS_SHOWCASE_SUMMARIES.length || mods.some((m) => m.default.classification === 'client') || WORKS_SHOWCASE_SUMMARIES.some((s) => s.slug === 'rekindle' || s.slug === 'whisperways') || !findRetiredWorkRedirect('rekindle') || !findRetiredWorkRedirect('whisperways')) process.exit(1); console.log('OK', mods.length, 'canonicals', cans.size);\"",
         verifyKind: 'command',
         sources: ['https://www.danmercede.com/works'],
       },
       {
         kind: 'check',
         claim:
-          'The consolidated /notes archive holds 145 dated working notes compiled from local markdown sources into constants.notes.generated.ts.',
+          `The consolidated /notes archive holds ${PUBLISHED_NOTES} dated working notes compiled from local markdown sources into constants.notes.generated.ts.`,
         verify:
           "ls -1 content/notes/*.md | wc -l",
         verifyKind: 'command',
