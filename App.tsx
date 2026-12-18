@@ -32,6 +32,7 @@ import { NAV_ITEMS, IDENTITY_LINE, UPCOMING_SPEAKING, BELIEFS, VENTURES, PRIMARY
 import { THOUGHTS_META as THOUGHTS, GUIDES_META as GUIDES, DIAGRAMS_META as DIAGRAMS, NOTES_SEO } from './constants.meta.generated';
 import { selectThoughts, selectLatestThoughts, isLaneGroupedThoughtsView } from './thoughtsIndex';
 import { guideReviewStamp } from './guideStamp';
+import { OFFER_PATH } from './constants';
 import { PROOF_CASES } from './constants.cases.generated';
 import { evidenceClassScopeNote } from './data/proofCases';
 
@@ -575,8 +576,8 @@ const HomePage = () => {
         </section>
         <section className="meridian-plate rounded-lg p-6 mt-5 sm:mt-0">
           <h2 className="text-2xl sm:text-3xl font-medium tracking-tight text-white">Implementation</h2>
-          <p className="mt-2 max-w-[44ch] text-sm text-slate-300">I work through Orion Intelligence Agency on fixed-scope AI workflows: start with a Readiness Scan, then ship one workflow your team can run and own, with zero forced retainers.</p>
-          <a href={READINESS_SCAN.href} {...linkTargetProps(READINESS_SCAN.href)} data-cta-location="home_implementation" className={`mt-3 ${HOME_LINK}`}>
+          <p className="mt-2 max-w-[44ch] text-sm text-slate-300">{OFFER_PATH.home}</p>
+          <a href={AI_RELIABILITY_BRIDGE.href} {...linkTargetProps(AI_RELIABILITY_BRIDGE.href)} data-cta-location="home_implementation" className={`mt-3 ${HOME_LINK}`}>
             Work with OIA <ExternalLink className="size-3.5" aria-hidden="true" />
           </a>
         </section>
@@ -918,16 +919,16 @@ const EcosystemPage = () => {
         <div className="max-w-4xl mx-auto px-6 text-center">
           <p className="folio-index text-copper-400 mb-2">ONE WORKFLOW ENTRY</p>
           <a
-            href={READINESS_SCAN.href}
+            href={AI_RELIABILITY_BRIDGE.href}
             data-cta-location="ecosystem_readiness"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-[48px] items-center justify-center px-8 py-3 text-sm font-semibold tracking-wider uppercase transition-colors border border-copper-300 bg-copper-300 text-slate-950 hover:bg-copper-400 rounded-sm"
           >
-            {READINESS_SCAN.cta}
+            {OFFER_PATH.cta}
           </a>
           <p className="text-slate-300 text-xs font-mono mt-4">
-            {READINESS_SCAN.deliverables.join(' · ')}
+            {OFFER_PATH.detail}
           </p>
         </div>
       </div>
@@ -1043,16 +1044,16 @@ const ReadinessScanCTA = () => (
     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
       <div>
         <p className="text-white text-lg font-semibold mb-1">Start with one workflow and clear ownership.</p>
-        <p className="text-sm text-slate-300">Workflow readiness map. Failure-mode heatmap. Ownership and handoff plan. 30/60/90 rollout roadmap.</p>
+        <p className="text-sm text-slate-300">{OFFER_PATH.detail}</p>
       </div>
       <a
-        href={READINESS_SCAN.href}
+        href={AI_RELIABILITY_BRIDGE.href}
         data-cta-location="proof_readiness"
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 bg-copper-300 hover:bg-copper-400 text-slate-950 text-sm font-semibold rounded-sm transition-colors whitespace-nowrap"
+        className="inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 bg-copper-300 hover:bg-copper-400 text-slate-950 text-sm font-semibold rounded-sm transition-colors"
       >
-        {READINESS_SCAN.cta}
+        {OFFER_PATH.cta}
         <ArrowRight className="w-4 h-4" aria-hidden="true" />
       </a>
     </div>
@@ -1822,7 +1823,7 @@ const CaseStudyPage = () => {
           <a href="/works#reference-architectures" className="font-mono text-sm text-copper-400 hover:text-copper-300">
             Browse reference architectures
           </a>
-          <a href={READINESS_SCAN.href} target="_blank" rel="noopener noreferrer" data-cta-location="case_study"
+          <a href={AI_RELIABILITY_BRIDGE.href} target="_blank" rel="noopener noreferrer" data-cta-location="case_study"
             className="inline-flex items-center gap-2 rounded-sm border border-copper-500/30 px-5 py-3 font-mono text-sm text-copper-400 hover:bg-copper-500/10">
             {READINESS_SCAN.cta}
           </a>
@@ -2158,6 +2159,9 @@ const WorksPage = () => {
           <p className="text-base text-slate-300 mb-6 leading-relaxed">{WORKS_HUB.pilot}</p>
           <div data-cta-location="works_availability" className="flex flex-wrap items-center gap-4">
             <Button to={WORKS_HUB.contactHref} variant="primary">Get in touch</Button>
+            <a href={WORKS_HUB.pilotHref} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-mono text-copper-300 hover:text-copper-400 underline underline-offset-4">
+              {WORKS_HUB.pilotCta} <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+            </a>
           </div>
         </div>
       </Section>
@@ -2225,7 +2229,7 @@ const ThoughtsPage = () => {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-t border-white/10 pt-6 mt-6">
               <p className="text-slate-400 text-sm max-w-xl">
                 Looking for AI strategy or implementation help?{' '}
-                <a href={READINESS_SCAN.href} target="_blank" rel="noopener noreferrer" data-cta-location="thoughts_routing" className="text-copper-400 hover:text-copper-300 underline underline-offset-4">
+                <a href={AI_RELIABILITY_BRIDGE.href} target="_blank" rel="noopener noreferrer" data-cta-location="thoughts_routing" className="text-copper-400 hover:text-copper-300 underline underline-offset-4">
                   Work with OIA on one workflow.
                 </a>
               </p>

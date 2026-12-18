@@ -183,6 +183,54 @@ export const AI_RELIABILITY_BRIDGE = {
   href: resolveTrackBBridgeHref(),
 } as const;
 
+// Offer path (Dan n1956 item 1, 2026-12-18; a CONVERSION change, not a discovery
+// intervention). Every commercial CTA on the hub (offer, hire, audit, readiness)
+// routes through AI_RELIABILITY_BRIDGE.href, so the Track B flag moves them together.
+// The audit facts are quoted verbatim from
+// https://www.orionintelligenceagency.com/ai-reliability as read 2026-12-18T16:48Z.
+// OIA owns the offer; when that page changes, change these with it.
+// TODO(Dan): confirm with OIA (via master) that the hub may state the price and the
+// delivery window; if not, drop `price` and `terms` from the live line.
+export const AI_RELIABILITY_AUDIT = {
+  name: '1-Workflow AI Reliability Audit',
+  price: '$1,500',
+  terms: 'One-time fixed fee (5 business days delivery)',
+  scope: 'Remote review of 1 LLM or MCP workflow repository covering JSON-Schema contracts, tool ceilings, prompt/model drift points, and escalation boundaries',
+} as const;
+
+export interface OfferPathCopy {
+  href: string;
+  cta: string;
+  line: string;
+  home: string;
+  detail: string;
+}
+
+// Live: the bridge lands on /ai-reliability, so the copy names the audit. Off: the
+// bridge lands on the Readiness Scan page, so the copy stays neutral and claims no
+// audit fact that page does not sell.
+export function offerPath(live: boolean): OfferPathCopy {
+  const a = AI_RELIABILITY_AUDIT;
+  if (live) {
+    return {
+      href: resolveTrackBBridgeHref(true),
+      cta: `${a.name} via OIA`,
+      line: `Hardening a live model or tool workflow? Orion Intelligence Agency's ${a.name} is a ${a.scope.charAt(0).toLowerCase()}${a.scope.slice(1)}. ${a.price}. ${a.terms}.`,
+      home: `I work through Orion Intelligence Agency on fixed-scope AI workflows: start with the ${a.name}, then ship one workflow your team can run and own, with zero forced retainers.`,
+      detail: `${a.price} · ${a.terms}`,
+    };
+  }
+  return {
+    href: resolveTrackBBridgeHref(false),
+    cta: READINESS_SCAN.cta,
+    line: 'Orion Intelligence Agency scopes one workflow at a time, starting with a Readiness Scan.',
+    home: 'I work through Orion Intelligence Agency on fixed-scope AI workflows: start with a Readiness Scan, then ship one workflow your team can run and own, with zero forced retainers.',
+    detail: READINESS_SCAN.deliverables.join(' · '),
+  };
+}
+
+export const OFFER_PATH = offerPath(OIA_TRACK_B_LIVE);
+
 // Hub-side /thoughts lane grouping (the authority-router 'operating journal' view).
 // Lanes are a HAND-AUTHORED curation, ORTHOGONAL to the substrate-derived `category`
 // badge (which stays on each card). It touches neither the substrate nor the
@@ -1086,8 +1134,11 @@ export const WORKS_HUB = {
   availability: 'Available for staff/principal AI-systems roles and speaking.',
   // Secondary, additive qualifier. Deliberately does NOT replace the roles line:
   // both lanes stay open and a single CTA that tried to serve both would dilute each.
-  // Describes a deliverable, never a guaranteed outcome.
-  pilot: 'Running agents in production? I do a five-day readout on your own logs: cost per verified success, and what a quality floor would have caught.',
+  // Describes a deliverable, never a guaranteed outcome. Routes to the OIA audit
+  // (n1956 offer path); the old five-day log readout had no intake or delivery path.
+  pilot: OFFER_PATH.line,
+  pilotHref: OFFER_PATH.href,
+  pilotCta: OFFER_PATH.cta,
   contactHref: '/connect',
   githubUrl: 'https://github.com/OrionArchitekton',
   signalUrl: 'https://www.danmercede.com/notes',
