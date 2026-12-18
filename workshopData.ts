@@ -1,0 +1,250 @@
+/**
+ * Workshop companion pages (/workshops/<slug>). n1956 item 2, Dan 2026-12-18.
+ *
+ * Sources: the OpsWorld 2027 locked facts (session title, stage, slot, venue,
+ * format, speaker role) and danmercede.com/about for the speaker text. Anything
+ * not decided yet is `null` with a TODO(Dan) comment; the page renders each null
+ * as a visible "To be announced" marker, and countPendingSlots counts them, so a
+ * filled value simply replaces its marker. Never put placeholder text in a
+ * string field: it would render as if it were a fact.
+ *
+ * Not on the page and not in structured data until Dan confirms:
+ * - TODO(Dan): the Event organizer name and URL for the JSON-LD.
+ * - TODO(Dan): the venue street address and postal code for the JSON-LD.
+ * - TODO(Dan): a direct OpsWorld listing URL for this session (the page links
+ *   the OpsWorld sessions list already used on /speaking).
+ */
+import type { Event } from 'schema-dts';
+import { ACCEPTED_FUTURE_TALKS, OPSWORLD_2027_EVENT } from './speakingData';
+import { SITE_ORIGIN } from './siteOrigin';
+
+export interface WorkshopAgendaItem {
+  time: string;
+  minutes: number;
+  segment: string | null;
+  focus: string;
+}
+
+export interface WorkshopPage {
+  slug: string;
+  title: string;
+  summary: string;
+  event: {
+    stage: string;
+    conference: string;
+    dateLabel: string;
+    timeLabel: string;
+    dayLabel: string;
+    startIso: string;
+    endIso: string;
+    venue: string;
+    attendance: string;
+    format: string;
+    sessionsUrl: string;
+  };
+  build: {
+    intro: string;
+    items: readonly string[];
+    deliverablesDetail: string | null;
+  };
+  setup: {
+    intro: string;
+    items: readonly { label: string; detail: string; command?: string }[];
+    starterRepoVerifyCommand: string | null;
+  };
+  materials: {
+    starterRepoUrl: string | null;
+    slidesUrl: string | null;
+    recordingUrl: string | null;
+  };
+  agenda: {
+    items: readonly WorkshopAgendaItem[];
+    finalTiming: string | null;
+  };
+  concepts: readonly { term: string; body: string }[];
+  implementation: {
+    heading: string;
+    body: string;
+  };
+  speaker: {
+    name: string;
+    role: string;
+    organization: string;
+    paragraphs: readonly string[];
+    recognition: readonly string[];
+  };
+  seo: {
+    title: string;
+    description: string;
+  };
+}
+
+const OPSWORLD_TALK = ACCEPTED_FUTURE_TALKS[0];
+
+export const OPSWORLD_2027_WORKSHOP: WorkshopPage = {
+  slug: 'opsworld-2027',
+  title: OPSWORLD_TALK.title,
+  summary:
+    'A 50-minute hands-on workshop on closing incidents with committed solution docs and checking runbook freshness with git and Python 3.11+.',
+  event: {
+    stage: 'OpsWorld Stage (PRO)',
+    conference: 'DeveloperWeek 2027',
+    dateLabel: 'Tuesday, February 9, 2027',
+    timeLabel: '1:00 to 1:50 PM PST',
+    dayLabel: 'PRO Workshops day',
+    startIso: OPSWORLD_2027_EVENT.startIso,
+    endIso: OPSWORLD_2027_EVENT.endIso,
+    venue: 'Santa Clara Convention Center',
+    attendance: 'Live, in person',
+    format: '50-minute hands-on workshop; attendees follow along on their laptops',
+    sessionsUrl: OPSWORLD_TALK.scheduleUrl,
+  },
+  build: {
+    intro:
+      'You work on your own laptop inside a local git repository using Python 3.11+. By the end of the session you have a working local setup you can bring back to your own repository:',
+    items: [
+      'A structured solution doc template committed in git to close an incident beside the affected code.',
+      'Runbook freshness fields that state when a runbook was last verified and what it depends on.',
+      'A Python 3.11+ freshness check script that scans runbooks and flags stale or incomplete entries before the next outage.',
+      'A repeatable local verification run that turns silent documentation drift into a visible failure.',
+    ],
+    // TODO(Dan): confirm exact deliverables once the starter repo and exercise list are final.
+    deliverablesDetail: null,
+  },
+  setup: {
+    intro:
+      'Complete these checks before the session starts so you spend the 50 minutes building, not installing tools:',
+    items: [
+      { label: 'Laptop', detail: 'Bring a charged laptop. This is a live, follow-along workshop.' },
+      { label: 'git', detail: 'Confirm git works in your terminal.', command: 'git --version' },
+      { label: 'Python 3.11+', detail: 'Confirm Python 3.11 or newer is on your PATH.', command: 'python3 --version' },
+    ],
+    // TODO(Dan): add the setup verification command for the starter repo.
+    starterRepoVerifyCommand: null,
+  },
+  materials: {
+    // TODO(Dan): add the starter repo URL.
+    starterRepoUrl: null,
+    // TODO(Dan): add the slides link.
+    slidesUrl: null,
+    // TODO(Dan): add the recording link.
+    recordingUrl: null,
+  },
+  agenda: {
+    items: [
+      {
+        time: '1:00 to 1:05 PM',
+        minutes: 5,
+        segment: 'Setup check and framing',
+        focus: 'Confirm local tools and define why incident lessons vanish and runbooks go stale.',
+      },
+      {
+        time: '1:05 to 1:20 PM',
+        minutes: 15,
+        // TODO(Dan): exercise 1 name.
+        segment: null,
+        focus: 'Close an incident by writing and committing a structured solution doc in git.',
+      },
+      {
+        time: '1:20 to 1:35 PM',
+        minutes: 15,
+        // TODO(Dan): exercise 2 name.
+        segment: null,
+        focus: 'Add freshness metadata to a runbook and run a Python 3.11+ check that flags stale docs.',
+      },
+      {
+        time: '1:35 to 1:45 PM',
+        minutes: 10,
+        // TODO(Dan): exercise 3 name.
+        segment: null,
+        focus: 'Combine the incident-close record and the freshness check into one repeatable local check.',
+      },
+      {
+        time: '1:45 to 1:50 PM',
+        minutes: 5,
+        segment: 'Recap and Q&A',
+        focus: 'Review the take-home checklist and open questions.',
+      },
+    ],
+    // TODO(Dan): confirm the final exercise count, titles and minute split.
+    finalTiming: null,
+  },
+  concepts: [
+    {
+      term: 'Solution doc',
+      body: 'A solution doc is a short, structured record committed to the affected repository before an incident is marked closed. It states what broke, the root cause, the fix, and how to confirm recovery, in plain text next to the code. Keeping the record in git gives the next responder working context inside the repo instead of a search through old chat threads or closed tickets.',
+    },
+    {
+      term: 'Runbook freshness',
+      body: 'Runbook freshness treats operational documentation as something you check, not something you write once and forget. Each runbook carries explicit freshness metadata, such as when it was last reviewed and what it relies on, so a script can verify it. When a runbook passes its review window or drops required fields, the check flags it before the next incident turns stale instructions into downtime.',
+    },
+  ],
+  implementation: {
+    heading: "Want this in your team's workflow?",
+    body: "If you want help putting incident solution docs, runbook freshness checks, or governed AI workflows into your team's production operations, implementation work runs through Orion Intelligence Agency.",
+  },
+  speaker: {
+    name: 'Dan Mercede',
+    role: 'Principal AI Systems Engineer',
+    organization: 'Orion Intelligence Agency',
+    paragraphs: [
+      'Operator first, then builder. Dan builds AI workflows with clear ownership: the first working version, then the tools, controls, and handoffs that keep it running.',
+      'From 2021 to 2025 he was General Manager at 24 Hour Fitness in Escondido, California, with full $3M+ annual P&L ownership and a team of about 20. He has built AI systems full time since 2025, and the reusable parts ship as open-source tools, including failclosed (merge admission for AI-written code), schemafit (structured-output schema linting, on PyPI), and mcp-context-budget (MCP tool-surface budget checks, on PyPI).',
+    ],
+    recognition: [
+      "Speaker, NODES 2026 by Neo4j (November 12, 2026): Don't Flatten the Tree: Ingesting Branched Conversations into a Knowledge Graph",
+      'Finalist, UiPath AgentHack 2026 (Track 3, UiPath Test Cloud), for Proctor',
+    ],
+  },
+  seo: {
+    title: 'OpsWorld 2027: Solution Docs and Runbook Freshness | Dan Mercede',
+    description:
+      '50-minute hands-on OpsWorld 2027 workshop by Dan Mercede: close incidents with solution docs and check runbook freshness with git and Python 3.11+.',
+  },
+};
+
+export const WORKSHOP_PAGES: readonly WorkshopPage[] = [OPSWORLD_2027_WORKSHOP];
+
+export const workshopPath = (w: Pick<WorkshopPage, 'slug'>): string => `/workshops/${w.slug}`;
+
+export const findWorkshop = (slug: string | undefined): WorkshopPage | undefined =>
+  WORKSHOP_PAGES.find((w) => w.slug === slug);
+
+// Number of open TODO(Dan) slots: every null value anywhere in the page data.
+export function countPendingSlots(value: unknown): number {
+  if (value === null) return 1;
+  if (typeof value !== 'object') return 0;
+  const children: unknown[] = Array.isArray(value) ? value : Object.values(value as Record<string, unknown>);
+  return children.reduce<number>((n, v) => n + countPendingSlots(v), 0);
+}
+
+// The page's schema.org Event. It backrefs the canonical #person (no second
+// Person node) and carries only confirmed facts; organizer and street address
+// stay out until Dan confirms them (see the TODO(Dan) list above).
+export function workshopEventJsonLd(w: WorkshopPage): Event {
+  const url = `${SITE_ORIGIN}${workshopPath(w)}`;
+  return {
+    '@type': 'Event',
+    '@id': `${url}#event`,
+    name: w.title,
+    description: w.summary,
+    url,
+    startDate: w.event.startIso,
+    endDate: w.event.endIso,
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    eventStatus: 'https://schema.org/EventScheduled',
+    inLanguage: 'en',
+    location: {
+      '@type': 'Place',
+      name: w.event.venue,
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: 'Santa Clara',
+        addressRegion: 'CA',
+        addressCountry: 'US',
+      },
+    },
+    superEvent: { '@type': 'Event', name: `${w.event.stage} at ${w.event.conference}` },
+    performer: { '@id': `${SITE_ORIGIN}/#person` },
+  };
+}

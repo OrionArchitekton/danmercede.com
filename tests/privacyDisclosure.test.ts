@@ -193,7 +193,8 @@ test('the video notice covers every page kind that mounts the player', () => {
   assert.match(casePage, /<GuideVideo\b/, 'expected the case page to mount the player (positive control)');
   const notice = PRIVACY_SECTIONS.find((s) => /Embedded Videos/.test(s.heading));
   assert.ok(notice, 'expected the Embedded Videos section');
-  assert.match(notice!.body, /guide and case pages/i, 'the notice must name case pages as well as guide pages');
+  assert.match(read('components/SpeakingExtras.tsx'), /<GuideVideo\b/, 'expected /speaking to mount the player (positive control)');
+  assert.match(notice!.body, /guide, case, and speaking pages/i, 'the notice must name case and speaking pages as well as guide pages');
 });
 
 // The email signup form sends cta_click on submit. The policy must say so, and must

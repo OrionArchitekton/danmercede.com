@@ -37,6 +37,9 @@ import {
   noteMeta,
   notePaths,
   renderNoteSitemapEntries,
+  workshopMeta,
+  workshopPaths,
+  renderWorkshopSitemapEntries,
   worksMicrositePaths,
   routeMetaFor,
   renderSeoBlock,
@@ -128,6 +131,10 @@ export function collectRoutes(diagrams: Diagram[] = DIAGRAMS): Array<{ path: str
   for (const nPath of notePaths()) {
     routes.push({ path: nPath, meta: noteMeta(nPath.split('/').pop()) });
   }
+  // Workshop companion pages (/workshops/<slug>) from workshopData.ts.
+  for (const wsPath of workshopPaths()) {
+    routes.push({ path: wsPath, meta: workshopMeta(wsPath.split('/').pop()) });
+  }
   for (const wPath of worksMicrositePaths()) {
     const meta = routeMetaFor(wPath);
     if (meta) routes.push({ path: wPath, meta });
@@ -142,6 +149,7 @@ export function buildSitemapExtraEntries(diagrams: Diagram[] = DIAGRAMS): string
     renderProofCaseSitemapEntries(),
     renderDiagramSitemapEntries(diagrams),
     renderNoteSitemapEntries(),
+    renderWorkshopSitemapEntries(),
   ]
     .filter(Boolean)
     .join('\n');

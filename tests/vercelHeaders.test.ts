@@ -136,6 +136,8 @@ test('no source pattern uses invalid Vercel path-to-regexp "/?" suffix and secur
     '/works/([^/]+)/',
     '/proof/cases/([^/]+)',
     '/proof/cases/([^/]+)/',
+    '/workshops/([^/]+)',
+    '/workshops/([^/]+)/',
   ]) {
     assert.ok(cspSources.has(required), `missing security header rule for ${required}`);
   }

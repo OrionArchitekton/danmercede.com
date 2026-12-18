@@ -22,6 +22,8 @@ import { DiagramPreview } from './components/DiagramPreview';
 import { SpeakingResources } from './components/SpeakingResources';
 import ConnectComposer from './components/ConnectComposer';
 import SpeakingView from './components/SpeakingView';
+import WorkshopView from './components/WorkshopView';
+import { findWorkshop } from './workshopData';
 import WorkShowcasePage from './components/WorkShowcasePage';
 import { findRetiredWorkRedirect, findWorkShowcaseSummary, workShowcaseMeta } from './worksShowcaseIndex';
 import { NotesPage, NoteDetailView } from './components/NotesViews';
@@ -45,6 +47,7 @@ import {
   proofCaseMeta,
   diagramMeta,
   noteMeta,
+  workshopMeta,
   typeScopedMetaTags,
   resolveMeta,
   routeMetaFor,
@@ -2950,6 +2953,26 @@ const SpeakingPage = () => {
   return <SpeakingView />;
 };
 
+// Workshop companion pages (workshopData.ts), reached from /speaking.
+const WorkshopPage = () => {
+  const { slug } = useParams<{ slug: string }>();
+  const entry = findWorkshop(slug);
+  usePageMeta(workshopMeta(slug), { noindex: !entry });
+  if (!entry) {
+    return (
+      <div className="pt-20 min-h-[60vh] flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold text-white mb-4">Workshop Not Found</h2>
+          <Link to="/speaking" className="text-copper-500 hover:text-copper-400 font-mono text-sm">
+            Back to Speaking
+          </Link>
+        </div>
+      </div>
+    );
+  }
+  return <WorkshopView workshop={entry} />;
+};
+
 const ConnectPage = () => {
   usePageMeta();
   const [copiedEmail, setCopiedEmail] = useState(false);
@@ -3326,6 +3349,7 @@ const App: React.FC = () => {
             <Route path="/notes" element={<NotesIndexPage />} />
             <Route path="/notes/:slug" element={<NoteDetailPage />} />
             <Route path="/speaking" element={<SpeakingPage />} />
+            <Route path="/workshops/:slug" element={<WorkshopPage />} />
             <Route path="/connect" element={<ConnectPage />} />
             <Route path="/legal" element={<LegalPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
