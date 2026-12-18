@@ -223,7 +223,7 @@ export function offerPath(live: boolean): OfferPathCopy {
   return {
     href: resolveTrackBBridgeHref(false),
     cta: READINESS_SCAN.cta,
-    line: 'Running agents in production? Orion Intelligence Agency scopes AI reliability work one workflow at a time.',
+    line: 'Orion Intelligence Agency scopes one workflow at a time, starting with a Readiness Scan.',
     home: 'I work through Orion Intelligence Agency on fixed-scope AI workflows: start with a Readiness Scan, then ship one workflow your team can run and own, with zero forced retainers.',
     detail: READINESS_SCAN.deliverables.join(' · '),
   };

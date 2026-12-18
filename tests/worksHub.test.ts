@@ -212,3 +212,19 @@ test('the hub-side Readiness Scan href survives only on /connect (out of scope, 
   // the old hub_cta href stays distinguishable under either flag state.
   assert.notEqual(READINESS_SCAN.href, AI_RELIABILITY_BRIDGE.href);
 });
+
+// Review round 1 (PR 316): with Track B off the bridge lands on the Readiness Scan,
+// which OIA scopes to public websites ("LLM/MCP repositories qualify for the ...
+// AI Reliability Audit"), so the fallback /works line must not invite agent, LLM,
+// or MCP teams. And the longer live label must be free to wrap on a 320 px screen.
+test('the Track B off /works line does not invite agent or LLM workflow buyers', () => {
+  assert.doesNotMatch(offerPath(false).line, /agent|LLM|MCP|production/i);
+});
+
+test('anchors that render the offer label may wrap (no whitespace-nowrap)', () => {
+  for (const loc of ['proof_readiness', 'ecosystem_readiness']) {
+    const at = appSrc.indexOf(`data-cta-location="${loc}"`);
+    const tag = appSrc.slice(appSrc.lastIndexOf('<a', at), appSrc.indexOf('>', at));
+    assert.doesNotMatch(tag, /whitespace-nowrap/, loc);
+  }
+});

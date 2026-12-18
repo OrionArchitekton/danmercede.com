@@ -1051,7 +1051,7 @@ const ReadinessScanCTA = () => (
         data-cta-location="proof_readiness"
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 bg-copper-300 hover:bg-copper-400 text-slate-950 text-sm font-semibold rounded-sm transition-colors whitespace-nowrap"
+        className="inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 bg-copper-300 hover:bg-copper-400 text-slate-950 text-sm font-semibold rounded-sm transition-colors"
       >
         {OFFER_PATH.cta}
         <ArrowRight className="w-4 h-4" aria-hidden="true" />
