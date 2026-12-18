@@ -637,3 +637,36 @@ test('/proof anchor targets clear both sticky bars on a jump', () => {
     assert.ok(px >= MIN_PX, `#${id} scroll margin is ${px} px; it must be at least ${MIN_PX} px`);
   }
 });
+
+// Dan n1863: the recruiter fast-track left the homepage and /connect for the
+// unlisted /roles page. Checked on the files the build ships.
+test('built /roles ships the recruiter content, noindex, with no canonical and no route JSON-LD', () => {
+  const html = fs.readFileSync(fileFor('/roles'), 'utf8');
+  const head = html.slice(0, html.indexOf('</head>'));
+  assert.match(head, /<meta name="robots" content="noindex, follow" \/>/);
+  assert.doesNotMatch(head, /rel="canonical"/);
+  assert.doesNotMatch(head, /property="og:url"/);
+  const routeLd = head.slice(head.indexOf('<!--ROUTE_JSONLD-->'), head.indexOf('<!--/ROUTE_JSONLD-->'));
+  assert.doesNotMatch(routeLd, /application\/ld\+json/, '/roles carries no route JSON-LD');
+  const { tag, inner } = rootOf(html);
+  assert.match(tag, /data-rendered-path="\/roles"/);
+  const text = decode(inner);
+  assert.ok(text.includes('Recruiter & Role-Fit Fast-Track'));
+  assert.ok(text.includes('Download 1-page resume (PDF)'));
+  assert.ok(inner.includes('href="/assets/Dan_Mercede_Resume.pdf"'), '/roles keeps resume access');
+  assert.ok(inner.includes('href="mailto:contact@danmercede.com?subject=Role%20inquiry"'));
+});
+
+test('built homepage and /connect no longer carry the recruiter fast-track; /connect leads with AI reliability', () => {
+  const home = decode(rootOf(fs.readFileSync(fileFor('/'), 'utf8')).inner);
+  assert.doesNotMatch(home, /Hiring\?/);
+  assert.doesNotMatch(home, /recruiter-fast-track|href="\/roles"/);
+  const connect = decode(rootOf(fs.readFileSync(fileFor('/connect'), 'utf8')).inner);
+  assert.doesNotMatch(connect, /recruiter-fast-track|Recruiter & Role-Fit|Dan_Mercede_Resume\.pdf/);
+  const order = ['AI reliability audits and advisory', 'Speaking and workshops', 'Open source and collaboration'].map((l) => connect.indexOf(l));
+  assert.ok(order.every((i) => i >= 0), `all three lead intents render, got ${order}`);
+  assert.deepEqual([...order].sort((a, b) => a - b), order, 'the lead intents render in Dan\'s order');
+  const sitemap = fs.readFileSync(path.join(buildDir, 'sitemap.xml'), 'utf8');
+  assert.doesNotMatch(sitemap, /\/roles\b/, 'the built sitemap leaves /roles out');
+  assert.doesNotMatch(fs.readFileSync(path.join(buildDir, 'llms.txt'), 'utf8'), /\/roles\b/);
+});

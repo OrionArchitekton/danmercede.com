@@ -9,7 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel: string) => readFileSync(path.join(root, rel), 'utf8');
 
 // ---------------------------------------------------------------------------
-// GA4 gating — the single decision point for whether analytics runs.
+// GA4 gating: the single decision point for whether analytics runs.
 // Fail-safe by construction: anything that is not a well-formed GA4 id must
 // produce a no-op (null), so dev/preview/unconfigured deploys emit nothing.
 // ---------------------------------------------------------------------------
@@ -41,7 +41,7 @@ test('GA config anonymizes IP and disables auto page_view (SPA fires manually)',
 });
 
 // ---------------------------------------------------------------------------
-// AEO — llms.txt (the personal sites currently serve none; business sites do).
+// AEO: llms.txt (the personal sites currently serve none; business sites do).
 // ---------------------------------------------------------------------------
 
 test('public/llms.txt exists, identifies Dan, and points at the canonical origin + surfaces', () => {
@@ -54,7 +54,7 @@ test('public/llms.txt exists, identifies Dan, and points at the canonical origin
 });
 
 // ---------------------------------------------------------------------------
-// gtag stub — gtag.js processes ONLY `arguments` objects pushed to dataLayer.
+// gtag stub: gtag.js processes ONLY `arguments` objects pushed to dataLayer.
 // The array-form stub shipped first and silently sent ZERO hits (verified live:
 // no /g/collect beacon, consent stuck at implicit). This locks the regression.
 // ---------------------------------------------------------------------------
@@ -87,7 +87,7 @@ test('createGtag initializes window.dataLayer and reuses an existing one', () =>
 });
 
 // ---------------------------------------------------------------------------
-// trackEvent — the single event seam behind the /connect conversion links.
+// trackEvent: the single event seam behind the /connect conversion links.
 // Must forward to gtag as an 'event' command and be a NO-OP without gtag, so it
 // is safe to wire unconditionally (dev/preview/unconfigured emit nothing).
 // ---------------------------------------------------------------------------
@@ -614,8 +614,8 @@ test('page CSPs allow exactly the Cloudflare beacon script host and report host'
     [...pageCspSources].sort(),
     [
       '/',
-      '/(about|ecosystem|proof|works|thoughts|guides|diagrams|notes|speaking|connect|legal|privacy|imprint)',
-      '/(about|ecosystem|proof|works|thoughts|guides|diagrams|notes|speaking|connect|legal|privacy|imprint)/',
+      '/(about|ecosystem|proof|works|thoughts|guides|diagrams|notes|speaking|connect|roles|legal|privacy|imprint)',
+      '/(about|ecosystem|proof|works|thoughts|guides|diagrams|notes|speaking|connect|roles|legal|privacy|imprint)/',
       '/(case-studies|thoughts|guides|diagrams|notes)/([^/]+)',
       '/(case-studies|thoughts|guides|diagrams|notes)/([^/]+)/',
       '/proof/cases/([^/]+)',

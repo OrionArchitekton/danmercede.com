@@ -84,7 +84,7 @@ test('founder-to-OIA Track B bridges safely gate behind OIA_TRACK_B_LIVE while p
   assert.equal(CONTACT_INTENTS.length, 4);
   assert.deepEqual(
     CONTACT_INTENTS.map((i) => i.id),
-    ['employment', 'speaking', 'collaboration', 'implementation'],
+    ['implementation', 'speaking', 'collaboration', 'employment'],
   );
 
   const implIntent = CONTACT_INTENTS.find((i) => i.id === 'implementation');

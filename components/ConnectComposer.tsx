@@ -60,7 +60,8 @@ function toPersonalRoute(intentId?: string): PersonalRouteId {
   if (intentId === 'speaking' || intentId === 'collaboration' || intentId === 'employment') {
     return intentId;
   }
-  return 'employment';
+  // /connect leads with AI reliability (an OIA route), so default to speaking, not a role inquiry.
+  return 'speaking';
 }
 
 export const ConnectComposer: React.FC<ConnectComposerProps> = ({ activeIntentId }) => {

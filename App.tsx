@@ -28,7 +28,7 @@ import { NotesPage, NoteDetailView } from './components/NotesViews';
 import { useCorpus } from './corpusContext';
 import { estimateReadingMinutes, ReadingProgressBar, ShareStrip, RelatedContentShelf } from './components/ArticleEngagement';
 import { trackEvent } from './analytics/gaConfig';
-import { NAV_ITEMS, IDENTITY_LINE, UPCOMING_SPEAKING, BELIEFS, VENTURES, PRIMARY_VENTURES, READINESS_SCAN, AI_RELIABILITY_BRIDGE, THOUGHT_LANES, FOOTER_DATA, getImageMeta, RESOURCES, CASE_STUDIES, WORKS, worksByPriority, featuredEssays, WORKS_HUB, WORKS_START_HERE, GUIDE_LENSES, guideMatchesLens, GuideLensId, PROOF_EVIDENCE, PRIVACY_SECTIONS, PUBLIC_MAILING_ADDRESS, REFERENCE_ARCHITECTURE_NOTICE, ABOUT_BIO, CONTACT_INTENTS, CONTACT_EMAIL, RESUME_PDF_PATH, RECRUITER_FAST_TRACK, SELECTED_WORK, PROCTOR_FINALIST, UPSTREAM_PROOF_PRS, PUBLISHED_PACKAGES, FOOTER_LINKS, START_HERE, proofGroupFor, contactHref, NEWSLETTER } from './constants';
+import { NAV_ITEMS, IDENTITY_LINE, UPCOMING_SPEAKING, BELIEFS, VENTURES, PRIMARY_VENTURES, READINESS_SCAN, AI_RELIABILITY_BRIDGE, THOUGHT_LANES, FOOTER_DATA, getImageMeta, RESOURCES, CASE_STUDIES, WORKS, worksByPriority, featuredEssays, WORKS_HUB, WORKS_START_HERE, GUIDE_LENSES, guideMatchesLens, GuideLensId, PROOF_EVIDENCE, PRIVACY_SECTIONS, PUBLIC_MAILING_ADDRESS, REFERENCE_ARCHITECTURE_NOTICE, ABOUT_BIO, CONTACT_INTENTS, CONTACT_EMAIL, EMPLOYMENT_INTENT, RESUME_PDF_PATH, RECRUITER_FAST_TRACK, SELECTED_WORK, PROCTOR_FINALIST, UPSTREAM_PROOF_PRS, PUBLISHED_PACKAGES, FOOTER_LINKS, START_HERE, proofGroupFor, contactHref, NEWSLETTER } from './constants';
 import { THOUGHTS_META as THOUGHTS, GUIDES_META as GUIDES, DIAGRAMS_META as DIAGRAMS, NOTES_SEO } from './constants.meta.generated';
 import { selectThoughts, selectLatestThoughts, isLaneGroupedThoughtsView } from './thoughtsIndex';
 import { guideReviewStamp } from './guideStamp';
@@ -40,6 +40,7 @@ import { Venture, Resource, CaseStudy, ThoughtMeta as Thought, Work, GuideMeta a
 import { WorkCard, linkTargetProps } from './components/WorkCard';
 import {
   ROUTE_META,
+  UNLISTED_ROUTE_META,
   caseStudyMeta,
   thoughtMeta,
   guideMeta,
@@ -367,13 +368,6 @@ const HomePage = () => {
               className="inline-flex min-h-[48px] items-center rounded-sm border border-white/15 bg-navy-deep/70 px-5 text-sm font-medium text-slate-100 hover:border-copper-300/60 hover:text-copper-300 transition-colors"
             >
               Contact Dan
-            </Link>
-            <Link
-              to="/connect#recruiter-fast-track"
-              data-cta-location="home_recruiter"
-              className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-mono text-slate-300 underline decoration-white/25 underline-offset-4 hover:text-copper-300 transition-colors"
-            >
-              Hiring? 1-page resume &amp; role fit <ArrowRight className="size-3.5" aria-hidden="true" />
             </Link>
           </div>
 
@@ -3004,6 +2998,13 @@ const SpeakingPage = () => {
 
 const ConnectPage = () => {
   usePageMeta();
+  const { hash, search } = useLocation();
+  const navigate = useNavigate();
+  // The recruiter fast-track moved to /roles (Dan n1863); forward the old anchor,
+  // keeping any campaign tags (the analytics redactor filters them).
+  useEffect(() => {
+    if (hash === '#recruiter-fast-track') navigate({ pathname: '/roles', search }, { replace: true });
+  }, [hash, search, navigate]);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [selectedIntentId, setSelectedIntentId] = useState<string>(CONTACT_INTENTS[0]?.id ?? 'implementation');
   const selectedIntent = CONTACT_INTENTS.find((i) => i.id === selectedIntentId) ?? CONTACT_INTENTS[0];
@@ -3019,65 +3020,6 @@ const ConnectPage = () => {
   <div className="pt-20">
     <Section>
       <SectionHeader as="h1" folio="DISPATCH // DIRECT CHANNELS" title="Contact Dan" subtitle="Email and LinkedIn" />
-
-      {/* Recruiter & Role-Fit Fast-Track */}
-      <section
-        id="recruiter-fast-track"
-        aria-labelledby="recruiter-fast-track-heading"
-        className="scroll-mt-24 mb-10 meridian-plate-accent rounded-lg p-6 sm:p-7"
-      >
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="max-w-2xl">
-            <p className="folio-index text-copper-400 mb-1.5">HIRING &amp; TECHNICAL SCREENING // DUAL-TRACK</p>
-            <h2 id="recruiter-fast-track-heading" className="text-2xl font-semibold text-white">
-              {RECRUITER_FAST_TRACK.heading}
-            </h2>
-            <p className="mt-2 text-sm sm:text-base leading-relaxed text-slate-200">
-              {RECRUITER_FAST_TRACK.summary}
-            </p>
-            <p className="mt-2 text-xs leading-relaxed text-slate-300">
-              {RECRUITER_FAST_TRACK.logistics}
-            </p>
-            <ul className="mt-4 flex flex-wrap gap-2 list-none p-0">
-              {RECRUITER_FAST_TRACK.proofPills.map((pill) => (
-                <li
-                  key={pill}
-                  className="rounded-sm border border-white/15 bg-navy-midnight/85 px-2.5 py-1 font-mono text-xs text-slate-200"
-                >
-                  {pill}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
-            <a
-              href={RESUME_PDF_PATH}
-              download
-              data-cta-location="connect_resume"
-              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-sm bg-copper-300 px-5 text-sm font-semibold text-slate-950 hover:bg-copper-400 transition-colors"
-            >
-              <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
-              Download 1-page resume (PDF)
-            </a>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <a
-                href={contactHref(CONTACT_INTENTS[0])}
-                data-cta-location="connect_recruiter_email"
-                onClick={() => trackEvent(window, 'generate_lead', { method: 'email', intent: 'employment' })}
-                className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-mono text-copper-300 hover:text-copper-400"
-              >
-                <Mail className="w-3.5 h-3.5" aria-hidden="true" /> Email about a role
-              </a>
-              <Link
-                to="/proof#independent"
-                className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-mono text-slate-300 hover:text-white underline underline-offset-4"
-              >
-                Inspect technical proof <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         <div className="lg:col-span-5 space-y-6">
@@ -3191,6 +3133,77 @@ const ConnectPage = () => {
           <SpeakingResources />
         </div>
       </div>
+    </Section>
+  </div>
+  );
+};
+
+// Unlisted recruiter page (Dan n1863): the Recruiter & Role-Fit Fast-Track moved
+// here verbatim from /connect, with resume access. Reachable by direct link only:
+// noindex, and never in ROUTE_META, the sitemap, llms.txt, the nav, or the footer.
+const RolesPage = () => {
+  usePageMeta(UNLISTED_ROUTE_META['/roles'], { noindex: true });
+  return (
+  <div className="pt-20">
+    <Section>
+      {/* Recruiter & Role-Fit Fast-Track */}
+      <section
+        id="recruiter-fast-track"
+        aria-labelledby="recruiter-fast-track-heading"
+        className="scroll-mt-24 meridian-plate-accent rounded-lg p-6 sm:p-7"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="max-w-2xl">
+            <p className="folio-index text-copper-400 mb-1.5">HIRING &amp; TECHNICAL SCREENING // DUAL-TRACK</p>
+            <h1 id="recruiter-fast-track-heading" className="text-2xl font-semibold text-white">
+              {RECRUITER_FAST_TRACK.heading}
+            </h1>
+            <p className="mt-2 text-sm sm:text-base leading-relaxed text-slate-200">
+              {RECRUITER_FAST_TRACK.summary}
+            </p>
+            <p className="mt-2 text-xs leading-relaxed text-slate-300">
+              {RECRUITER_FAST_TRACK.logistics}
+            </p>
+            <ul className="mt-4 flex flex-wrap gap-2 list-none p-0">
+              {RECRUITER_FAST_TRACK.proofPills.map((pill) => (
+                <li
+                  key={pill}
+                  className="rounded-sm border border-white/15 bg-navy-midnight/85 px-2.5 py-1 font-mono text-xs text-slate-200"
+                >
+                  {pill}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
+            <a
+              href={RESUME_PDF_PATH}
+              download
+              data-cta-location="connect_resume"
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-sm bg-copper-300 px-5 text-sm font-semibold text-slate-950 hover:bg-copper-400 transition-colors"
+            >
+              <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+              Download 1-page resume (PDF)
+            </a>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <a
+                href={contactHref(EMPLOYMENT_INTENT)}
+                data-cta-location="connect_recruiter_email"
+                onClick={() => trackEvent(window, 'generate_lead', { method: 'email', intent: 'employment' })}
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-mono text-copper-300 hover:text-copper-400"
+              >
+                <Mail className="w-3.5 h-3.5" aria-hidden="true" /> Email about a role
+              </a>
+              <Link
+                to="/proof#independent"
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-mono text-slate-300 hover:text-white underline underline-offset-4"
+              >
+                Inspect technical proof <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
     </Section>
   </div>
   );
@@ -3379,6 +3392,7 @@ const App: React.FC = () => {
             <Route path="/notes/:slug" element={<NoteDetailPage />} />
             <Route path="/speaking" element={<SpeakingPage />} />
             <Route path="/connect" element={<ConnectPage />} />
+            <Route path="/roles" element={<RolesPage />} />
             <Route path="/legal" element={<LegalPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/imprint" element={<ImprintPage />} />

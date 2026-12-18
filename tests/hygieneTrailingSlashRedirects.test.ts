@@ -65,9 +65,12 @@ test('vercel.json normalizes trailing slashes with 301s consistent with every ro
   for (const { path: routePath, meta } of routes) {
     const seo = renderSeoBlock(routePath, meta);
     const canonicalMatch = seo.match(/<link rel="canonical" href="([^"]+)" \/>/);
-    assert.ok(canonicalMatch, `missing canonical for ${routePath}`);
-    const canonicalPath = new URL(canonicalMatch[1]).pathname;
-    assert.equal(canonicalMatch[1], `${SITE_ORIGIN}${canonicalPath}`);
+    // An unlisted page (PR 314, e.g. /roles) claims no canonical on purpose; its
+    // own path is the one the trailing-slash rule must normalize to.
+    if (meta.noindex) assert.equal(canonicalMatch, null, `unlisted ${routePath} must not claim a canonical`);
+    else assert.ok(canonicalMatch, `missing canonical for ${routePath}`);
+    const canonicalPath = canonicalMatch ? new URL(canonicalMatch[1]).pathname : routePath;
+    if (canonicalMatch) assert.equal(canonicalMatch[1], `${SITE_ORIGIN}${canonicalPath}`);
 
     // The canonical path itself must NEVER trigger a path redirect (no loops).
     assert.equal(

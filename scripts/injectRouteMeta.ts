@@ -20,6 +20,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
   ROUTE_META,
+  UNLISTED_ROUTE_META,
   caseStudyMeta,
   caseStudyPaths,
   thoughtMeta,
@@ -92,7 +93,7 @@ async function loadPageRenderer(): Promise<(url: string) => string> {
 // build/index.html) + dynamic case-study / thought / guide / diagram routes, each
 // derived from committed content so a content refresh needs no slug-list edit.
 // The diagram corpus is injectable (mirrors the S1c seoMeta helpers) because the
-// in-repo DIAGRAMS is empty until the substrate-sync regen — injection lets a test
+// in-repo DIAGRAMS is empty until the substrate-sync regen; injection lets a test
 // prove the diagram wiring with a synthetic corpus. Works microsites are deliberately
 // EXCLUDED: they are Vercel-rewrite proxies and a physical build/works/<slug>/index.html
 // would shadow the rewrite (seoMeta.ts:282).
@@ -103,15 +104,20 @@ export function collectRoutes(diagrams: Diagram[] = DIAGRAMS): Array<{ path: str
     if (routePath === '/') continue;
     routes.push({ path: routePath, meta });
   }
+  // Unlisted routes (noindex, reachable by direct link only). Baked so the link
+  // serves a real page instead of the 404 file; never sitemapped.
+  for (const [routePath, meta] of Object.entries(UNLISTED_ROUTE_META)) {
+    routes.push({ path: routePath, meta });
+  }
   // Dynamic case-study routes, derived from committed content.
   for (const csPath of caseStudyPaths()) {
     routes.push({ path: csPath, meta: caseStudyMeta(csPath.split('/').pop()) });
   }
-  // Dynamic per-thought routes — each bakes the full essay body + an Article JSON-LD node.
+  // Dynamic per-thought routes: each bakes the full essay body + an Article JSON-LD node.
   for (const tPath of thoughtPaths()) {
     routes.push({ path: tPath, meta: thoughtMeta(tPath.split('/').pop()) });
   }
-  // Dynamic per-guide routes — each bakes the full guide prose + an Article JSON-LD node.
+  // Dynamic per-guide routes: each bakes the full guide prose + an Article JSON-LD node.
   for (const gPath of guidePaths()) {
     routes.push({ path: gPath, meta: guideMeta(gPath.split('/').pop()) });
   }
@@ -119,7 +125,7 @@ export function collectRoutes(diagrams: Diagram[] = DIAGRAMS): Array<{ path: str
   for (const pcPath of proofCasePaths()) {
     routes.push({ path: pcPath, meta: proofCaseMeta(pcPath.split('/').pop()) });
   }
-  // Dynamic per-diagram routes — each bakes the caption + alt prose (crawlable) and an
+  // Dynamic per-diagram routes: each bakes the caption + alt prose (crawlable) and an
   // ImageObject JSON-LD node backref-ing the canonical #person. Pass the SAME corpus to
   // diagramPaths + diagramMeta so an injected test corpus resolves on lookup.
   for (const dPath of diagramPaths(diagrams)) {
@@ -167,7 +173,7 @@ export function renderNotFoundHtml(baseHtml: string): string {
 async function main() {
   const indexPath = path.join(BUILD_DIR, 'index.html');
   const builtIndex = await fs.readFile(indexPath, 'utf8').catch(() => {
-    throw new Error(`${indexPath} not found — run \`vite build\` first.`);
+    throw new Error(`${indexPath} not found; run \`vite build\` first.`);
   });
   // The homepage render is written into build/index.html itself, so after one
   // run that file is no longer the empty template every route derives from.
@@ -194,7 +200,7 @@ async function main() {
   for (const anchor of [SEO_BLOCK_START, JSONLD_BLOCK_START]) {
     if (!baseHtml.includes(anchor)) {
       throw new Error(
-        `injector anchor (${anchor}) not found in build/index.html — did the index.html anchors survive the build?`,
+        `injector anchor (${anchor}) not found in build/index.html; did the index.html anchors survive the build?`,
       );
     }
   }
@@ -206,12 +212,13 @@ async function main() {
   for (const { path: routePath, meta } of routes) {
     // 1) per-route <head> meta (title/og/twitter/canonical)
     let html = injectSeoBlock(baseHtml, renderSeoBlock(routePath, meta));
-    // 2) per-route JSON-LD (Article/ProfilePage + BreadcrumbList) — W4
+    // 2) per-route JSON-LD (Article/ProfilePage + BreadcrumbList), W4.
+    // A noindex route gets none, matching the runtime head (usePageMeta).
     html = injectBlock(
       html,
       JSONLD_BLOCK_START,
       JSONLD_BLOCK_END,
-      renderRouteJsonLd(routePath, meta),
+      meta.noindex ? '' : renderRouteJsonLd(routePath, meta),
       '  ',
     );
     // 3) the real page render inside #root
@@ -249,7 +256,7 @@ async function main() {
   });
   const closeTag = '</urlset>';
   if (!sitemapXml.includes(closeTag)) {
-    throw new Error('build/sitemap.xml is missing </urlset> — cannot inject thought entries.');
+    throw new Error('build/sitemap.xml is missing </urlset>; cannot inject thought entries.');
   }
   const extraEntries = buildSitemapExtraEntries();
   if (extraEntries) {
@@ -262,7 +269,7 @@ async function main() {
 
   console.log(
     `[injectRouteMeta] wrote ${written} per-route static HTML files ` +
-      `(${routes.length} routes: ${Object.keys(ROUTE_META).length - 1} static + ` +
+      `(${routes.length} routes: ${Object.keys(ROUTE_META).length - 1} static + ${Object.keys(UNLISTED_ROUTE_META).length} unlisted + ` +
       `${caseStudyPaths().length} case studies + ${thoughtPaths().length} thoughts + ` +
       `${guidePaths().length} guides + ${proofCasePaths().length} proof cases + ` +
       `${diagramPaths().length} diagrams + ${notePaths().length} notes) ` +
@@ -279,7 +286,7 @@ export function renderDeploymentRevision(env: Record<string, string | undefined>
 
 // Entry-guard: run the injector ONLY when invoked as the CLI (npm run build →
 // `tsx scripts/injectRouteMeta.ts`), not when imported by a test. This is what
-// makes collectRoutes / buildSitemapExtraEntries unit-testable — importing the
+// makes collectRoutes / buildSitemapExtraEntries unit-testable: importing the
 // module no longer fires the build-time bake (which would fail with no build/ dir).
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((err) => {
