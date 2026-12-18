@@ -1,4 +1,4 @@
-import { GUIDE_LENSES, WORKS, type GuideLensId } from './constants';
+import { GUIDE_LENSES, WORKS, guideMatchesLens, type GuideLensId } from './constants';
 import { DIAGRAMS_META as DIAGRAMS, GUIDES_META as GUIDES, THOUGHTS_META as THOUGHTS } from './constants.meta.generated';
 import type { GuideMeta } from './types';
 
@@ -200,4 +200,29 @@ export function selectTopicClusterGuides(
     takeFromLens(primary, limit - picked.length);
   }
   return picked;
+}
+
+export interface GuideLensTrack<T extends { slug: string }> {
+  id: CuratedGuideLensId;
+  label: string;
+  description: string;
+  guides: T[];
+}
+
+// Organize /guides into the 3 existing curated GUIDE_LENSES tracks plus any
+// unlensed guides so no published guide disappears from the index and no new
+// taxonomy is invented.
+export function groupGuidesByLensTracks<T extends { slug: string }>(
+  guides: readonly T[],
+): { tracks: GuideLensTrack<T>[]; unlensed: T[] } {
+  const tracks: GuideLensTrack<T>[] = CURATED_GUIDE_LENSES.map((lens) => ({
+    id: lens.id,
+    label: lens.label,
+    description: lens.description,
+    guides: guides.filter((guide) => guideMatchesLens(guide, lens.id)),
+  }));
+  const unlensed = guides.filter(
+    (guide) => !CURATED_GUIDE_LENSES.some((lens) => guideMatchesLens(guide, lens.id)),
+  );
+  return { tracks, unlensed };
 }
