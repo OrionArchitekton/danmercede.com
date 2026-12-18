@@ -9,7 +9,7 @@ import ArticleLayout from './components/ArticleLayout';
 import FollowFieldNotes from './components/FollowFieldNotes';
 import GuideEmailSignup from './components/EmailSignup';
 import { KnowledgeGraphContext, KNOWLEDGE_GRAPH_SLUG } from './components/KnowledgeGraphContext';
-import { PRIORITY_GUIDE_SLUGS } from './contentDiscovery';
+import { PRIORITY_GUIDE_SLUGS, groupGuidesByLensTracks } from './contentDiscovery';
 import { GuideMetadata } from './components/GuideMetadata';
 import GuideVideo from './components/GuideVideo';
 import Analytics from './components/Analytics';
@@ -55,6 +55,8 @@ import {
   DEFAULT_OG_IMAGE_PATH,
   DEFAULT_META_DESCRIPTION,
   DEFAULT_TITLE,
+  DEFAULT_ROBOTS,
+  NOINDEX_ROBOTS,
 } from './seoMeta';
 
 import { SearchPalette, preloadSearchPalette } from './components/SearchPalette';
@@ -1381,7 +1383,7 @@ const upsertCanonical = (href: string) => {
 // are kept consistent with seoMeta.renderSeoBlock so the runtime head and the
 // crawler-facing static head agree.
 type PageMetaOverride = Partial<
-  Pick<RouteMeta, 'title' | 'description' | 'ogImage' | 'ogImageAlt' | 'ogType' | 'datePublished' | 'dateModified'>
+  Pick<RouteMeta, 'title' | 'description' | 'ogImage' | 'ogImageAlt' | 'ogType' | 'datePublished' | 'dateModified' | 'robots'>
 >;
 
 const usePageMeta = (override?: PageMetaOverride, opts?: { noindex?: boolean }) => {
@@ -1394,6 +1396,7 @@ const usePageMeta = (override?: PageMetaOverride, opts?: { noindex?: boolean }) 
   const overrideOgType = override?.ogType;
   const overrideDatePublished = override?.datePublished;
   const overrideDateModified = override?.dateModified;
+  const overrideRobots = override?.robots;
 
   useEffect(() => {
     // Normalize trailing slashes (except root) so /about and /about/ resolve the
@@ -1462,9 +1465,11 @@ const usePageMeta = (override?: PageMetaOverride, opts?: { noindex?: boolean }) 
 
     // Robots: indexable by default; the catch-all 404 opts into noindex so
     // unknown paths are not indexed as thin homepage duplicates (soft-404).
+    // Route-level robots overrides (e.g. thin essays or /notes) stay aligned
+    // with renderSeoBlock across client-side navigations.
     upsertMetaByName(
       "robots",
-      noindex ? "noindex, follow" : "index, follow, max-image-preview:large",
+      noindex ? NOINDEX_ROBOTS : (overrideRobots ?? base.robots ?? DEFAULT_ROBOTS),
     );
 
     // Route JSON-LD: the build bakes each page's graph into <head>, so after an
@@ -1482,6 +1487,7 @@ const usePageMeta = (override?: PageMetaOverride, opts?: { noindex?: boolean }) 
     overrideOgType,
     overrideDatePublished,
     overrideDateModified,
+    overrideRobots,
     noindex,
   ]);
 };
@@ -2507,9 +2513,28 @@ const GuidesPage = () => {
   }, []);
 
   const normalizedQuery = query.trim().toLowerCase();
+  const isTrackGroupedView = activeLens === 'all' && !normalizedQuery;
+  const { tracks: guideTracks, unlensed: unlensedGuides } = groupGuidesByLensTracks(GUIDES);
   const visibleGuides = GUIDES.filter((guide: Guide) =>
     (!normalizedQuery || guideSearchText(guide).includes(normalizedQuery)) &&
     guideMatchesLens(guide, activeLens),
+  );
+  const renderGuideRow = (guide: Guide, index: number) => (
+    <Link
+      key={guide.slug}
+      to={`/guides/${guide.slug}`}
+      className="group grid min-h-28 grid-cols-[2.25rem_1fr_auto] items-center gap-4 border-b border-white/10 py-5 transition-colors hover:bg-white/[0.025] md:grid-cols-[4rem_9rem_1fr_7rem_2rem] md:px-3"
+    >
+      <span className="font-mono text-xs text-copper-400 tabular-nums">{String(index + 1).padStart(2, '0')}</span>
+      <span className="hidden font-mono text-xs uppercase tracking-wider text-slate-400 md:block">{guide.category}</span>
+      <span className="text-lg font-medium leading-snug text-white group-hover:text-copper-300 md:text-2xl/8">
+        {guide.title}
+        <span className={`${META} mt-1 block md:hidden`}>{guide.category} · {guide.date}</span>
+        <GuideMetadata guide={guide} />
+      </span>
+      <span className="hidden text-right font-mono text-xs text-slate-400 tabular-nums md:block">{guide.date}</span>
+      <ChevronRight size={18} className="text-copper-300 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+    </Link>
   );
   return (
     <div className="pt-20">
@@ -2615,35 +2640,58 @@ const GuidesPage = () => {
           ))}
         </div>
         <p className="mb-4 font-mono text-xs uppercase tracking-wider text-slate-400" aria-live="polite">
-          {visibleGuides.length} {visibleGuides.length === 1 ? 'guide' : 'guides'}
+          {isTrackGroupedView
+            ? `${GUIDES.length} guides across ${guideTracks.length} tracks`
+            : `${visibleGuides.length} ${visibleGuides.length === 1 ? 'guide' : 'guides'}`}
         </p>
-        <div className="border-t border-white/15">
-          {visibleGuides.map((guide: Guide, index: number) => (
-            <Link
-              key={guide.slug}
-              to={`/guides/${guide.slug}`}
-              className="group grid min-h-28 grid-cols-[2.25rem_1fr_auto] items-center gap-4 border-b border-white/10 py-5 transition-colors hover:bg-white/[0.025] md:grid-cols-[4rem_9rem_1fr_7rem_2rem] md:px-3"
-            >
-              <span className="font-mono text-xs text-copper-400 tabular-nums">{String(index + 1).padStart(2, '0')}</span>
-              <span className="hidden font-mono text-xs uppercase tracking-wider text-slate-400 md:block">{guide.category}</span>
-              <span className="text-lg font-medium leading-snug text-white group-hover:text-copper-300 md:text-2xl/8">
-                {guide.title}
-                <span className={`${META} mt-1 block md:hidden`}>{guide.category} · {guide.date}</span>
-                <GuideMetadata guide={guide} />
-              </span>
-              <span className="hidden text-right font-mono text-xs text-slate-400 tabular-nums md:block">{guide.date}</span>
-              <ChevronRight size={18} className="text-copper-300 transition-transform group-hover:translate-x-1" aria-hidden="true" />
-            </Link>
-          ))}
-          {visibleGuides.length === 0 && (
-            <div className="flex min-h-40 flex-col items-start justify-center gap-4 border-b border-white/10">
-              <p className="text-slate-300">No field notes match that search.</p>
-              <button type="button" onClick={() => { setQuery(''); setActiveLens('all'); }} className="font-mono text-xs uppercase tracking-widest text-copper-400">
-                Clear filters
-              </button>
-            </div>
-          )}
-        </div>
+        {isTrackGroupedView ? (
+          <div className="space-y-14">
+            {guideTracks.map((track, trackIdx) => (
+              <div key={track.id} data-guide-track={track.id}>
+                <div className="mb-5 border-l-2 border-copper-500/50 pl-4 flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <h3 className="text-2xl font-bold text-white">{track.label}</h3>
+                    <p className="text-slate-400 text-sm mt-1">{track.description}</p>
+                  </div>
+                  <span className="font-mono text-xs text-slate-400 tabular-nums">
+                    Track {String(trackIdx + 1).padStart(2, '0')} · {track.guides.length} {track.guides.length === 1 ? 'guide' : 'guides'}
+                  </span>
+                </div>
+                <div className="border-t border-white/15">
+                  {track.guides.map((guide: Guide, index: number) => renderGuideRow(guide, index))}
+                </div>
+              </div>
+            ))}
+            {unlensedGuides.length > 0 && (
+              <div>
+                <div className="mb-5 border-l-2 border-white/20 pl-4 flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <h3 className="text-xl font-bold text-white">More guides</h3>
+                    <p className="text-slate-400 text-sm mt-1">Additional field guides outside the three core tracks.</p>
+                  </div>
+                  <span className="font-mono text-xs text-slate-400 tabular-nums">
+                    {unlensedGuides.length} {unlensedGuides.length === 1 ? 'guide' : 'guides'}
+                  </span>
+                </div>
+                <div className="border-t border-white/15">
+                  {unlensedGuides.map((guide: Guide, index: number) => renderGuideRow(guide, index))}
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="border-t border-white/15">
+            {visibleGuides.map((guide: Guide, index: number) => renderGuideRow(guide, index))}
+            {visibleGuides.length === 0 && (
+              <div className="flex min-h-40 flex-col items-start justify-center gap-4 border-b border-white/10">
+                <p className="text-slate-300">No field notes match that search.</p>
+                <button type="button" onClick={() => { setQuery(''); setActiveLens('all'); }} className="font-mono text-xs uppercase tracking-widest text-copper-400">
+                  Clear filters
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </Section>
 
       <Section className="pt-8 md:pt-12">

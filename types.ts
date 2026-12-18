@@ -201,7 +201,7 @@ export interface Note {
   body: string;
 }
 
-export type ThoughtMeta = Omit<Thought, 'body'> & { readingMinutes?: number };
+export type ThoughtMeta = Omit<Thought, 'body'> & { readingMinutes?: number; wordCount?: number };
 export type GuideMeta = Omit<Guide, 'body'> & { readingMinutes?: number; formatLabels?: string[] };
 export type NoteMeta = Pick<Note, 'title' | 'slug' | 'date' | 'type' | 'context' | 'tags' | 'claim' | 'implication'>;
 export type NoteSeo = Pick<Note, 'slug' | 'title' | 'date' | 'claim'>;

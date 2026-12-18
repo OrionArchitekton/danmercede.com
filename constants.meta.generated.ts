@@ -11,7 +11,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-12-07",
     "category": "Architecture",
     "slug": "2026-12-07-when-you-shorten-your-ais-instructions-what-falls-out",
-    "readingMinutes": 7
+    "readingMinutes": 7,
+    "wordCount": 1557
   },
   {
     "title": "Does Your Approval Have an End Date?",
@@ -19,7 +20,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-12-01",
     "category": "Architecture",
     "slug": "2026-12-01-does-your-approval-have-an-end-date",
-    "readingMinutes": 7
+    "readingMinutes": 7,
+    "wordCount": 1496
   },
   {
     "title": "Did the Check Look at the Right Work?",
@@ -27,7 +29,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-11-23",
     "category": "Architecture",
     "slug": "2026-11-23-did-the-check-look-at-the-right-work",
-    "readingMinutes": 7
+    "readingMinutes": 7,
+    "wordCount": 1436
   },
   {
     "title": "Is Your AI Memory Still Earning Its Keep?",
@@ -35,7 +38,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-11-16",
     "category": "Architecture",
     "slug": "2026-11-16-is-your-ai-memory-still-earning-its-keep",
-    "readingMinutes": 6
+    "readingMinutes": 6,
+    "wordCount": 1401
   },
   {
     "title": "What Does Your AI Mean by Ready?",
@@ -43,7 +47,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-11-09",
     "category": "Architecture",
     "slug": "2026-11-09-what-does-your-ai-mean-by-ready",
-    "readingMinutes": 6
+    "readingMinutes": 6,
+    "wordCount": 1316
   },
   {
     "title": "Before Your AI Tries Again",
@@ -51,7 +56,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-11-02",
     "category": "Architecture",
     "slug": "2026-11-02-before-your-ai-tries-again",
-    "readingMinutes": 6
+    "readingMinutes": 6,
+    "wordCount": 1419
   },
   {
     "title": "Who Gets to Interrupt Your AI Work?",
@@ -59,7 +65,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-10-26",
     "category": "Architecture",
     "slug": "2026-10-26-who-gets-to-interrupt-your-ai-work",
-    "readingMinutes": 6
+    "readingMinutes": 6,
+    "wordCount": 1371
   },
   {
     "title": "The Tool Worked. The Agent Couldn't Use It.",
@@ -67,7 +74,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-10-19",
     "category": "Architecture",
     "slug": "2026-10-19-the-tool-worked-the-agent-couldnt-use-it",
-    "readingMinutes": 6
+    "readingMinutes": 6,
+    "wordCount": 1427
   },
   {
     "title": "The Transcript Looked Complete",
@@ -75,7 +83,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-10-12",
     "category": "Enforcement",
     "slug": "2026-10-12-the-transcript-looked-complete",
-    "readingMinutes": 7
+    "readingMinutes": 7,
+    "wordCount": 1498
   },
   {
     "title": "The Assistant Was Only Supposed to Read",
@@ -83,7 +92,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-10-05",
     "category": "Architecture",
     "slug": "2026-10-05-the-assistant-was-only-supposed-to-read",
-    "readingMinutes": 7
+    "readingMinutes": 7,
+    "wordCount": 1594
   },
   {
     "title": "The Knowledge Graph My Agents Stopped Asking",
@@ -91,7 +101,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-09-30",
     "category": "Architecture",
     "slug": "2026-09-30-the-knowledge-graph-my-agents-stopped-asking",
-    "readingMinutes": 4
+    "readingMinutes": 4,
+    "wordCount": 846
   },
   {
     "title": "The Alert Fired. Nobody Was There.",
@@ -99,7 +110,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-09-28",
     "category": "Enforcement",
     "slug": "2026-09-28-the-alert-fired-nobody-was-there",
-    "readingMinutes": 6
+    "readingMinutes": 6,
+    "wordCount": 1379
   },
   {
     "title": "Approved, But Not the Version That Shipped",
@@ -107,7 +119,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-09-21",
     "category": "Architecture",
     "slug": "2026-09-21-approved-but-not-the-version-that-shipped",
-    "readingMinutes": 7
+    "readingMinutes": 7,
+    "wordCount": 1637
   },
   {
     "title": "When the Fix Never Reaches the Customer",
@@ -115,7 +128,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-09-14",
     "category": "Enforcement",
     "slug": "2026-09-14-the-fix-never-reached-the-customer",
-    "readingMinutes": 8
+    "readingMinutes": 8,
+    "wordCount": 1792
   },
   {
     "title": "The Plan Checked Itself and Passed",
@@ -123,7 +137,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-09-07",
     "category": "Architecture",
     "slug": "2026-09-07-the-plan-checked-itself-and-passed",
-    "readingMinutes": 13
+    "readingMinutes": 13,
+    "wordCount": 2817
   },
   {
     "title": "Gate What You Cannot Undo",
@@ -131,7 +146,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-09-01",
     "category": "Architecture",
     "slug": "2026-09-01-gate-what-you-cannot-undo",
-    "readingMinutes": 12
+    "readingMinutes": 12,
+    "wordCount": 2705
   },
   {
     "title": "Five Tests Between an AI Demo and an Owned Workflow",
@@ -139,7 +155,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-08-10",
     "category": "Architecture",
     "slug": "2026-08-10-five-tests-between-an-ai-demo-and-an-owned-workflow",
-    "readingMinutes": 8
+    "readingMinutes": 8,
+    "wordCount": 1700
   },
   {
     "title": "The Alarm That Always Fires",
@@ -147,7 +164,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-08-03",
     "category": "Enforcement",
     "slug": "2026-08-03-the-alarm-that-always-fires",
-    "readingMinutes": 10
+    "readingMinutes": 10,
+    "wordCount": 2220
   },
   {
     "title": "The Machines Came Back. The Workflow Didn't.",
@@ -155,7 +173,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-07-27",
     "category": "Enforcement",
     "slug": "2026-07-27-the-machines-came-back",
-    "readingMinutes": 7
+    "readingMinutes": 7,
+    "wordCount": 1538
   },
   {
     "title": "Adopt the Transport, Keep the Gates",
@@ -163,7 +182,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-07-27",
     "category": "Enforcement",
     "slug": "2026-07-24-adopt-the-transport-keep-the-gates",
-    "readingMinutes": 2
+    "readingMinutes": 2,
+    "wordCount": 431
   },
   {
     "title": "Unpinned Is a Silent Write",
@@ -171,7 +191,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-07-20",
     "category": "Enforcement",
     "slug": "2026-07-20-unpinned-is-a-silent-write",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 235
   },
   {
     "title": "Your AI Pilot Did Not Fail. Nobody Owned the Workflow.",
@@ -179,7 +200,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-07-20",
     "category": "Enforcement",
     "slug": "2026-07-20-nobody-owned-the-workflow",
-    "readingMinutes": 7
+    "readingMinutes": 7,
+    "wordCount": 1502
   },
   {
     "title": "Silence Is Not Success",
@@ -187,7 +209,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-07-13",
     "category": "Architecture",
     "slug": "2026-07-13-silence-is-not-success",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 207
   },
   {
     "title": "The Approve Button That Wasn't Attached to Anything",
@@ -195,7 +218,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-07-13",
     "category": "Architecture",
     "slug": "2026-07-13-the-approve-button",
-    "readingMinutes": 8
+    "readingMinutes": 8,
+    "wordCount": 1758
   },
   {
     "title": "Why Most AI Governance Starts Too Late",
@@ -203,7 +227,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-07-07",
     "category": "Architecture",
     "slug": "2026-07-07-why-ai-governance-starts-too-late",
-    "readingMinutes": 13
+    "readingMinutes": 13,
+    "wordCount": 2784
   },
   {
     "title": "Do My AI Coding Agents Actually Learn? I Built a Way to Measure It",
@@ -211,7 +236,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-07-06",
     "category": "Enforcement",
     "slug": "2026-07-06-do-my-agents-learn",
-    "readingMinutes": 12
+    "readingMinutes": 12,
+    "wordCount": 2678
   },
   {
     "title": "Architecture Fit Is Not Business Justification",
@@ -219,7 +245,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-07-03",
     "category": "Architecture",
     "slug": "2026-07-03-architecture-fit-is-not-business-justification",
-    "readingMinutes": 2
+    "readingMinutes": 2,
+    "wordCount": 385
   },
   {
     "title": "The Alibi of a Green Gate",
@@ -227,7 +254,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-06-29",
     "category": "Architecture",
     "slug": "2026-06-29-the-alibi-of-a-green-gate",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 271
   },
   {
     "title": "Verify the Verifier",
@@ -235,7 +263,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-06-24",
     "category": "Architecture",
     "slug": "2026-06-24-verify-the-verifier-v2",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 196
   },
   {
     "title": "The Gate Is the Product",
@@ -243,7 +272,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-06-16",
     "category": "Doctrine",
     "slug": "2026-06-16-the-gate-is-the-product",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 131
   },
   {
     "title": "Open-Source the Gate, Not the Verdict",
@@ -251,7 +281,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-06-09",
     "category": "Architecture",
     "slug": "2026-06-09-open-source-the-gate-not-the-verdict",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 127
   },
   {
     "title": "The Authority Gate, Made Runnable: Fail-Closed Merge Admission for Agent-Written Code",
@@ -259,7 +290,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-06-08",
     "category": "Architecture",
     "slug": "2026-06-08-authority-gate-made-runnable",
-    "readingMinutes": 4
+    "readingMinutes": 4,
+    "wordCount": 818
   },
   {
     "title": "A Governance Claim You Cannot Run Is Advisory",
@@ -267,7 +299,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-06-02",
     "category": "Doctrine",
     "slug": "2026-06-02-a-governance-claim-you-cannot-run-is-advisory",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 108
   },
   {
     "title": "Distrust the Model's Own Output Shape",
@@ -275,7 +308,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-05-26",
     "category": "Architecture",
     "slug": "2026-05-26-distrust-the-models-own-output-shape",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 124
   },
   {
     "title": "Pre-Execution Authority Gates: Why Governance Must Be Evaluated Before State Mutation",
@@ -283,7 +317,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-05-20",
     "category": "Architecture",
     "slug": "2026-05-20-pre-execution-authority-gates",
-    "readingMinutes": 4
+    "readingMinutes": 4,
+    "wordCount": 899
   },
   {
     "title": "The Merge Is a State Mutation",
@@ -291,7 +326,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-05-19",
     "category": "Architecture",
     "slug": "2026-05-19-the-merge-is-a-state-mutation",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 120
   },
   {
     "title": "Posted Is Not Published",
@@ -299,7 +335,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-05-12",
     "category": "Enforcement",
     "slug": "2026-05-12-posted-is-not-published",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 126
   },
   {
     "title": "Gated Substrate Is a Pinned SHA, Not a Newer State",
@@ -307,7 +344,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-05-05",
     "category": "Enforcement",
     "slug": "2026-05-05-gated-substrate-is-a-pinned-sha",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 114
   },
   {
     "title": "Content Has a Substrate Too",
@@ -315,7 +353,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-04-28",
     "category": "Enforcement",
     "slug": "2026-04-28-content-has-a-substrate-too",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 112
   },
   {
     "title": "The Gate Defends State From Its Own Author",
@@ -323,7 +362,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-04-21",
     "category": "Architecture",
     "slug": "2026-04-21-the-gate-defends-state-from-its-own-author",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 125
   },
   {
     "title": "Redact at the Boundary, Fail-Closed, or the Pipeline Leaks",
@@ -331,7 +371,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-04-14",
     "category": "Enforcement",
     "slug": "2026-04-14-redact-at-the-boundary-fail-closed",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 127
   },
   {
     "title": "A Proof Pack Demonstrates Enforcement, It Does Not Add It",
@@ -339,7 +380,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-04-07",
     "category": "Enforcement",
     "slug": "2026-04-07-a-proof-pack-demonstrates-enforcement",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 107
   },
   {
     "title": "Deleting the Fallback Is the Enforcement",
@@ -347,7 +389,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-03-31",
     "category": "Enforcement",
     "slug": "2026-03-31-deleting-the-fallback-is-the-enforcement",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 116
   },
   {
     "title": "A Reviewer That Cannot Abstain Is Not a Gate",
@@ -355,7 +398,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-03-24",
     "category": "Architecture",
     "slug": "2026-03-24-a-reviewer-that-cannot-abstain-is-not-a-gate",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 100
   },
   {
     "title": "A Repo Boundary Is an Enforcement Primitive",
@@ -363,7 +407,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-03-17",
     "category": "Enforcement",
     "slug": "2026-03-17-a-repo-boundary-is-an-enforcement-primitive",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 106
   },
   {
     "title": "Extraction Without a Frozen Contract Is Just Relocation",
@@ -371,7 +416,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-03-10",
     "category": "Architecture",
     "slug": "2026-03-10-extraction-without-a-frozen-contract",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 112
   },
   {
     "title": "Memory Is a Governance Surface, Not a Store",
@@ -379,7 +425,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-03-03",
     "category": "Doctrine",
     "slug": "2026-03-03-memory-is-a-governance-surface",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 116
   },
   {
     "title": "The Choke Point Is the Control",
@@ -387,7 +434,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-02-24",
     "category": "Enforcement",
     "slug": "2026-02-24-the-choke-point-is-the-control",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 120
   },
   {
     "title": "Why Enterprise AI Fails at Runtime, Not Capability",
@@ -395,7 +443,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-02-17",
     "category": "Doctrine",
     "slug": "2026-02-17-why-enterprise-ai-fails-at-runtime-not-capability",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 86
   },
   {
     "title": "The Four-Layer Enforcement Stack",
@@ -403,7 +452,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-02-10",
     "category": "Architecture",
     "slug": "2026-02-10-the-four-layer-enforcement-stack",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 94
   },
   {
     "title": "Receipts Are Not Logs",
@@ -411,7 +461,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-02-03",
     "category": "Enforcement",
     "slug": "2026-02-03-receipts-are-not-logs",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 87
   },
   {
     "title": "Fail-Closed Is Not Conservative, It Is Correct",
@@ -419,7 +470,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-01-27",
     "category": "Doctrine",
     "slug": "2026-01-27-fail-closed-is-not-conservative-it-is-correct",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 86
   },
   {
     "title": "Behavioral Drift: The Slow Failure Mode",
@@ -427,7 +479,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-01-20",
     "category": "Enforcement",
     "slug": "2026-01-20-behavioral-drift-the-slow-failure-mode",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 85
   },
   {
     "title": "Capability Removal vs. Capability Restriction",
@@ -435,7 +488,8 @@ export const THOUGHTS_META: ThoughtMeta[] = [
     "date": "2026-01-13",
     "category": "Enforcement",
     "slug": "2026-01-13-capability-removal-vs-capability-restriction",
-    "readingMinutes": 1
+    "readingMinutes": 1,
+    "wordCount": 89
   }
 ];
 
@@ -1854,9 +1908,9 @@ export const NOTES_SEO: NoteSeo[] = [
   },
   {
     "slug": "2026-03-03-governed-memory-as-infrastructure-in-a",
-    "title": "Governed Memory as Infrastructure in the Control Plan",
+    "title": "Governed Memory as Infrastructure in the Control Plane",
     "date": "2026-03-03T06:26:09+00:00",
-    "claim": "Governed Memory functions as a foundational infrastructure within the Cosmocrat system's Control Plan, providing an immutable and auditable record of all operational d..."
+    "claim": "Governed Memory functions as a foundational infrastructure within the Cosmocrat system's Control Plane, providing an immutable and auditable record of all operational..."
   },
   {
     "slug": "2026-02-25-gateway-only-llm-routing-enforced",
