@@ -4,7 +4,8 @@
  * - Strict separation between delivered past talks and accepted upcoming talks.
  * - Zero long dashes, zero unverified metrics or unattributed finalist ratios,
  *   zero undelivered conference citations, and "$3M+" P&L parity.
- * - Workshops carry zero listed pricing and route inquiries to /connect; direct
+ * - Workshop prices appear only in WORKSHOP_FEE_BANDS, which render only once Dan
+ *   sets real values (n1956); workshop inquiries route to /connect; direct
  *   organizer speaking inquiries use mailto:contact@danmercede.com?subject=Speaking%20inquiry.
  */
 
@@ -61,6 +62,7 @@ export const ACCEPTED_FUTURE_TALKS = [
       'Hands-on architecture workshop on closing production incidents with committed solution documents and enforcing runbook freshness contracts in weekly mechanical checks.',
     scheduleUrl: 'https://www.developerweek.com/opsworld/#sessions',
     cta: 'OpsWorld sessions',
+    companionPageHref: '/workshops/opsworld-2027',
   },
 ] as const;
 
@@ -227,6 +229,79 @@ export const CORPORATE_WORKSHOPS: readonly CorporateWorkshop[] = [
     availabilityNote: 'Q1 2027 engineering lab scheduling open by direct inquiry.',
   },
 ] as const;
+
+// Workshop fee bands (n1956, Dan 2026-12-18). Each band is a USD range for one
+// private workshop in CORPORATE_WORKSHOPS. The block on /speaking renders ONLY
+// bands with both bounds set to real values; while every bound is null the block
+// renders nothing. Set both bounds or neither (tests/speakingWorkshop.test.ts).
+export interface WorkshopFeeBand {
+  workshopId: string;
+  label: string;
+  minUsd: number | null;
+  maxUsd: number | null;
+}
+
+export const WORKSHOP_FEE_BANDS: readonly WorkshopFeeBand[] = [
+  // TODO(Dan): set minUsd and maxUsd for the 90-minute team workshop.
+  { workshopId: 'WORKSHOP-A', label: '90-minute team workshop (up to 25 engineers)', minUsd: null, maxUsd: null },
+  // TODO(Dan): set minUsd and maxUsd for the half-day engineering lab.
+  { workshopId: 'WORKSHOP-B', label: 'Half-day engineering lab (up to 20 engineers)', minUsd: null, maxUsd: null },
+];
+
+const isRealAmount = (n: number | null): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0;
+
+// Fail closed: a band shows only with two positive finite bounds in order.
+export function publishableFeeBands(bands: readonly WorkshopFeeBand[]): WorkshopFeeBand[] {
+  return bands.filter((b) => isRealAmount(b.minUsd) && isRealAmount(b.maxUsd) && b.minUsd <= b.maxUsd);
+}
+
+// Fixed locale so the build-time render and the browser render agree.
+const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+export const formatUsd = (n: number): string => USD.format(n);
+
+// Testimonials (n1956). Only real, attributable quotes: every entry needs the
+// quote, the person's name, role and organization, and a public https source
+// where the quote can be checked. Ships empty; an empty list renders nothing.
+// Never add a paraphrase, a composite, or an unattributed quote.
+export interface SpeakingTestimonial {
+  quote: string;
+  name: string;
+  role: string;
+  organization: string;
+  sourceUrl: string;
+}
+
+// TODO(Dan): add real testimonials here, each with its public source URL.
+export const SPEAKING_TESTIMONIALS: readonly SpeakingTestimonial[] = [];
+
+const filled = (v: unknown): boolean => typeof v === 'string' && v.trim().length > 0;
+const isHttpsUrl = (v: string): boolean => {
+  try {
+    return new URL(v).protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
+export function publishableTestimonials(items: readonly SpeakingTestimonial[]): SpeakingTestimonial[] {
+  return items.filter(
+    (t) => filled(t.quote) && filled(t.name) && filled(t.role) && filled(t.organization) && filled(t.sourceUrl) && isHttpsUrl(t.sourceUrl),
+  );
+}
+
+// Embedded clip (n1956): the public NODES 2026 recording on Neo4j's YouTube channel
+// (oEmbed checked 2026-12-18: author Neo4j, embeddable). Set to null to hide.
+export interface SpeakingClipData {
+  videoId: string;
+  title: string;
+  caption: string;
+}
+
+export const SPEAKING_CLIP: SpeakingClipData | null = {
+  videoId: DELIVERED_TALKS[0].videoId,
+  title: DELIVERED_TALKS[0].title,
+  caption: 'NODES 2026 by Neo4j, November 12, 2026. Full official recording.',
+};
 
 export const ORGANIZER_PRESS_KIT = {
   oneSheetPath: '/assets/Speaking_One_Sheet.pdf',

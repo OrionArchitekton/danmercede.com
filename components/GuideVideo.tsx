@@ -47,7 +47,11 @@ export const GuideVideoFrame = ({ id, title, frameRef }: VideoProps & { frameRef
   );
 };
 
-export const GuideVideo = ({ id, title }: VideoProps) => {
+// The guide breakout width by default; other pages (the /speaking clip) pass
+// their own wrapper class so the player fits their column.
+const GUIDE_VIDEO_WRAPPER = 'mb-10 lg:-mx-20 lg:w-[calc(100%+10rem)]';
+
+export const GuideVideo = ({ id, title, className = GUIDE_VIDEO_WRAPPER }: VideoProps & { className?: string }) => {
   // Which video the reader pressed play on. Playing is tied to the id, so a new
   // video (client-side navigation to another guide) shows its facade at once, and
   // the effect below forgets the press so returning to the first guide does not
@@ -71,7 +75,7 @@ export const GuideVideo = ({ id, title }: VideoProps) => {
   return (
     // Same breakout width as the guide's figures (components/Markdown.tsx). A plain
     // div, not a <figure>: a figcaption would name the whole player "Watch on YouTube".
-    <div className="mb-10 lg:-mx-20 lg:w-[calc(100%+10rem)]">
+    <div className={className}>
       <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-white/10 bg-slate-950">
         {playing ? (
           <GuideVideoFrame frameRef={frameRef} id={id} title={title} />

@@ -9,8 +9,12 @@ import {
   ORGANIZER_PRESS_KIT,
   SIGNATURE_TALKS,
   SPEAKING_IDENTITY,
+  SPEAKING_CLIP,
+  SPEAKING_TESTIMONIALS,
   STAGE_PROOF_STRIP,
+  WORKSHOP_FEE_BANDS,
 } from '../speakingData';
+import { SpeakingClip, SpeakingTestimonials, WorkshopFeeBands } from './SpeakingExtras';
 
 export const SpeakingView: React.FC = () => {
   const [copiedBio, setCopiedBio] = useState<'50w' | '100w' | '30s' | null>(null);
@@ -197,11 +201,20 @@ export const SpeakingView: React.FC = () => {
                   >
                     {talk.cta} <ExternalLink className="w-4 h-4" aria-hidden="true" />
                   </a>
+                  <Link
+                    to={talk.companionPageHref}
+                    className="inline-flex min-h-[44px] items-center gap-1 text-sm font-mono text-slate-200 hover:text-copper-300"
+                  >
+                    Workshop companion page <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </Link>
                 </div>
               </article>
             ))}
           </div>
         </section>
+
+        {/* Embedded talk clip (click-to-load, privacy-enhanced host) */}
+        <SpeakingClip clip={SPEAKING_CLIP} />
 
         {/* Signature Talks */}
         <section aria-labelledby="signature-talks-heading" className="space-y-6">
@@ -241,6 +254,9 @@ export const SpeakingView: React.FC = () => {
           </div>
         </section>
 
+        {/* Testimonials: renders only real, fully attributed entries */}
+        <SpeakingTestimonials items={SPEAKING_TESTIMONIALS} />
+
         {/* Private Team Workshops (inquiry routed to /connect) */}
         <section aria-labelledby="workshops-heading" className="space-y-6">
           <div>
@@ -269,6 +285,7 @@ export const SpeakingView: React.FC = () => {
               </article>
             ))}
           </div>
+          <WorkshopFeeBands bands={WORKSHOP_FEE_BANDS} />
           <div className="pt-2">
             <Link
               to="/connect"
