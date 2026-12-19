@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Copy, Share2, ArrowRight, ExternalLink } from 'lucide-react';
-import { NEWSLETTER, AGENT_GUIDE_NEXT_STEP, guideMatchesLens } from '../constants';
+import { NEWSLETTER, AGENT_GUIDE_NEXT_STEP, AI_RELIABILITY_BRIDGE, guideMatchesLens } from '../constants';
 import { SITE_ORIGIN } from '../seoMeta';
 import { guideJourney, selectTopicClusterGuides } from '../contentDiscovery';
 import { taggedShareUrl } from '../analytics/guideJourney';
@@ -165,7 +165,8 @@ export const RelatedContentShelf: React.FC<{
           </div>
         </div>
         ) : (
-        <div className="mt-5 meridian-plate-accent rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="mt-5 meridian-plate-accent rounded-lg p-5 flex flex-col gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="max-w-xl">
             <p className="font-mono text-xs text-copper-400">NEXT STEP // APPLY THIS PATTERN</p>
             <p className="mt-1 text-sm leading-relaxed text-slate-200">
@@ -191,6 +192,20 @@ export const RelatedContentShelf: React.FC<{
               {NEWSLETTER.name}
             </a>
           </div>
+        </div>
+          <p className="text-sm text-slate-300">
+            Rolling this out across a team?{' '}
+            <a
+              data-guide-next-step
+              data-cta-location="guide_journey_oia_subtle"
+              href={AI_RELIABILITY_BRIDGE.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center text-copper-400 underline underline-offset-4 hover:text-copper-300"
+            >
+              Orion Intelligence Agency reviews one workflow at a time.
+            </a>
+          </p>
         </div>
         )}
       </aside>
