@@ -35,12 +35,36 @@ test('an agent guide shelf leads with the OIA reliability offer and keeps Contac
   assert.deepEqual([...aside.querySelectorAll('a[href]')], [...aside.querySelectorAll('a[data-guide-next-step][href]')]);
 });
 
-test('a guide outside the agent-systems lens keeps the general next step', () => {
-  const slug = Object.keys(GUIDE_JOURNEYS).find((s) => !guideMatchesLens({ slug: s }, 'agent-systems'))!;
-  assert.ok(slug);
-  const doc = shelf(slug);
-  assert.equal(doc.querySelector(`a[href="${AI_RELIABILITY_BRIDGE.href}"]`), null);
-  assert.ok(doc.body.textContent!.includes('NEXT STEP // APPLY THIS PATTERN'));
+// Every other guide keeps the general next step (Contact Dan first) and gains one
+// subtle text link to the same OIA bridge target (Dan n2038, 2026-12-19). It is
+// tracked apart from the agent-guide offer so GA4 can tell the two apart.
+test('a guide outside the agent-systems lens keeps the general next step plus one subtle OIA link', () => {
+  const slugs = Object.keys(GUIDE_JOURNEYS).filter((s) => !guideMatchesLens({ slug: s }, 'agent-systems'));
+  assert.ok(slugs.length > 0);
+  for (const slug of slugs) {
+    const doc = shelf(slug);
+    const aside = doc.querySelector('aside[aria-label="Continue reading"]')!;
+    assert.ok(aside.textContent!.includes('NEXT STEP // APPLY THIS PATTERN'), slug);
+    assert.equal(aside.textContent!.includes(AGENT_GUIDE_NEXT_STEP.body), false, `${slug} must not show the agent offer`);
+    const oia = [...aside.querySelectorAll(`a[href="${AI_RELIABILITY_BRIDGE.href}"]`)];
+    assert.equal(oia.length, 1, `${slug} has exactly one OIA bridge link`);
+    assert.equal(oia[0].getAttribute('data-cta-location'), 'guide_journey_oia_subtle');
+    assert.ok(oia[0].hasAttribute('data-guide-next-step'));
+    assert.equal(oia[0].getAttribute('target'), '_blank');
+    assert.match(oia[0].getAttribute('rel') ?? '', /noopener/);
+    assert.match(oia[0].className, /min-h-\[44px\]/, 'keeps a 44 px tap target');
+    assert.ok(aside.querySelector('a[href="/connect"][data-cta-location="guide_journey"]'), 'Contact Dan stays');
+    assert.doesNotMatch(aside.textContent!, /[\u2013\u2014\u2015]/);
+  }
+});
+
+test('an agent guide shows its OIA offer once, with no subtle duplicate', () => {
+  const lens = GUIDE_LENSES.find((l) => l.id === 'agent-systems')!;
+  for (const slug of lens.slugs) {
+    const aside = shelf(slug).querySelector('aside[aria-label="Continue reading"]')!;
+    assert.equal(aside.querySelectorAll(`a[href="${AI_RELIABILITY_BRIDGE.href}"]`).length, 1, slug);
+    assert.equal(aside.querySelector('[data-cta-location="guide_journey_oia_subtle"]'), null, slug);
+  }
 });
 
 test('every agent-systems guide has a journey, so every one shows the matched offer', () => {
