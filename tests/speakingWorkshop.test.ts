@@ -19,7 +19,7 @@ import {
   SPEAKING_TESTIMONIALS,
   STAGE_PROOF_STRIP,
   WORKSHOP_FEE_BANDS,
-  findAcceptedTalk,
+  findTalk,
   publishableFeeBands,
   publishableTestimonials,
   type SpeakingTestimonial,
@@ -128,14 +128,18 @@ test('shipped testimonials: none invented, every entry complete, /speaking rende
 // --------------------------------------------------------------------- clip
 
 test('the clip is the real NODES 2026 recording, embedded click-to-load from youtube-nocookie', () => {
-  assert.ok(SPEAKING_CLIP, 'a public talk recording exists, so the clip slot is filled');
-  assert.equal(SPEAKING_CLIP!.videoId, DELIVERED_TALKS[0].videoId);
   const out = speakingHtml();
-  assert.match(out, /id="speaking-clip"/);
+  assert.equal(/id="speaking-clip"/.test(out), SPEAKING_CLIP !== null, 'null hides the clip');
+  if (SPEAKING_CLIP === null) return;
+  // Review finding (PR 317): by id, so a newer talk listed first cannot swap the recording.
+  const nodes = findTalk(DELIVERED_TALKS, 'nodes-2026');
+  assert.equal(SPEAKING_CLIP.videoId, nodes.videoId);
+  assert.equal(SPEAKING_CLIP.title, nodes.title);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, 'speakingData.ts'), 'utf8'), /DELIVERED_TALKS\[/);
   // At rest: a play button over a lazy preview image, no YouTube frame.
   assert.doesNotMatch(out, /<iframe\b/);
   assert.match(out, /aria-label="Play video: [^"]*Flatten the Tree/);
-  assert.match(out, new RegExp(`i\\.ytimg\\.com/vi/${SPEAKING_CLIP!.videoId}/hqdefault\\.jpg"[^>]*loading="lazy"|loading="lazy"[^>]*i\\.ytimg\\.com/vi/${SPEAKING_CLIP!.videoId}`));
+  assert.match(out, new RegExp(`i\\.ytimg\\.com/vi/${SPEAKING_CLIP.videoId}/hqdefault\\.jpg"[^>]*loading="lazy"|loading="lazy"[^>]*i\\.ytimg\\.com/vi/${SPEAKING_CLIP.videoId}`));
   const player = fs.readFileSync(path.join(root, 'components', 'GuideVideo.tsx'), 'utf8');
   assert.match(player, /YOUTUBE_EMBED_ORIGIN = 'https:\/\/www\.youtube-nocookie\.com'/);
   assert.match(player, /title=\{`Video: \$\{title\}`\}/);
@@ -151,7 +155,7 @@ test('an empty clip slot renders nothing', () => {
 const WORKSHOP_ROUTE = '/workshops/opsworld-2027';
 
 test('/speaking links its OpsWorld entry to the companion page', () => {
-  assert.equal(findAcceptedTalk('opsworld-2027').companionPageHref, WORKSHOP_ROUTE);
+  assert.equal(findTalk(ACCEPTED_FUTURE_TALKS, 'opsworld-2027').companionPageHref, WORKSHOP_ROUTE);
   assert.match(speakingHtml(), /<a[^>]*href="\/workshops\/opsworld-2027"[^>]*>[^<]*Workshop companion page/);
 });
 
@@ -326,8 +330,8 @@ test('the agenda reads as planned until the timing is confirmed', () => {
 test('the OpsWorld talk is found by id, whatever its place in the upcoming list', () => {
   const opsworld = ACCEPTED_FUTURE_TALKS.find((t) => t.id === 'opsworld-2027')!;
   const other = { ...opsworld, id: 'fixture-talk', title: 'Fixture talk', scheduleUrl: 'https://example.org/fixture' };
-  assert.equal(findAcceptedTalk('opsworld-2027', [other, opsworld]), opsworld);
-  assert.throws(() => findAcceptedTalk('opsworld-2027', [other]), /opsworld-2027/);
+  assert.equal(findTalk([other, opsworld], 'opsworld-2027'), opsworld);
+  assert.throws(() => findTalk([other], 'opsworld-2027'), /opsworld-2027/);
   assert.equal(OPSWORLD_2027_WORKSHOP.title, opsworld.title);
   assert.equal(OPSWORLD_2027_WORKSHOP.event.sessionsUrl, opsworld.scheduleUrl);
   assert.doesNotMatch(fs.readFileSync(path.join(root, 'workshopData.ts'), 'utf8'), /ACCEPTED_FUTURE_TALKS\[/);

@@ -76,18 +76,11 @@ export const ACCEPTED_FUTURE_TALKS = [
   },
 ] as const;
 
-export interface AcceptedTalk {
-  id: string;
-  title: string;
-  scheduleUrl: string;
-  companionPageHref: string;
-}
-
 // By id, never by position: a talk listed ahead of it must not swap its details.
 // Throws, so a removed or renamed talk fails the build instead of shipping another's.
-export function findAcceptedTalk(id: string, talks: readonly AcceptedTalk[] = ACCEPTED_FUTURE_TALKS): AcceptedTalk {
+export function findTalk<T extends { id: string }>(talks: readonly T[], id: string): T {
   const talk = talks.find((t) => t.id === id);
-  if (!talk) throw new Error(`findAcceptedTalk: "${id}" is not in ACCEPTED_FUTURE_TALKS.`);
+  if (!talk) throw new Error(`findTalk: no talk with id "${id}".`);
   return talk;
 }
 
@@ -322,9 +315,11 @@ export interface SpeakingClipData {
   caption: string;
 }
 
+const NODES_2026_TALK = findTalk(DELIVERED_TALKS, 'nodes-2026');
+
 export const SPEAKING_CLIP: SpeakingClipData | null = {
-  videoId: DELIVERED_TALKS[0].videoId,
-  title: DELIVERED_TALKS[0].title,
+  videoId: NODES_2026_TALK.videoId,
+  title: NODES_2026_TALK.title,
   caption: 'NODES 2026 by Neo4j, November 12, 2026. Full official recording.',
 };
 

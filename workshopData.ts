@@ -15,7 +15,7 @@
  *   the OpsWorld sessions list already used on /speaking).
  */
 import type { Event } from 'schema-dts';
-import { OPSWORLD_2027_EVENT, findAcceptedTalk } from './speakingData';
+import { ACCEPTED_FUTURE_TALKS, OPSWORLD_2027_EVENT, findTalk } from './speakingData';
 import { SITE_ORIGIN } from './siteOrigin';
 
 export interface WorkshopAgendaItem {
@@ -80,7 +80,7 @@ export interface WorkshopPage {
   };
 }
 
-const OPSWORLD_TALK = findAcceptedTalk('opsworld-2027');
+const OPSWORLD_TALK = findTalk(ACCEPTED_FUTURE_TALKS, 'opsworld-2027');
 
 export const OPSWORLD_2027_WORKSHOP: WorkshopPage = {
   slug: 'opsworld-2027',
