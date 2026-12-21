@@ -185,7 +185,11 @@ test('the companion page JSON-LD is an Event performed by the canonical #person,
   assert.ok(event, 'expected an Event node');
   assert.equal(event!['startDate'], '2027-02-09T13:00:00-08:00');
   assert.equal(event!['endDate'], '2027-02-09T13:50:00-08:00');
-  assert.deepEqual(event!['performer'], { '@id': `${SITE_ORIGIN}/#person` });
+  // Dan by reference to the hub #person, then the co-facilitator by name only.
+  assert.deepEqual(event!['performer'], [
+    { '@id': `${SITE_ORIGIN}/#person` },
+    { '@type': 'Person', name: 'Lucas Cooper-Bey' },
+  ]);
   assert.equal(event!['url'], `${SITE_ORIGIN}${WORKSHOP_ROUTE}`);
   assert.ok(!graph.some((n) => n['@type'] === 'Person'), 'no second Person node');
   assert.doesNotMatch(text, /TODO|To be announced/i);
@@ -285,6 +289,23 @@ test('filled links are real links, and the shipped page renders its own notice',
   assert.match(out, /Clone the starter repository before you arrive/);
   const shipped = availabilityNotice(OPSWORLD_2027_WORKSHOP);
   assert.equal(renderWorkshop(OPSWORLD_2027_WORKSHOP).includes('data-availability-notice'), shipped !== null);
+});
+
+test('the speaker section names the co-facilitator directly under Dan, as plain text from the page data', () => {
+  assert.deepEqual(OPSWORLD_2027_WORKSHOP.coFacilitator, {
+    name: 'Lucas Cooper-Bey',
+    role: 'Founder',
+    organization: 'San Diego AI Studio',
+  });
+  const out = html(React.createElement(WorkshopView, { workshop: OPSWORLD_2027_WORKSHOP }), WORKSHOP_ROUTE);
+  const speaker = out.slice(out.indexOf('id="workshop-speaker-heading"'));
+  assert.match(speaker, /^[^>]*>Speaker<\/h2>/);
+  assert.match(
+    speaker,
+    /<strong>Dan Mercede<\/strong>, Principal AI Systems Engineer, Orion Intelligence Agency<\/p><p[^>]*>Co-facilitator: Lucas Cooper-Bey, Founder, San Diego AI Studio<\/p>/,
+  );
+  assert.equal((out.match(/Cooper-Bey/g) ?? []).length, 1, 'named once, with no link, bio or photo');
+  assert.doesNotMatch(fs.readFileSync(path.join(root, 'components', 'WorkshopView.tsx'), 'utf8'), /Cooper-Bey|San Diego AI Studio/);
 });
 
 test('the agenda names all five segments and keeps the 5, 15, 15, 10, 5 minute split', () => {

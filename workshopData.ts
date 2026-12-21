@@ -74,6 +74,8 @@ export interface WorkshopPage {
     paragraphs: readonly string[];
     recognition: readonly string[];
   };
+  // Shown as one plain line, and by name only in the Event JSON-LD.
+  coFacilitator?: { name: string; role: string; organization: string };
   seo: {
     title: string;
     description: string;
@@ -194,6 +196,8 @@ export const OPSWORLD_2027_WORKSHOP: WorkshopPage = {
       'Finalist, UiPath AgentHack 2026 (Track 3, UiPath Test Cloud), for Proctor',
     ],
   },
+  // As listed for this session on the public conference schedule.
+  coFacilitator: { name: 'Lucas Cooper-Bey', role: 'Founder', organization: 'San Diego AI Studio' },
   seo: {
     title: 'OpsWorld 2027: Solution Docs and Runbook Freshness | Dan Mercede',
     description:
@@ -235,9 +239,9 @@ export function availabilityNotice(w: Pick<WorkshopPage, 'build' | 'setup' | 'ma
   return `The ${list} will be added to this page when ready.`;
 }
 
-// The page's schema.org Event. It backrefs the canonical #person (no second
-// Person node) and carries only confirmed facts; organizer and street address
-// stay out until Dan confirms them (see the TODO(Dan) list above).
+// The page's schema.org Event. It backrefs the canonical #person for Dan, names a
+// co-facilitator by name only, and carries only confirmed facts; organizer and
+// street address stay out until Dan confirms them (see the TODO(Dan) list above).
 export function workshopEventJsonLd(w: WorkshopPage): Event {
   const url = `${SITE_ORIGIN}${workshopPath(w)}`;
   return {
@@ -262,6 +266,9 @@ export function workshopEventJsonLd(w: WorkshopPage): Event {
       },
     },
     superEvent: { '@type': 'Event', name: `${w.event.stage} at ${w.event.conference}` },
-    performer: { '@id': `${SITE_ORIGIN}/#person` },
+    performer: [
+      { '@id': `${SITE_ORIGIN}/#person` },
+      ...(w.coFacilitator ? [{ '@type': 'Person' as const, name: w.coFacilitator.name }] : []),
+    ],
   };
 }

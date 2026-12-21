@@ -179,6 +179,11 @@ export const WorkshopView = ({ workshop: w }: { workshop: WorkshopPage }) => (
         <p className="text-base text-white">
           <strong>{w.speaker.name}</strong>, {w.speaker.role}, {w.speaker.organization}
         </p>
+        {w.coFacilitator ? (
+          <p className="text-base text-white">
+            Co-facilitator: {w.coFacilitator.name}, {w.coFacilitator.role}, {w.coFacilitator.organization}
+          </p>
+        ) : null}
         {w.speaker.paragraphs.map((p) => (
           <p key={p} className="text-sm leading-relaxed text-slate-300">{p}</p>
         ))}
