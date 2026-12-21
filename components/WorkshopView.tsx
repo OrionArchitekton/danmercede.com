@@ -2,29 +2,28 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Calendar, ExternalLink, MapPin } from 'lucide-react';
 import { AI_RELIABILITY_BRIDGE } from '../constants';
-import type { WorkshopPage } from '../workshopData';
+import { availabilityNotice, type WorkshopPage } from '../workshopData';
 
-// Workshop companion page (/workshops/<slug>). Every undecided value in the page
-// data is null and renders as a visible "To be announced" marker (data-tba), so
-// visitors see what is still open and nothing is guessed. Static data only: the
-// build-time render and the hydrating client produce the same markup.
+// Workshop companion page (/workshops/<slug>). An undecided value in the page data is
+// null: its line is left out, and one availability notice names what is still open, so
+// nothing is guessed. Static data only: the build-time render and the hydrating client
+// produce the same markup.
 
-const Tba = () => (
-  <span data-tba="" className="rounded-xs border border-dashed border-copper-500/60 px-1.5 py-0.5 font-mono text-xs text-copper-300">
-    To be announced
-  </span>
-);
-
-const Value = ({ value, href }: { value: string | null; href?: boolean }) => {
-  if (value === null) return <Tba />;
-  if (href) {
-    return (
-      <a href={value} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-copper-300 underline underline-offset-4 hover:text-copper-400">
-        {value} <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+const MaterialLink = ({ label, url }: { label: string; url: string | null }) =>
+  url === null ? null : (
+    <li>
+      {label}:{' '}
+      <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-copper-300 underline underline-offset-4 hover:text-copper-400">
+        {url} <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
       </a>
-    );
-  }
-  return <>{value}</>;
+    </li>
+  );
+
+const AvailabilityNotice = ({ workshop }: { workshop: WorkshopPage }) => {
+  const text = availabilityNotice(workshop);
+  return text === null ? null : (
+    <p data-availability-notice="" className="text-sm text-slate-300">{text}</p>
+  );
 };
 
 export const WorkshopView = ({ workshop: w }: { workshop: WorkshopPage }) => (
@@ -77,9 +76,9 @@ export const WorkshopView = ({ workshop: w }: { workshop: WorkshopPage }) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
-        <p className="text-sm text-slate-300">
-          Exact starter files and exercise outputs: <Value value={w.build.deliverablesDetail} />
-        </p>
+        {w.build.deliverablesDetail === null ? null : (
+          <p className="text-sm text-slate-300">Exact starter files and exercise outputs: {w.build.deliverablesDetail}</p>
+        )}
       </section>
 
       <section aria-labelledby="workshop-setup-heading" className="space-y-4">
@@ -97,34 +96,36 @@ export const WorkshopView = ({ workshop: w }: { workshop: WorkshopPage }) => (
               ) : null}
             </li>
           ))}
-          <li className="meridian-plate rounded-sm p-4">
-            <strong className="text-white">Starter repository:</strong>{' '}
-            {w.materials.starterRepoUrl === null
-              ? 'Clone the starter repository once it is announced under Session materials.'
-              : 'Clone the starter repository before you arrive (link under Session materials).'}
-          </li>
-          <li className="meridian-plate rounded-sm p-4">
-            <strong className="text-white">Setup check command:</strong> <Value value={w.setup.starterRepoVerifyCommand} />
-          </li>
+          {w.materials.starterRepoUrl === null ? null : (
+            <li className="meridian-plate rounded-sm p-4">
+              <strong className="text-white">Starter repository:</strong> Clone the starter repository before you arrive (link under Session materials).
+            </li>
+          )}
+          {w.setup.starterRepoVerifyCommand === null ? null : (
+            <li className="meridian-plate rounded-sm p-4">
+              <strong className="text-white">Setup check command:</strong>{' '}
+              <code className="font-mono text-xs text-copper-300">{w.setup.starterRepoVerifyCommand}</code>
+            </li>
+          )}
         </ul>
         <h3 className="text-lg font-semibold text-white pt-2">Session materials</h3>
-        <ul className="space-y-2 text-sm text-slate-300">
-          <li>
-            Starter repo: <Value value={w.materials.starterRepoUrl} href />
-          </li>
-          <li>
-            Slides: <Value value={w.materials.slidesUrl} href />
-          </li>
-          <li>
-            Recording: <Value value={w.materials.recordingUrl} href />
-          </li>
-        </ul>
+        {Object.values(w.materials).some((url) => url !== null) ? (
+          <ul className="space-y-2 text-sm text-slate-300">
+            <MaterialLink label="Starter repo" url={w.materials.starterRepoUrl} />
+            <MaterialLink label="Slides" url={w.materials.slidesUrl} />
+            <MaterialLink label="Recording" url={w.materials.recordingUrl} />
+          </ul>
+        ) : null}
+        <AvailabilityNotice workshop={w} />
       </section>
 
       <section aria-labelledby="workshop-agenda-heading" className="space-y-4">
-        <h2 id="workshop-agenda-heading" className="text-2xl font-semibold text-white">Agenda (50 minutes)</h2>
+        <h2 id="workshop-agenda-heading" className="text-2xl font-semibold text-white">
+          {w.agenda.timingConfirmed ? 'Agenda (50 minutes)' : 'Planned agenda (50 minutes)'}
+        </h2>
         <p className="text-sm text-slate-300">
           Slot: {w.event.dateLabel}, {w.event.timeLabel}.
+          {w.agenda.timingConfirmed ? null : ' The segment times below are planned. The split may change slightly before the session.'}
         </p>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm text-slate-300">
@@ -141,18 +142,13 @@ export const WorkshopView = ({ workshop: w }: { workshop: WorkshopPage }) => (
                 <tr key={row.time} className="border-t border-white/10 align-top">
                   <td className="py-2 pr-4 whitespace-nowrap">{row.time}</td>
                   <td className="py-2 pr-4">{row.minutes}</td>
-                  <td className="py-2 pr-4 text-white">
-                    <Value value={row.segment} />
-                  </td>
+                  <td className="py-2 pr-4 text-white">{row.segment}</td>
                   <td className="py-2">{row.focus}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="text-sm text-slate-300">
-          Final exercise titles and timing: <Value value={w.agenda.finalTiming} />
-        </p>
       </section>
 
       <section aria-labelledby="workshop-concepts-heading" className="space-y-4">

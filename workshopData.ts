@@ -3,10 +3,10 @@
  *
  * Sources: the OpsWorld 2027 locked facts (session title, stage, slot, venue,
  * format, speaker role) and danmercede.com/about for the speaker text. Anything
- * not decided yet is `null` with a TODO(Dan) comment; the page renders each null
- * as a visible "To be announced" marker, and countPendingSlots counts them, so a
- * filled value simply replaces its marker. Never put placeholder text in a
- * string field: it would render as if it were a fact.
+ * not decided yet is `null` with a TODO(Dan) comment. The page leaves an empty slot
+ * out and names what is open in one availabilityNotice line; a filled value shows in
+ * its own place and drops out of that line. Never put placeholder text in a string
+ * field: it would render as if it were a fact.
  *
  * Not on the page and not in structured data until Dan confirms:
  * - TODO(Dan): the Event organizer name and URL for the JSON-LD.
@@ -15,13 +15,13 @@
  *   the OpsWorld sessions list already used on /speaking).
  */
 import type { Event } from 'schema-dts';
-import { ACCEPTED_FUTURE_TALKS, OPSWORLD_2027_EVENT } from './speakingData';
+import { OPSWORLD_2027_EVENT, findAcceptedTalk } from './speakingData';
 import { SITE_ORIGIN } from './siteOrigin';
 
 export interface WorkshopAgendaItem {
   time: string;
   minutes: number;
-  segment: string | null;
+  segment: string;
   focus: string;
 }
 
@@ -59,7 +59,8 @@ export interface WorkshopPage {
   };
   agenda: {
     items: readonly WorkshopAgendaItem[];
-    finalTiming: string | null;
+    // false: the page labels the split as planned and says it may still change.
+    timingConfirmed: boolean;
   };
   concepts: readonly { term: string; body: string }[];
   implementation: {
@@ -79,7 +80,7 @@ export interface WorkshopPage {
   };
 }
 
-const OPSWORLD_TALK = ACCEPTED_FUTURE_TALKS[0];
+const OPSWORLD_TALK = findAcceptedTalk('opsworld-2027');
 
 export const OPSWORLD_2027_WORKSHOP: WorkshopPage = {
   slug: 'opsworld-2027',
@@ -141,22 +142,19 @@ export const OPSWORLD_2027_WORKSHOP: WorkshopPage = {
       {
         time: '1:05 to 1:20 PM',
         minutes: 15,
-        // TODO(Dan): exercise 1 name.
-        segment: null,
+        segment: 'Close the Incident in Git',
         focus: 'Close an incident by writing and committing a structured solution doc in git.',
       },
       {
         time: '1:20 to 1:35 PM',
         minutes: 15,
-        // TODO(Dan): exercise 2 name.
-        segment: null,
+        segment: 'Prove the Runbook Is Current',
         focus: 'Add freshness metadata to a runbook and run a Python 3.11+ check that flags stale docs.',
       },
       {
         time: '1:35 to 1:45 PM',
         minutes: 10,
-        // TODO(Dan): exercise 3 name.
-        segment: null,
+        segment: 'Validate Both with One Check',
         focus: 'Combine the incident-close record and the freshness check into one repeatable local check.',
       },
       {
@@ -166,8 +164,8 @@ export const OPSWORLD_2027_WORKSHOP: WorkshopPage = {
         focus: 'Review the take-home checklist and open questions.',
       },
     ],
-    // TODO(Dan): confirm the final exercise count, titles and minute split.
-    finalTiming: null,
+    // TODO(Dan): set to true once the minute split is final.
+    timingConfirmed: false,
   },
   concepts: [
     {
@@ -216,6 +214,25 @@ export function countPendingSlots(value: unknown): number {
   if (typeof value !== 'object') return 0;
   const children: unknown[] = Array.isArray(value) ? value : Object.values(value as Record<string, unknown>);
   return children.reduce<number>((n, v) => n + countPendingSlots(v), 0);
+}
+
+// One line naming what is still open, or null when every slot is filled. The setup
+// check command and exercise outputs belong to the starter files, so they are named
+// by themselves only once the files are linked.
+export function availabilityNotice(w: Pick<WorkshopPage, 'build' | 'setup' | 'materials'>): string | null {
+  const { starterRepoUrl, slidesUrl, recordingUrl } = w.materials;
+  const open: string[] = [];
+  if (starterRepoUrl === null) {
+    open.push('starter files');
+  } else {
+    if (w.build.deliverablesDetail === null) open.push('exercise outputs');
+    if (w.setup.starterRepoVerifyCommand === null) open.push('setup check command');
+  }
+  if (slidesUrl === null) open.push('slides');
+  if (recordingUrl === null) open.push('recording');
+  if (open.length === 0) return null;
+  const list = open.length === 1 ? open[0] : `${open.slice(0, -1).join(', ')} and ${open[open.length - 1]}`;
+  return `The ${list} will be added to this page when ready.`;
 }
 
 // The page's schema.org Event. It backrefs the canonical #person (no second

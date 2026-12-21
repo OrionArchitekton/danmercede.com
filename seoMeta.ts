@@ -439,8 +439,8 @@ export function workshopPaths(corpus: readonly WorkshopPage[] = WORKSHOP_PAGES):
   return corpus.filter((w) => w.slug).map(workshopPath);
 }
 
-// lastmod is the day the page content last changed (2026-12-18: first publish).
-export const WORKSHOP_PAGES_LASTMOD = '2026-12-18';
+// lastmod is the day the page content last changed.
+export const WORKSHOP_PAGES_LASTMOD = '2026-12-21';
 
 export function renderWorkshopSitemapEntries(corpus: readonly WorkshopPage[] = WORKSHOP_PAGES): string {
   const blocks = corpus.filter((w) => w.slug).map((w) =>

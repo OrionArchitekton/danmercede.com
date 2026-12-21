@@ -76,6 +76,21 @@ export const ACCEPTED_FUTURE_TALKS = [
   },
 ] as const;
 
+export interface AcceptedTalk {
+  id: string;
+  title: string;
+  scheduleUrl: string;
+  companionPageHref: string;
+}
+
+// By id, never by position: a talk listed ahead of it must not swap its details.
+// Throws, so a removed or renamed talk fails the build instead of shipping another's.
+export function findAcceptedTalk(id: string, talks: readonly AcceptedTalk[] = ACCEPTED_FUTURE_TALKS): AcceptedTalk {
+  const talk = talks.find((t) => t.id === id);
+  if (!talk) throw new Error(`findAcceptedTalk: "${id}" is not in ACCEPTED_FUTURE_TALKS.`);
+  return talk;
+}
+
 export const STAGE_PROOF_STRIP = [
   {
     label: 'Accepted Upcoming Workshop',
