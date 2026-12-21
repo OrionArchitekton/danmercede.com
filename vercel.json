@@ -257,6 +257,111 @@
       "source": "/works/rekindle/",
       "destination": "/works",
       "permanent": true
+    },
+    {
+      "source": "/about/",
+      "destination": "/about",
+      "statusCode": 301
+    },
+    {
+      "source": "/ecosystem/",
+      "destination": "/ecosystem",
+      "statusCode": 301
+    },
+    {
+      "source": "/proof/",
+      "destination": "/proof",
+      "statusCode": 301
+    },
+    {
+      "source": "/works/",
+      "destination": "/works",
+      "statusCode": 301
+    },
+    {
+      "source": "/thoughts/",
+      "destination": "/thoughts",
+      "statusCode": 301
+    },
+    {
+      "source": "/guides/",
+      "destination": "/guides",
+      "statusCode": 301
+    },
+    {
+      "source": "/diagrams/",
+      "destination": "/diagrams",
+      "statusCode": 301
+    },
+    {
+      "source": "/notes/",
+      "destination": "/notes",
+      "statusCode": 301
+    },
+    {
+      "source": "/speaking/",
+      "destination": "/speaking",
+      "statusCode": 301
+    },
+    {
+      "source": "/connect/",
+      "destination": "/connect",
+      "statusCode": 301
+    },
+    {
+      "source": "/roles/",
+      "destination": "/roles",
+      "statusCode": 301
+    },
+    {
+      "source": "/legal/",
+      "destination": "/legal",
+      "statusCode": 301
+    },
+    {
+      "source": "/privacy/",
+      "destination": "/privacy",
+      "statusCode": 301
+    },
+    {
+      "source": "/imprint/",
+      "destination": "/imprint",
+      "statusCode": 301
+    },
+    {
+      "source": "/case-studies/:slug/",
+      "destination": "/case-studies/:slug",
+      "statusCode": 301
+    },
+    {
+      "source": "/thoughts/:slug/",
+      "destination": "/thoughts/:slug",
+      "statusCode": 301
+    },
+    {
+      "source": "/guides/:slug/",
+      "destination": "/guides/:slug",
+      "statusCode": 301
+    },
+    {
+      "source": "/diagrams/:slug/",
+      "destination": "/diagrams/:slug",
+      "statusCode": 301
+    },
+    {
+      "source": "/notes/:slug/",
+      "destination": "/notes/:slug",
+      "statusCode": 301
+    },
+    {
+      "source": "/proof/cases/:slug/",
+      "destination": "/proof/cases/:slug",
+      "statusCode": 301
+    },
+    {
+      "source": "/workshops/:slug/",
+      "destination": "/workshops/:slug",
+      "statusCode": 301
     }
   ],
   "rewrites": [],
@@ -480,7 +585,7 @@
       ]
     },
     {
-      "source": "/(about|ecosystem|proof|works|thoughts|guides|diagrams|notes|speaking|connect|legal|privacy|imprint)",
+      "source": "/(about|ecosystem|proof|works|thoughts|guides|diagrams|notes|speaking|connect|roles|legal|privacy|imprint)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -505,7 +610,7 @@
       ]
     },
     {
-      "source": "/(about|ecosystem|proof|works|thoughts|guides|diagrams|notes|speaking|connect|legal|privacy|imprint)/",
+      "source": "/(about|ecosystem|proof|works|thoughts|guides|diagrams|notes|speaking|connect|roles|legal|privacy|imprint)/",
       "headers": [
         {
           "key": "Content-Security-Policy",

@@ -45,6 +45,36 @@ async function loadRender(): Promise<(url: string) => string> {
   return ((await import(pathToFileURL(ssrEntry).href)) as { render: (url: string) => string }).render;
 }
 
+// n1956 (1) offer path: every commercial OIA CTA in the built pages resolves to the
+// Track B bridge, and /works offers the OIA audit instead of the five-day readout.
+// /connect is out of scope here (PR 314 reorders it).
+test('built pages route every commercial OIA CTA through AI_RELIABILITY_BRIDGE.href', () => {
+  const commercial: [string, string][] = [
+    ['/', 'home_implementation'],
+    ['/ecosystem', 'ecosystem_readiness'],
+    ['/proof', 'proof_readiness'],
+    ['/proof', 'proof_runnable_callout'],
+    [`/case-studies/${CASE_STUDIES[0].slug}`, 'case_study'],
+    ['/thoughts', 'thoughts_routing'],
+    ['/works', 'works_availability'],
+    ['/works', 'works_outbound_rail'],
+  ];
+  for (const [route, loc] of commercial) {
+    const doc = new JSDOM(rootOf(fs.readFileSync(fileFor(route), 'utf8')).inner).window.document;
+    const anchors = [
+      ...doc.querySelectorAll(`a[data-cta-location="${loc}"]`),
+      ...doc.querySelectorAll(`[data-cta-location="${loc}"] a`),
+    ].filter((a) => /orionintelligenceagency\.com/.test(a.getAttribute('href') ?? ''));
+    assert.ok(anchors.length > 0, `${route} ${loc}: an OIA CTA must render`);
+    for (const a of anchors) assert.equal(a.getAttribute('href'), AI_RELIABILITY_BRIDGE.href, `${route} ${loc}`);
+  }
+  for (const route of new Set(commercial.map(([r]) => r))) {
+    assert.ok(!rootOf(fs.readFileSync(fileFor(route), 'utf8')).inner.includes(`href="${READINESS_SCAN.href.replace(/&/g, '&amp;')}"`), `${route}: no hub Readiness Scan CTA`);
+  }
+  const works = decode(rootOf(fs.readFileSync(fileFor('/works'), 'utf8')).inner);
+  assert.doesNotMatch(works, /five-day readout|readout on your own logs/i);
+});
+
 test('Works links each reference architecture to its published diagram and companion repository', () => {
   const worksPage = rootOf(fs.readFileSync(fileFor('/works'), 'utf8')).inner;
   for (const study of CASE_STUDIES) {
@@ -488,7 +518,8 @@ test('the homepage links to reading, speaking, implementation and moved proof in
   const essay = [...THOUGHTS].sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug))[0];
   assert.deepEqual([...desk.querySelectorAll('a')].map((link) => link.getAttribute('href')),
     [`/guides/${guide.slug}`, `/thoughts/${essay.slug}`, '/guides', '/thoughts']);
-  assert.equal(main.querySelectorAll(`a[href="${READINESS_SCAN.href}"]`).length, 1);
+  assert.equal(main.querySelectorAll(`a[href="${AI_RELIABILITY_BRIDGE.href}"]`).length, 1);
+  assert.equal(main.querySelectorAll(`a[href="${READINESS_SCAN.href}"]`).length, 0);
   assert.ok(main.querySelector('a[href="/connect#speaking"]')?.closest('section')?.textContent?.includes(UPCOMING_SPEAKING.event));
   assert.equal(main.querySelectorAll('button[aria-pressed], button[aria-haspopup="dialog"], a[download]').length, 0);
 });
@@ -605,4 +636,37 @@ test('/proof anchor targets clear both sticky bars on a jump', () => {
     const px = m ? Number(m[1]) * 4 : 0;
     assert.ok(px >= MIN_PX, `#${id} scroll margin is ${px} px; it must be at least ${MIN_PX} px`);
   }
+});
+
+// Dan n1863: the recruiter fast-track left the homepage and /connect for the
+// unlisted /roles page. Checked on the files the build ships.
+test('built /roles ships the recruiter content, noindex, with no canonical and no route JSON-LD', () => {
+  const html = fs.readFileSync(fileFor('/roles'), 'utf8');
+  const head = html.slice(0, html.indexOf('</head>'));
+  assert.match(head, /<meta name="robots" content="noindex, follow" \/>/);
+  assert.doesNotMatch(head, /rel="canonical"/);
+  assert.doesNotMatch(head, /property="og:url"/);
+  const routeLd = head.slice(head.indexOf('<!--ROUTE_JSONLD-->'), head.indexOf('<!--/ROUTE_JSONLD-->'));
+  assert.doesNotMatch(routeLd, /application\/ld\+json/, '/roles carries no route JSON-LD');
+  const { tag, inner } = rootOf(html);
+  assert.match(tag, /data-rendered-path="\/roles"/);
+  const text = decode(inner);
+  assert.ok(text.includes('Recruiter & Role-Fit Fast-Track'));
+  assert.ok(text.includes('Download 1-page resume (PDF)'));
+  assert.ok(inner.includes('href="/assets/Dan_Mercede_Resume.pdf"'), '/roles keeps resume access');
+  assert.ok(inner.includes('href="mailto:contact@danmercede.com?subject=Role%20inquiry"'));
+});
+
+test('built homepage and /connect no longer carry the recruiter fast-track; /connect leads with AI reliability', () => {
+  const home = decode(rootOf(fs.readFileSync(fileFor('/'), 'utf8')).inner);
+  assert.doesNotMatch(home, /Hiring\?/);
+  assert.doesNotMatch(home, /recruiter-fast-track|href="\/roles"/);
+  const connect = decode(rootOf(fs.readFileSync(fileFor('/connect'), 'utf8')).inner);
+  assert.doesNotMatch(connect, /recruiter-fast-track|Recruiter & Role-Fit|Dan_Mercede_Resume\.pdf/);
+  const order = ['AI reliability audits and advisory', 'Speaking and workshops', 'Open source and collaboration'].map((l) => connect.indexOf(l));
+  assert.ok(order.every((i) => i >= 0), `all three lead intents render, got ${order}`);
+  assert.deepEqual([...order].sort((a, b) => a - b), order, 'the lead intents render in Dan\'s order');
+  const sitemap = fs.readFileSync(path.join(buildDir, 'sitemap.xml'), 'utf8');
+  assert.doesNotMatch(sitemap, /\/roles\b/, 'the built sitemap leaves /roles out');
+  assert.doesNotMatch(fs.readFileSync(path.join(buildDir, 'llms.txt'), 'utf8'), /\/roles\b/);
 });

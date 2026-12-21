@@ -12,13 +12,13 @@ import type {
   SoftwareSourceCode,
   VideoObject,
 } from 'schema-dts';
-import { CASE_STUDIES, WORKS, REFERENCE_ARCHITECTURE_NOTICE } from './constants';
+import { CASE_STUDIES, WORKS, REFERENCE_ARCHITECTURE_NOTICE, RECRUITER_FAST_TRACK } from './constants';
 import { SPEAKING_JSONLD } from './speakingData';
 import { WORKSHOP_PAGES, findWorkshop, workshopEventJsonLd, workshopPath, type WorkshopPage } from './workshopData';
 import { workShowcaseMeta, workShowcasePaths } from './worksShowcaseIndex';
 import { THOUGHTS_META, GUIDES_META, DIAGRAMS_META, NOTES_SEO } from './constants.meta.generated';
 import { PROOF_CASES } from './constants.cases.generated';
-import type { Diagram, Guide, NoteSeo, ProofCase } from './types';
+import type { Diagram, Guide, NoteSeo, ProofCase, ThoughtMeta } from './types';
 import { KNOWLEDGE_GRAPH_CONTEXT } from './contentDiscovery';
 
 // Single source of truth for per-route <head> SEO meta. Consumed by BOTH the
@@ -35,6 +35,9 @@ export const DEFAULT_META_DESCRIPTION =
   'Dan Mercede is an operator and systems builder. He turns AI experiments into workflows teams can actually run, with builds, guides, and writing to show how.';
 export const DEFAULT_TITLE =
   'Dan Mercede: Operator and Systems Builder';
+export const DEFAULT_ROBOTS = 'index, follow, max-image-preview:large';
+export const NOINDEX_ROBOTS = 'noindex, follow';
+export const THIN_ESSAY_WORD_THRESHOLD = 250;
 
 // HTML comment anchors delimiting the swappable SEO block in index.html.
 // Verified to survive `vite build` (Vite preserves HTML comments).
@@ -92,6 +95,13 @@ export interface RouteMeta {
   // description is length-capped for SERP display; structured data keeps the
   // complete text, so capping the tag costs no machine-readable detail.
   articleDescription?: string;
+  // Optional robots directive override (defaults to DEFAULT_ROBOTS). A page
+  // with a robots override keeps its canonical and og:url (e.g. a thin essay).
+  robots?: string;
+  // An unlisted page (reachable by direct link only): the head says
+  // "noindex, follow" and claims no canonical or og:url, and the route gets no
+  // JSON-LD. Set only in UNLISTED_ROUTE_META, never in ROUTE_META.
+  noindex?: true;
 }
 
 // Static routes (mirrors the <Route> table in App.tsx). The homepage entry is
@@ -155,6 +165,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     description:
       'Short working notes, experiment logs, and operational checks from running owned AI workflows.',
     schemaType: 'CollectionPage',
+    robots: NOINDEX_ROBOTS,
   },
   '/speaking': {
     title: 'Speaking & Technical Workshops | Dan Mercede',
@@ -163,9 +174,9 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     schemaType: 'ProfilePage',
   },
   '/connect': {
-    title: 'Contact: Roles, Speaking, and Collaboration | Dan Mercede',
+    title: 'Contact: AI Reliability, Speaking, and Open Source | Dan Mercede',
     description:
-      'Contact Dan Mercede about hiring or team roles, speaking, open-source collaboration, or AI implementation work through Orion Intelligence Agency.',
+      'Contact Dan Mercede about AI reliability audits and advisory through Orion Intelligence Agency, speaking and workshops, or open-source collaboration.',
     schemaType: 'ContactPage',
   },
   '/legal': {
@@ -182,6 +193,18 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     title: 'Imprint: Entity Details | Dan Mercede',
     description:
       'Imprint and entity information for danmercede.com, operating entity, responsible person, jurisdiction.',
+  },
+};
+
+// Unlisted routes (Dan n1863): prerendered so a direct link gets a real page,
+// but kept OUT of ROUTE_META so they never reach the sitemap, the nav/footer
+// reachability set, llms.txt, or routeMetaFor (no JSON-LD). Each entry is noindex.
+export const UNLISTED_ROUTE_META: Record<string, RouteMeta> = {
+  '/roles': {
+    title: `${RECRUITER_FAST_TRACK.heading} | Dan Mercede`,
+    description: RECRUITER_FAST_TRACK.summary,
+    robots: NOINDEX_ROBOTS,
+    noindex: true,
   },
 };
 
@@ -224,11 +247,15 @@ export function worksMicrositePaths(): string[] {
 // the runtime (ThoughtDetailPage) and the prerender injector emit identical
 // strings. JSON-LD is an Article authored/published by the canonical #person
 // (never a competing Person node, never FAQPage).
-export function thoughtMeta(slug: string | undefined): RouteMeta {
-  const thought = THOUGHTS_META.find((t) => t.slug === slug);
+export function thoughtMeta(
+  slug: string | undefined,
+  corpus: Pick<ThoughtMeta, 'slug' | 'title' | 'preview' | 'date' | 'wordCount'>[] = THOUGHTS_META,
+): RouteMeta {
+  const thought = corpus.find((t) => t.slug === slug);
   if (!thought) {
     return { title: 'Thought Not Found | Dan Mercede' };
   }
+  const isThin = typeof thought.wordCount === 'number' && thought.wordCount < THIN_ESSAY_WORD_THRESHOLD;
   return {
     // No ": Thought" infix: the kind is already carried by the /thoughts/ path
     // and the Article schema, and the redundant token only eats title budget.
@@ -241,6 +268,7 @@ export function thoughtMeta(slug: string | undefined): RouteMeta {
     headline: thought.title,
     ogType: 'article',
     datePublished: thought.date,
+    ...(isThin ? { robots: NOINDEX_ROBOTS } : {}),
     ...(thought.slug === KNOWLEDGE_GRAPH_CONTEXT.slug ? {
       dateModified: KNOWLEDGE_GRAPH_CONTEXT.modified,
       ogImage: KNOWLEDGE_GRAPH_CONTEXT.image,
@@ -258,8 +286,17 @@ export function thoughtPaths(): string[] {
   return THOUGHTS_META.filter((t) => t.slug).map((t) => `/thoughts/${t.slug}`);
 }
 
+// Essays the sitemap may submit: the same robots policy as the page head (a
+// thin essay renders noindex, so it is left out here; its page still renders).
+export function indexableThoughtPaths(): string[] {
+  return THOUGHTS_META.filter((t) => t.slug && thoughtMeta(t.slug).robots !== NOINDEX_ROBOTS).map(
+    (t) => `/thoughts/${t.slug}`,
+  );
+}
+
 export function renderThoughtSitemapEntries(): string {
-  const blocks = THOUGHTS_META.filter((t) => t.slug).map((t) =>
+  const indexable = new Set(indexableThoughtPaths());
+  const blocks = THOUGHTS_META.filter((t) => t.slug && indexable.has(`/thoughts/${t.slug}`)).map((t) =>
     [
       '  <url>',
       `    <loc>${SITE_ORIGIN}/thoughts/${t.slug}</loc>`,
@@ -618,13 +655,14 @@ export function renderSeoBlock(path: string, m: RouteMeta): string {
       : []),
     `  <title>${t}</title>`,
     `  <meta name="description" content="${d}" />`,
-    `  <meta name="robots" content="index, follow, max-image-preview:large" />`,
-    `  <link rel="canonical" href="${canonical}" />`,
+    `  <meta name="robots" content="${escapeAttr(m.robots ?? (m.noindex ? NOINDEX_ROBOTS : DEFAULT_ROBOTS))}" />`,
+    // An unlisted page claims no canonical (PR 314); every other page does.
+    ...(m.noindex ? [] : [`  <link rel="canonical" href="${canonical}" />`]),
     `  <meta property="og:type" content="${m.ogType ?? 'profile'}" />`,
     `  <meta property="og:site_name" content="Dan Mercede" />`,
     `  <meta property="og:title" content="${t}" />`,
     `  <meta property="og:description" content="${d}" />`,
-    `  <meta property="og:url" content="${canonical}" />`,
+    ...(m.noindex ? [] : [`  <meta property="og:url" content="${canonical}" />`]),
     `  <meta property="og:image" content="${ogImageUrl}" />`,
     `  <meta property="og:image:type" content="${r.ogImageType}" />`,
     ...(r.ogImageWidth ? [`  <meta property="og:image:width" content="${r.ogImageWidth}" />`] : []),
@@ -712,6 +750,9 @@ function escapeJsonForHtml(json: string): string {
 export function routeMetaFor(pathname: string, diagrams: Diagram[] = DIAGRAMS_META): RouteMeta | null {
   const route = pathname.replace(/\/+$/, '') || '/';
   if (Object.prototype.hasOwnProperty.call(ROUTE_META, route)) return ROUTE_META[route];
+  // Unlisted pages resolve to the same noindex meta the build baked; callers
+  // emit no JSON-LD for a noindex page.
+  if (Object.prototype.hasOwnProperty.call(UNLISTED_ROUTE_META, route)) return UNLISTED_ROUTE_META[route];
   const slug = route.split('/').pop();
   if (caseStudyPaths().includes(route)) return caseStudyMeta(slug);
   if (thoughtPaths().includes(route)) return thoughtMeta(slug);

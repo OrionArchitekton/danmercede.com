@@ -1739,7 +1739,7 @@ export const NOTES_META: NoteMeta[] = [
     "implication": "By rigorously defining and enforcing these architectural concepts, I aim to minimize unexpected behavior and enhance system stability."
   },
   {
-    "title": "Governed Memory as Infrastructure in the Control Plan",
+    "title": "Governed Memory as Infrastructure in the Control Plane",
     "slug": "2026-03-03-governed-memory-as-infrastructure-in-a",
     "date": "2026-03-03T06:26:09+00:00",
     "type": "short-essay",
@@ -1747,7 +1747,7 @@ export const NOTES_META: NoteMeta[] = [
     "tags": [
       "systems"
     ],
-    "claim": "Governed Memory functions as a foundational infrastructure within the Cosmocrat system's Control Plan, providing an immutable and auditable record of all operational decisions.",
+    "claim": "Governed Memory functions as a foundational infrastructure within the Cosmocrat system's Control Plane, providing an immutable and auditable record of all operational decisions.",
     "implication": "This integration ensures consistency and traceability across all orchestrated activities, establishing a single source of truth for the system."
   },
   {

@@ -78,7 +78,7 @@ function cleanLabel(raw: string | null | undefined, kind: CtaKind): string {
 // campaign tags are visitor-controlled, so no query string is sent and an unknown
 // path becomes /other (or /<section>/other).
 const STATIC_ROUTES = new Set(['/', '/about', '/ecosystem', '/proof', '/thoughts', '/works', '/guides', '/diagrams',
-  '/notes', '/speaking', '/connect', '/legal', '/privacy', '/imprint']);
+  '/notes', '/speaking', '/connect', '/roles', '/legal', '/privacy', '/imprint']);
 // A Map, not an object: a visitor-typed segment such as "constructor" must never
 // resolve to an inherited property.
 let sectionSlugs: Map<string, Set<string>> | null = null;

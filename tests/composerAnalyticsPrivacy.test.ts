@@ -160,7 +160,7 @@ test('composer draft text never reaches a GA payload, and both drafts still open
     assert.equal(mail.newTab, false);
     assert.match(mail.url, /^mailto:contact@danmercede\.com\?/);
     const mailParams = new URLSearchParams(mail.url.split('?')[1]);
-    assert.equal(mailParams.get('subject'), `Role inquiry: ${TYPED.name} (${TYPED.organization})`);
+    assert.equal(mailParams.get('subject'), `Speaking inquiry: ${TYPED.name} (${TYPED.organization})`);
     assert.match(mailParams.get('body') ?? '', /hello example 5550123/);
     assert.match(mailParams.get('body') ?? '', /Test Person 0123 \| Sample Works 0456/);
     assert.equal(gmail.newTab, true);
@@ -168,7 +168,7 @@ test('composer draft text never reaches a GA payload, and both drafts still open
     assert.equal(gmailUrl.origin + gmailUrl.pathname, 'https://mail.google.com/mail/');
     assert.equal(gmailUrl.searchParams.get('view'), 'cm');
     assert.equal(gmailUrl.searchParams.get('to'), 'contact@danmercede.com');
-    assert.equal(gmailUrl.searchParams.get('su'), `Role inquiry: ${TYPED.name} (${TYPED.organization})`);
+    assert.equal(gmailUrl.searchParams.get('su'), `Speaking inquiry: ${TYPED.name} (${TYPED.organization})`);
     assert.match(gmailUrl.searchParams.get('body') ?? '', /hello example 5550123/);
   } finally {
     await React.act(async () => { root.unmount(); });
@@ -239,7 +239,7 @@ test('a middle-click opens the prefilled draft instead of the static href, and l
     assert.deepEqual(prevented, [true, true], 'middle-click must not follow the static href');
     assert.equal(opened.length, 2, 'middle-click must open each prefilled draft');
     assert.equal(opened[0].newTab, true);
-    assert.equal(new URL(opened[0].url).searchParams.get('su'), `Role inquiry: ${TYPED.name} (${TYPED.organization})`);
+    assert.equal(new URL(opened[0].url).searchParams.get('su'), `Speaking inquiry: ${TYPED.name} (${TYPED.organization})`);
     assert.match(opened[1].url, /^mailto:contact@danmercede\.com\?subject=/);
     for (const payload of requestPayloads().slice(before)) {
       for (const needle of leakNeedles()) assert.equal(payload.includes(needle), false, `GA payload leaks "${needle}"`);
@@ -270,5 +270,31 @@ test('a throwing analytics callback never stops the draft from opening', async (
     await React.act(async () => { root.unmount(); });
     delete win.gtag;
     opener.open = originalOpener;
+  }
+});
+
+// n1863 follow-up (2026-12-17): /connect now leads with AI reliability audits (an OIA
+// route, not a composer route), so the composer must not default to a role inquiry.
+// The hiring route stays available when a visitor picks it.
+test('the composer defaults to a speaking inquiry unless the hiring route is chosen', async () => {
+  const container = win.document.getElementById('root') as HTMLElement;
+  const preview = () => {
+    const match = (container.textContent ?? '').match(/Subject preview:\s*(\w+ inquiry)/);
+    return match ? match[1] : null;
+  };
+  for (const [intent, expected] of [
+    [undefined, 'Speaking inquiry'],
+    ['implementation', 'Speaking inquiry'],
+    ['employment', 'Role inquiry'],
+  ] as const) {
+    const root = createRoot(container);
+    try {
+      await React.act(async () => {
+        root.render(React.createElement(ConnectComposer, intent ? { activeIntentId: intent } : {}));
+      });
+      assert.equal(preview(), expected, `intent ${intent ?? '(none)'}`);
+    } finally {
+      await React.act(async () => { root.unmount(); });
+    }
   }
 });

@@ -1,7 +1,8 @@
 import { Venture, Belief, Resource, CaseStudy, Work, Guide, Diagram, EvidenceTier } from './types';
 import { THOUGHTS } from './constants.generated';
 import { GUIDES } from './constants.guides.generated';
-import { THOUGHTS_META, GUIDES_META, DIAGRAMS_META } from './constants.meta.generated';
+import { THOUGHTS_META, GUIDES_META, DIAGRAMS_META, NOTES_SEO } from './constants.meta.generated';
+import { WORKS_SHOWCASE_SUMMARIES } from './worksShowcaseIndex';
 import { PUBLIC_MAILING_ADDRESS } from './analytics/newsletterConfig';
 export { PUBLIC_MAILING_ADDRESS };
 
@@ -182,6 +183,54 @@ export const AI_RELIABILITY_BRIDGE = {
   live: OIA_TRACK_B_LIVE,
   href: resolveTrackBBridgeHref(),
 } as const;
+
+// Offer path (Dan n1956 item 1, 2026-12-18; a CONVERSION change, not a discovery
+// intervention). Every commercial CTA on the hub (offer, hire, audit, readiness)
+// routes through AI_RELIABILITY_BRIDGE.href, so the Track B flag moves them together.
+// The audit facts are quoted verbatim from
+// https://www.orionintelligenceagency.com/ai-reliability as read 2026-12-18T16:48Z.
+// OIA owns the offer; when that page changes, change these with it.
+// TODO(Dan): confirm with OIA (via master) that the hub may state the price and the
+// delivery window; if not, drop `price` and `terms` from the live line.
+export const AI_RELIABILITY_AUDIT = {
+  name: '1-Workflow AI Reliability Audit',
+  price: '$1,500',
+  terms: 'One-time fixed fee (5 business days delivery)',
+  scope: 'Remote review of 1 LLM or MCP workflow repository covering JSON-Schema contracts, tool ceilings, prompt/model drift points, and escalation boundaries',
+} as const;
+
+export interface OfferPathCopy {
+  href: string;
+  cta: string;
+  line: string;
+  home: string;
+  detail: string;
+}
+
+// Live: the bridge lands on /ai-reliability, so the copy names the audit. Off: the
+// bridge lands on the Readiness Scan page, so the copy stays neutral and claims no
+// audit fact that page does not sell.
+export function offerPath(live: boolean): OfferPathCopy {
+  const a = AI_RELIABILITY_AUDIT;
+  if (live) {
+    return {
+      href: resolveTrackBBridgeHref(true),
+      cta: `${a.name} via OIA`,
+      line: `Hardening a live model or tool workflow? Orion Intelligence Agency's ${a.name} is a ${a.scope.charAt(0).toLowerCase()}${a.scope.slice(1)}. ${a.price}. ${a.terms}.`,
+      home: `I work through Orion Intelligence Agency on fixed-scope AI workflows: start with the ${a.name}, then ship one workflow your team can run and own, with zero forced retainers.`,
+      detail: `${a.price} · ${a.terms}`,
+    };
+  }
+  return {
+    href: resolveTrackBBridgeHref(false),
+    cta: READINESS_SCAN.cta,
+    line: 'Orion Intelligence Agency scopes one workflow at a time, starting with a Readiness Scan.',
+    home: 'I work through Orion Intelligence Agency on fixed-scope AI workflows: start with a Readiness Scan, then ship one workflow your team can run and own, with zero forced retainers.',
+    detail: READINESS_SCAN.deliverables.join(' · '),
+  };
+}
+
+export const OFFER_PATH = offerPath(OIA_TRACK_B_LIVE);
 
 // Hub-side /thoughts lane grouping (the authority-router 'operating journal' view).
 // Lanes are a HAND-AUTHORED curation, ORTHOGONAL to the substrate-derived `category`
@@ -380,8 +429,8 @@ export const ABOUT_BIO = {
 export const CONTACT_EMAIL = "contact@danmercede.com";
 export const SPEAKING_CONTACT = {
   id: "speaking",
-  label: "Speaking",
-  detail: "Conference talks, meetups, and podcasts on running AI systems in production.",
+  label: "Speaking and workshops",
+  detail: "Conference talks, workshops, meetups, and podcasts on running AI systems in production.",
   subject: "Speaking inquiry",
 } as const;
 export const SPEAKING_ONE_SHEET_PATH = "/assets/Speaking_One_Sheet.pdf";
@@ -408,11 +457,14 @@ export const CONTACT_INTENTS: {
   subject?: string;
   href?: string;
 }[] = [
+  // Order is Dan's n1863 call: AI reliability audits and advisory first, then
+  // speaking and workshops, then open source. Role inquiries stay last; the
+  // recruiter fast-track lives on the unlisted /roles page.
   {
-    id: "employment",
-    label: "Hiring or team roles",
-    detail: "Full-time or contract roles in AI systems, platform, or forward-deployed engineering.",
-    subject: "Role inquiry",
+    id: "implementation",
+    label: "AI reliability audits and advisory",
+    detail: "Scoped AI reliability gates, offline evals, and workflow sprints run through Orion Intelligence Agency.",
+    href: AI_RELIABILITY_BRIDGE.href,
   },
   SPEAKING_CONTACT,
   {
@@ -422,12 +474,16 @@ export const CONTACT_INTENTS: {
     subject: "Collaboration",
   },
   {
-    id: "implementation",
-    label: "AI implementation for your business",
-    detail: "Scoped AI reliability gates, offline evals, and workflow sprints run through Orion Intelligence Agency.",
-    href: AI_RELIABILITY_BRIDGE.href,
+    id: "employment",
+    label: "Hiring or team roles",
+    detail: "Full-time or contract roles in AI systems, platform, or forward-deployed engineering.",
+    subject: "Role inquiry",
   },
 ];
+
+// The role-inquiry intent, looked up by id so the /roles email link never
+// depends on list order.
+export const EMPLOYMENT_INTENT = CONTACT_INTENTS.find((i) => i.id === "employment")!;
 
 // One href per intent, shared by ConnectPage and the /connect prerender.
 export function contactHref(intent: { subject?: string; href?: string }): string {
@@ -1086,8 +1142,11 @@ export const WORKS_HUB = {
   availability: 'Available for staff/principal AI-systems roles and speaking.',
   // Secondary, additive qualifier. Deliberately does NOT replace the roles line:
   // both lanes stay open and a single CTA that tried to serve both would dilute each.
-  // Describes a deliverable, never a guaranteed outcome.
-  pilot: 'Running agents in production? I do a five-day readout on your own logs: cost per verified success, and what a quality floor would have caught.',
+  // Describes a deliverable, never a guaranteed outcome. Routes to the OIA audit
+  // (n1956 offer path); the old five-day log readout had no intake or delivery path.
+  pilot: OFFER_PATH.line,
+  pilotHref: OFFER_PATH.href,
+  pilotCta: OFFER_PATH.cta,
   contactHref: '/connect',
   githubUrl: 'https://github.com/OrionArchitekton',
   signalUrl: 'https://www.danmercede.com/notes',
@@ -1105,6 +1164,9 @@ export const WORKS_HUB = {
 // (which imports this module, so it cannot be imported here).
 const PUBLISHED_ESSAYS = THOUGHTS_META.filter((t) => t.slug).length;
 const PUBLISHED_GUIDES = GUIDES_META.filter((g) => g.slug).length;
+const PUBLISHED_NOTES = NOTES_SEO.filter((n) => n.slug).length;
+const PUBLISHED_SHOWCASE_MODULES = WORKS_SHOWCASE_SUMMARIES.length;
+const PUBLISHED_WORKS = WORKS.length;
 
 export const PROOF_EVIDENCE: EvidenceTier[] = [
   {
@@ -1318,16 +1380,16 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
         // Unknown /works paths also return 200 with the hub shell, so liveness
         // is established by each page's own title, never by status code.
         claim:
-          'All 24 active project showcase modules under /works/<slug>/ compile cleanly with unique canonicals, non-client provenance labels, and zero retired off-thesis prototypes (rekindle, whisperways).',
+          `All ${PUBLISHED_SHOWCASE_MODULES} active project showcase modules under /works/<slug>/ (out of ${PUBLISHED_WORKS} builds listed on /works) compile cleanly with unique canonicals, non-client provenance labels, and zero retired off-thesis prototypes (rekindle, whisperways).`,
         verify:
-          "node --import tsx --input-type=module -e \"import { WORKS_SHOWCASE_SUMMARIES, WORK_SHOWCASE_LOADERS, findRetiredWorkRedirect } from './worksShowcaseIndex.ts'; const mods = await Promise.all(Object.values(WORK_SHOWCASE_LOADERS).map((fn) => fn())); const cans = new Set(mods.map((m) => m.default.canonical)); if (mods.length !== 24 || cans.size !== 24 || mods.some((m) => m.default.classification === 'client') || WORKS_SHOWCASE_SUMMARIES.some((s) => s.slug === 'rekindle' || s.slug === 'whisperways') || !findRetiredWorkRedirect('rekindle') || !findRetiredWorkRedirect('whisperways')) process.exit(1); console.log('OK', mods.length, 'canonicals', cans.size);\"",
+          "node --import tsx --input-type=module -e \"import { WORKS_SHOWCASE_SUMMARIES, WORK_SHOWCASE_LOADERS, findRetiredWorkRedirect } from './worksShowcaseIndex.ts'; const mods = await Promise.all(Object.values(WORK_SHOWCASE_LOADERS).map((fn) => fn())); const cans = new Set(mods.map((m) => m.default.canonical)); if (mods.length !== WORKS_SHOWCASE_SUMMARIES.length || cans.size !== WORKS_SHOWCASE_SUMMARIES.length || mods.some((m) => m.default.classification === 'client') || WORKS_SHOWCASE_SUMMARIES.some((s) => s.slug === 'rekindle' || s.slug === 'whisperways') || !findRetiredWorkRedirect('rekindle') || !findRetiredWorkRedirect('whisperways')) process.exit(1); console.log('OK', mods.length, 'canonicals', cans.size);\"",
         verifyKind: 'command',
         sources: ['https://www.danmercede.com/works'],
       },
       {
         kind: 'check',
         claim:
-          'The consolidated /notes archive holds 145 dated working notes compiled from local markdown sources into constants.notes.generated.ts.',
+          `The consolidated /notes archive holds ${PUBLISHED_NOTES} dated working notes compiled from local markdown sources into constants.notes.generated.ts.`,
         verify:
           "ls -1 content/notes/*.md | wc -l",
         verifyKind: 'command',
