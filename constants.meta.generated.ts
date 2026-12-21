@@ -776,7 +776,7 @@ export const GUIDES_META: GuideMeta[] = [
     "reviewed": "2026-10-12",
     "youtube": "ggYDb2nDhDY",
     "category": "Agent Engineering",
-    "description": "Give each identity its own Chrome profile, screen and lease, so two agents never drive the same signed-in browser at once. MIT-licensed orion-browser.",
+    "description": "Give parallel browser agents separate Chrome identities, each with its own profile and screen, and a lease so separate holders take turns on one login.",
     "lead": "One shared browser becomes a shared cursor, shared focus, and shared sign-in state. We moved browser work into an identity-based pool: a persistent profile for each identity, a virtual screen for each browser, and a lease for the agent using it.",
     "readingMinutes": 11,
     "formatLabels": [
