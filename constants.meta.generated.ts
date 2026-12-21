@@ -6,6 +6,15 @@ import type { Diagram, GuideMeta, NoteSeo, ThoughtMeta } from './types';
 
 export const THOUGHTS_META: ThoughtMeta[] = [
   {
+    "title": "When Did Anyone Last Follow Your Runbook?",
+    "preview": "A review date at the top of a runbook records when someone last signed the whole document, not which steps were last carried out and worked, so a step is shown to work only by a record of its own last real run, made after the last change to anything it depends on.",
+    "date": "2026-12-14",
+    "category": "Architecture",
+    "slug": "2026-12-14-when-did-anyone-last-follow-your-runbook",
+    "readingMinutes": 6,
+    "wordCount": 1392
+  },
+  {
     "title": "When You Shorten Your AI's Instructions, What Falls Out?",
     "preview": "A rewrite of an AI agent's standing instructions is shown to preserve a rule only when someone compares the old text and the new text rule by rule, because a summary that says the important parts were kept describes the intent of the rewrite and not its text.",
     "date": "2026-12-07",
