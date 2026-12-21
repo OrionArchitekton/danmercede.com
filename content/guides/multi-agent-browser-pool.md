@@ -1,11 +1,11 @@
 ---
-title: "A browser pool for agents that stop taking each other's tabs"
+title: "Run parallel browser agents without conflicts"
 slug: multi-agent-browser-pool
 date: 2026-10-12
 reviewed: 2026-10-12
 youtube: ggYDb2nDhDY
 category: Agent Engineering
-description: "How to give cooperative agents persistent Chrome identities, exclusive leases, and independent screens with the MIT-licensed orion-browser CLI and MCP server."
+description: "Give each identity its own Chrome profile, screen and lease, so two agents never drive the same signed-in browser at once. MIT-licensed orion-browser."
 lead: "One shared browser becomes a shared cursor, shared focus, and shared sign-in state. We moved browser work into an identity-based pool: a persistent profile for each identity, a virtual screen for each browser, and a lease for the agent using it."
 ---
 
