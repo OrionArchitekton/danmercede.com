@@ -42,7 +42,22 @@ Keep this PR **DRAFT and unmerged** until all required checks pass on the
 final head and Dan gives exact merge approval. After merge, either wait for the
 next scheduled `substrate-sync` run or obtain separate recovery-dispatch
 authority for `substrate-sync.yml` after verifying no sync run is already queued
-or running. Review and merge the separate generated-content PR, then verify the
+or running. Before merging the separate generated-content PR, run the frozen-content
+check. Merge it only if all of these hold, and otherwise stop and leave it
+unmerged:
+
+1. `publishing/canonical/2026-12-14-when-did-anyone-last-follow-your-runbook.md`
+   on substrate `main` still hashes to the canonical SHA256 above. The sync
+   compiles substrate `main` as it is at run time, not `feed235`.
+2. The generated PR changes only this edition's entries in
+   `constants.generated.ts` and `constants.meta.generated.ts`, and no other
+   essay.
+3. The generated body for this slug equals the canonical body after
+   normalization: 7 H2, 0 links, 0 long dashes, and no missing or added
+   paragraph.
+
+Passing checks on the generated PR are not enough on their own: they pass for
+any essay that compiles, including changed or shortened text. Then verify the
 live production deployment at
 `https://www.danmercede.com/thoughts/2026-12-14-when-did-anyone-last-follow-your-runbook`
 (canonical URL, RSS/Atom, sitemap, invalid-slug 404).
