@@ -1284,12 +1284,12 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
         kind: 'check',
         // The proof is PyPI's own record for each released file, not the workflow
         // file on main, which says nothing about a past release. The command reads
-        // the record of every file in the latest release of all six packages and
-        // stops with an error when one is missing.
+        // the record of every file in the latest release of all six packages, prints
+        // one line per file, and stops with an error when a file has no GitHub record.
         claim:
-          'The latest release of each of my 6 packages on PyPI carries a PyPI publishing record that names the GitHub repository and the workflow it came from, read 2026-12-22.',
+          'Every file in the latest release of each of my 6 packages on PyPI has a PyPI publishing record that names the GitHub repository and the workflow it came from, read 2026-12-22.',
         verify:
-          `python3 -c "import json,urllib.request as u; get=lambda a:json.load(u.urlopen(u.Request('https://pypi.org/'+a,headers={'Accept':'application/vnd.pypi.integrity.v1+json, application/json'}))); names='schemafit mcp-context-budget orion-handoff orion-phone orion-worktree-report orion-browser-oss'.split(); seen={p:get('integrity/'+p+'/'+d['info']['version']+'/'+f['filename']+'/provenance')['attestation_bundles'][0]['publisher'] for p in names for d in [get('pypi/'+p+'/json')] for f in d['urls']}; [print(p,seen[p]['kind'],seen[p]['repository'],seen[p]['workflow']) for p in names]"`,
+          `python3 -c "import json,urllib.request as u; get=lambda a:json.load(u.urlopen(u.Request('https://pypi.org/'+a,headers={'Accept':'application/vnd.pypi.integrity.v1+json, application/json'}))); names='schemafit mcp-context-budget orion-handoff orion-phone orion-worktree-report orion-browser-oss'.split(); files=[(p,d['info']['version'],f['filename']) for p in names for d in [get('pypi/'+p+'/json')] for f in d['urls']]; assert {f[0] for f in files}==set(names); rows=[(f,[b['publisher'] for b in get('integrity/'+'/'.join(f)+'/provenance')['attestation_bundles'] if b['publisher']['kind']=='GitHub'][0]) for f in files]; [print(f[2],r['repository'],r['workflow']) for f,r in rows]"`,
         verifyKind: 'command',
         sources: [
           'https://pypi.org/project/schemafit/#files',
@@ -1306,11 +1306,11 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
         // FIRED. Green CI has two indistinguishable causes (nothing to catch,
         // or catching nothing); a red run on main removes the ambiguity.
         claim:
-          "The quality gates publicly fire rather than wave work through: reprise's CI history on main includes a push run that failed on 2026-07-26. Its log showed one error from the type check (mypy), read 2026-12-22. GitHub may delete that log.",
-        // The run result comes from the public API, which needs no authentication.
-        // The API no longer lists this run's steps, so the reason comes from its log.
+          "The quality gates publicly fire rather than wave work through: reprise's CI history on main includes a push run that failed on 2026-07-26.",
+        // The public run page and API show the result, not why it failed: the step
+        // list is gone and GitHub deletes old logs, so the claim gives no reason.
         verify:
-          'curl -s https://api.github.com/repos/OrionArchitekton/reprise/actions/runs/30221340528 | python3 -c "import json,sys;r=json.load(sys.stdin);print(r[\'head_branch\'],r[\'event\'],r[\'created_at\'][:10],r[\'conclusion\'])"; gh run view 30221340528 -R OrionArchitekton/reprise --log | grep -aE \'Run mypy|Found [0-9]+ error|exit code 1\'',
+          'curl -s https://api.github.com/repos/OrionArchitekton/reprise/actions/runs/30221340528 | python3 -c "import json,sys;r=json.load(sys.stdin);print(r[\'head_branch\'],r[\'event\'],r[\'created_at\'][:10],r[\'conclusion\'])"',
         verifyKind: 'command',
         sources: ['https://github.com/OrionArchitekton/reprise/actions/runs/30221340528'],
       },
@@ -1473,11 +1473,11 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          '5 of the 14 tool repositories in this check ship no CI at all: engram, proctor, agent-demo-video, invisible-hand, and whisperways, read 2026-12-21.',
+          '5 of the 14 tool repositories in this check ship no CI at all: engram, proctor, agent-demo-video, invisible-hand, and whisperways, read 2026-12-22.',
         // Iterates the full 14-repo corpus the claim is measured against, so the
         // denominator is established by the command rather than asserted by me.
         verify:
-          'for r in failclosed orion-skills schemafit mcp-context-budget engram notary proctor reprise agent-demo-video invisible-hand plainspeak standing-questions whisperways fork-around-find-out; do printf "%s " "$r"; gh api repos/OrionArchitekton/$r/contents/.github/workflows --jq \'[.[].name]|join(",")\' 2>/dev/null || echo "NO CI"; done',
+          '(bad=0; for r in failclosed orion-skills schemafit mcp-context-budget engram notary proctor reprise agent-demo-video invisible-hand plainspeak standing-questions whisperways fork-around-find-out; do if f=$(gh api "repos/OrionArchitekton/$r/git/trees/HEAD?recursive=1" --jq \'if .truncated then error("cut off") else [.tree[].path|select(startswith(".github/workflows/"))]|join(",") end\' 2>/dev/null); then echo "$r ${f:-NO CI}"; else echo "$r UNKNOWN"; bad=1; fi; done; exit $bad)',
         verifyKind: 'command',
         sources: ['https://github.com/OrionArchitekton?tab=repositories'],
       },
