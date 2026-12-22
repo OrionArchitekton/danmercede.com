@@ -784,7 +784,7 @@ export const WORKS: Work[] = [
   {
     title: 'schemafit',
     description:
-      'A local-first CLI that checks a JSON Schema, structured-output spec, or tool definition against its rule pack for each major LLM provider (OpenAI, Anthropic, Gemini, Mistral, Cohere) and can stop CI. It names the exact JSON-Pointer path, the keyword, and the reason, and a repair pass writes a best-effort variant for you to review. The check is static and offline: no API calls, runs from a fresh clone. Version 0.5 adds an opt-in live-verify run: with your API key, it sends one test request with the schema to OpenAI, Anthropic, or Gemini and reports the answer. Without a key, it is only a simulation from the same rules and confirms nothing.',
+      'A local-first CLI that checks a JSON Schema, structured-output spec, or tool definition against its rule pack for each major LLM provider (OpenAI, Anthropic, Gemini, Mistral, Cohere) and can stop CI. It names the exact JSON-Pointer path, the keyword, and the reason, and a repair pass writes a best-effort variant for you to review. The check is static and offline: no API calls, runs from a fresh clone. Version 0.5 adds an opt-in live-verify run: with your API key, it sends one test request with the schema to OpenAI, Anthropic, or Gemini and reports the answer. Without a key, it sends nothing and confirms nothing.',
     category: 'Open Source',
     repo: 'https://github.com/OrionArchitekton/schemafit',
     link: 'https://www.danmercede.com/works/schemafit/',
@@ -1265,7 +1265,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'schemafit publishes 6 released versions on PyPI, 0.1.0 through 0.5.1, MIT licensed, read 2026-12-01.',
+          'schemafit publishes 7 released versions on PyPI, 0.1.0 through 0.6.0, MIT licensed, read 2026-12-23.',
         verify:
           'curl -s https://pypi.org/pypi/schemafit/json | python3 -c "import json,sys;d=json.load(sys.stdin);print(sorted(d[\'releases\']), d[\'info\'][\'license\'])"',
         verifyKind: 'command',
@@ -1421,7 +1421,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'Orion Intelligence Agency, the consulting lane I operate, publishes 30 individually addressable insight articles on its live site, each listed in the public sitemap, read 2026-12-22.',
+          'Orion Intelligence Agency, the consulting lane I operate, publishes 31 individually addressable insight articles on its live site, each listed in the public sitemap, read 2026-12-22.',
         verify:
           "curl -s https://www.orionintelligenceagency.com/sitemap-0.xml | grep -c 'insights/'",
         verifyKind: 'command',
