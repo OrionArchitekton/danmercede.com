@@ -46,9 +46,9 @@ const REVIEWED_UNSCANNED: Record<string, { sha256: string; review: string; rende
     review: '2026-09-29: blank template. Field labels only (e.g. ROI Scorecard, Baseline KPI) with no figures, percentages, or currency. The case-study scanner is not applied because it bans those labels as claim shapes.',
   },
   'Speaking_One_Sheet.pdf': {
-    sha256: 'b0aafb4325fcc6b6a961b0ea8228eb6664d8ec6da566b1067e6c6e552ffa9714',
-    review: '2026-12-22: the total of fifteen years is gone (the dates stay); no other text change (pdftotext compared). 2026-12-22: 24 Hour Fitness sentence corrected (2021 to 2025 at the company, moved up from sales to General Manager); no other text change (pdftotext compared). 2026-12-05: refreshed with the checked chronology (Apple and Diageo via Mosaic Sales Solutions 2006-2009, Nestle USA 2011-2014) and the UiPath AgentHack 2026 finalist wording (31 finalists from 203 judged submissions, Track 3, no finale presentation or prize), $3M+ P&L parity, Chagrin Falls OH commercial address, delivered NODES 2026 + upcoming OpsWorld 2027, verified OSS links. Zero outcome figures.',
-    renderedFrom: { path: 'docs/one-sheets/speaking-one-sheet.html', sha256: '07853141558fc855124f128ca36f50a6a56ce38e539f6ddb9572fa2c7663e63e' },
+    sha256: '16720edda803585d5ab49763b5cc0990b4ebb99a1caebf210647a050bf572682',
+    review: '2026-12-22: the footer gives the company name without a postal address; no other text change (pdftotext compared). 2026-12-22: the total of fifteen years is gone (the dates stay); no other text change (pdftotext compared). 2026-12-22: 24 Hour Fitness sentence corrected (2021 to 2025 at the company, moved up from sales to General Manager); no other text change (pdftotext compared). 2026-12-05: refreshed with the checked chronology (Apple and Diageo via Mosaic Sales Solutions 2006-2009, Nestle USA 2011-2014) and the UiPath AgentHack 2026 finalist wording (31 finalists from 203 judged submissions, Track 3, no finale presentation or prize), $3M+ P&L parity, delivered NODES 2026 + upcoming OpsWorld 2027, verified OSS links. Zero outcome figures.',
+    renderedFrom: { path: 'docs/one-sheets/speaking-one-sheet.html', sha256: 'b65682d745691e63b492700bc07a901b1fdf413881ab5dc4db93c6d63ec83b34' },
   },
   'Dan_Mercede_Resume.pdf': {
     sha256: 'e97640e0255f5a8b4afe1a10062c8ad4a54465572a10b575b7962fb3c125f4bc',

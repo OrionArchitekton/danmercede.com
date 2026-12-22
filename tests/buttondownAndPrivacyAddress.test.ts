@@ -5,7 +5,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   BUTTONDOWN_FREE_TIER_MAX_SUBSCRIBERS,
-  PUBLIC_MAILING_ADDRESS,
   resolveButtondownConfig,
 } from '../analytics/newsletterConfig';
 import { PRIVACY_SECTIONS } from '../constants';
@@ -49,23 +48,35 @@ test('resolveButtondownConfig gates hosted Buttondown embed cleanly and avoids c
   assert.ok(!vercelRaw.includes('/api/subscribe'));
 });
 
-test('public mailing address uses confirmed Ohio commercial address with zero California postal addresses', () => {
-  assert.equal(PUBLIC_MAILING_ADDRESS, '46 Shopping Plaza, Chagrin Falls, OH 44022');
+// The site gives a name and an email address. It gives no postal address: the shared
+// check for a state and a ZIP code is in tests/phase0bFactbaseAndFirewall.test.ts.
+test('the imprint, the privacy page and the signup forms give an email contact and no postal address', () => {
+  const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
+  const app = read('App.tsx');
+  const imprint = app.slice(app.indexOf('const ImprintPage'), app.indexOf('const NotFoundPage'));
+  for (const kept of ['Operating Entity', 'Responsible Person', 'Dan Mercede', 'contact@danmercede.com', 'Jurisdiction']) {
+    assert.ok(imprint.includes(kept), `the imprint keeps: ${kept}`);
+  }
 
   const privacyText = PRIVACY_SECTIONS.map((s) => `${s.heading}\n${s.body}`).join('\n\n');
-  assert.ok(privacyText.includes('46 Shopping Plaza, Chagrin Falls, OH 44022'));
-  assert.ok(/Buttondown/i.test(privacyText));
-  assert.doesNotMatch(privacyText, /\bCA\s+9\d{4}\b|\bCalifornia\b|\bSan Diego\b|\bEscondido\b|\bPMB\b/i);
+  assert.ok(/Buttondown/i.test(privacyText), 'the privacy page names Buttondown');
+  assert.ok(privacyText.includes('write to contact@danmercede.com'), 'the privacy page keeps the email contact');
+  assert.doesNotMatch(privacyText, /\bCalifornia\b|\bSan Diego\b|\bEscondido\b|\bPMB\b/i, 'no place in the privacy text');
 
-  const followSrc = fs.readFileSync(path.join(root, 'components', 'FollowFieldNotes.tsx'), 'utf8');
-  assert.ok(followSrc.includes('PUBLIC_MAILING_ADDRESS'));
-  assert.doesNotMatch(followSrc, /free tier up to 100/i);
-  assert.doesNotMatch(followSrc, /\bCA\s+9\d{4}\b|\bCalifornia\b|\bSan Diego\b|\bEscondido\b|\bPMB\b/i);
-
-  // Verify no California ZIP code or PMB postal address appears anywhere in constants, components, or index.html.
+  const surfaces: Array<[string, string]> = [
+    ['imprint', imprint],
+    // The change note may say that the address is gone. Nothing else may name one.
+    ['privacy', privacyText.replace('What changed: section 6 no longer lists a postal address.', '')],
+    ['email signup', read('components/EmailSignup.tsx')],
+    ['follow field notes', read('components/FollowFieldNotes.tsx')],
+    ['speaking', read('components/SpeakingView.tsx')],
+    ['newsletter config', read('analytics/newsletterConfig.ts')],
+  ];
+  for (const [name, text] of surfaces) {
+    assert.doesNotMatch(text, /mailing[ _]address|postal address/i, `${name}: no postal address line`);
+  }
+  assert.doesNotMatch(read('components/FollowFieldNotes.tsx'), /free tier up to 100/i, 'no plan details in the follow box');
   for (const rel of ['constants.ts', 'index.html', 'components/FollowFieldNotes.tsx']) {
-    const raw = fs.readFileSync(path.join(root, rel), 'utf8');
-    assert.doesNotMatch(raw, /\bCA\s+9\d{4}\b/, `${rel} must not contain a California ZIP postal address`);
-    assert.doesNotMatch(raw, /\bPMB\s+#?\d+/i, `${rel} must not contain a PMB box`);
+    assert.doesNotMatch(read(rel), /\bPMB\s+#?\d+/i, `${rel} must not contain a PMB box`);
   }
 });

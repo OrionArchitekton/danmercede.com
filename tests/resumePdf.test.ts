@@ -15,7 +15,7 @@ const FORBIDDEN_PATTERNS: Array<{ label: string; re: RegExp }> = [
   { label: 'US phone number PII', re: /\b(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}\b/ },
   { label: 'personal Gmail PII', re: /[A-Za-z0-9._%+-]+@gmail\.com\b/i },
   { label: 'California postal ZIP PII', re: /\b(?:CA|California)\s+9[0-6]\d{3}\b/i },
-  { label: 'Ohio commercial street/ZIP', re: /\b46\s+Shopping\s+Plaza\b|\b44022\b/i },
+  { label: 'US state and ZIP code', re: /\b(?:A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY])\s+\d{5}\b/ },
   { label: 'non-canonical $6M P&L', re: /\$6\s*M\b/i },
   { label: 'unverified 50+ direct reports', re: /\b50\+\s*(?:direct\s+reports|team|staff|employees)\b|\b50\+\b/i },
   { label: 'incorrect School of Business degree wording', re: /School\s+of\s+Business/i },

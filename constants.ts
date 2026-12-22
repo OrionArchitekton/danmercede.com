@@ -4,8 +4,6 @@ import { GUIDES } from './constants.guides.generated';
 import { THOUGHTS_META, GUIDES_META, DIAGRAMS_META, NOTES_SEO } from './constants.meta.generated';
 import { WORKS_SHOWCASE_SUMMARIES } from './worksShowcaseIndex';
 import { isThinEssay } from './essayIndexing';
-import { PUBLIC_MAILING_ADDRESS } from './analytics/newsletterConfig';
-export { PUBLIC_MAILING_ADDRESS };
 
 // Primary nav (2026-09-29 site audit): what a visitor came for, not the site's
 // internal categories. The logo is the home link. Secondary surfaces live in
@@ -1423,7 +1421,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'Orion Intelligence Agency, the consulting lane I operate, publishes 29 individually addressable insight articles on its live site, each listed in the public sitemap, read 2026-12-21.',
+          'Orion Intelligence Agency, the consulting lane I operate, publishes 30 individually addressable insight articles on its live site, each listed in the public sitemap, read 2026-12-22.',
         verify:
           "curl -s https://www.orionintelligenceagency.com/sitemap-0.xml | grep -c 'insights/'",
         verifyKind: 'command',
@@ -1518,7 +1516,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
 export const PRIVACY_SECTIONS: { heading: string; body: string }[] = [
   {
     heading: '1. General',
-    body: 'This page says what danmercede.com collects, who receives it, how long it is kept, and what you can turn off. Effective December 22, 2026. When I change this page, I change that date and say here what changed.',
+    body: 'This page says what danmercede.com collects, who receives it, how long it is kept, and what you can turn off. Effective December 22, 2026. When I change this page, I change that date and say here what changed. What changed: section 6 no longer lists a postal address.',
   },
   {
     heading: '2. Data Collection',
@@ -1537,8 +1535,8 @@ export const PRIVACY_SECTIONS: { heading: string; body: string }[] = [
     body: "Some guide, case, and speaking pages include a YouTube video. Until you press play, the page loads only a preview image from YouTube's image server (i.ytimg.com); like any image request, that shares your IP address and browser details with Google, but not the page address. Pressing play loads YouTube's player from youtube-nocookie.com, YouTube's privacy-enhanced mode. From then on, YouTube's privacy policy applies, and YouTube may store cookies or similar data in your browser. Some project pages have a video too; they load nothing from YouTube until you press play. Pages without a video make no request to YouTube.",
   },
   {
-    heading: '6. Email Newsletter and Mailing Address',
-    body: `Field notes by email go out through Buttondown, a hosted newsletter service. This site runs no subscriber database of its own. Buttondown asks you to confirm your address before it adds you to the list, and every email to the list has a one-click unsubscribe link. Buttondown says it stores your email address, the IP address you signed up from, and details of the page you came from. To get a copy of your data or have it deleted, write to contact@danmercede.com. I never sell subscriber addresses or share them for advertising. Public correspondence and CAN-SPAM mailing address: ${PUBLIC_MAILING_ADDRESS}.`,
+    heading: '6. Email Newsletter',
+    body: 'Field notes by email go out through Buttondown, a hosted newsletter service. This site runs no subscriber database of its own. Buttondown asks you to confirm your address before it adds you to the list, and every email to the list has a one-click unsubscribe link. Buttondown says it stores your email address, the IP address you signed up from, and details of the page you came from. To get a copy of your data or have it deleted, write to contact@danmercede.com. I never sell subscriber addresses or share them for advertising.',
   },
   {
     heading: '7. Hosting, Location, and How Long Data Is Kept',

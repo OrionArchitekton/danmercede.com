@@ -70,14 +70,15 @@ test('P&L parity ($3M+ everywhere, zero $6M) and Tier-3/4 cross-brand firewall h
   const crossBrandLeak = /replychatai\.com|ReplyChatAI|\bReplyBy\b|orionaimedia\.com|Orion AI Media|apexaitrading\.com|Apex Trading Systems|Apex AI Trading|pathoflifehub\.com|Path of Life Hub|engram\.orionbot\.online|danmercede\.hashnode\.dev/i;
   const aiSharePct = /(?:ai[- ]?search|llm[- ]?(?:search|visibility|share)|answer[- ]?engine|citation|share[- ]?of[- ]?model)[^.\n]{0,50}\b\d+(?:\.\d+)?%\s*(?:share|of|on|in|for|across|chatgpt|perplexity|claude|gemini|grok|citation|visibility|responses?|queries)?|\b\d+(?:\.\d+)?%[^.\n]{0,40}(?:ai[- ]?search|citation\s+share|share[- ]?of[- ]?model|on\s+(?:ChatGPT|Perplexity|Claude|Gemini|Grok)\b)/i;
   const shawnLucas = /\b(?:Shawn|Lucas)\b/i;
-  const caPostalZip = /\b(?:CA|California)\s+9[0-6]\d{3}\b/i;
+  // A state and a ZIP code: the site gives a name and an email address, no postal address.
+  const usPostalZip = /\bCalifornia\s+9[0-6]\d{3}\b|\b(?:A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY])\s+\d{5}\b/;
   const tailscaleHostIp = /\b100\.(?!64\.0\.0\b)(?!127\.255\.255\b)(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}\b/;
 
   const sixHits: string[] = [];
   const leakHits: string[] = [];
   const aiShareHits: string[] = [];
   const shawnLucasHits: string[] = [];
-  const caPostalHits: string[] = [];
+  const postalHits: string[] = [];
   const tailscaleHits: string[] = [];
 
   for (const rel of siteTextFiles()) {
@@ -87,8 +88,11 @@ test('P&L parity ($3M+ everywhere, zero $6M) and Tier-3/4 cross-brand firewall h
     if (crossBrandLeak.test(raw)) leakHits.push(rel);
     if (logicalLines.some((line) => aiSharePct.test(line))) aiShareHits.push(rel);
     if (shawnLucas.test(raw)) shawnLucasHits.push(rel);
-    if (caPostalZip.test(raw)) caPostalHits.push(rel);
     if (tailscaleHostIp.test(raw)) tailscaleHits.push(rel);
+  }
+
+  for (const rel of [...siteTextFiles(), 'speakingData.ts', 'workshopData.ts', 'analytics/newsletterConfig.ts']) {
+    if (usPostalZip.test(fs.readFileSync(path.join(root, rel), 'utf8'))) postalHits.push(rel);
   }
 
   assert.deepEqual(sixHits, [], `$6M P&L claim found in: ${sixHits.join(', ')}`);
@@ -111,6 +115,6 @@ test('P&L parity ($3M+ everywhere, zero $6M) and Tier-3/4 cross-brand firewall h
   assert.deepEqual(leakHits, [], `Tier-3/4 or dead-URL leak found in: ${leakHits.join(', ')}`);
   assert.deepEqual(aiShareHits, [], `Unverified AI-search share % found in: ${aiShareHits.join(', ')}`);
   assert.deepEqual(shawnLucasHits, [], `Shawn/Lucas reference found in: ${shawnLucasHits.join(', ')}`);
-  assert.deepEqual(caPostalHits, [], `California postal ZIP found in: ${caPostalHits.join(', ')}`);
+  assert.deepEqual(postalHits, [], `US postal address found in: ${postalHits.join(', ')}`);
   assert.deepEqual(tailscaleHits, [], `Raw Tailscale 100.x host IP found in: ${tailscaleHits.join(', ')}`);
 });
