@@ -233,6 +233,11 @@ test('the privacy-signal sentence matches the code', () => {
     'If your browser sends a Global Privacy Control or Do Not Track signal when a page loads, this site loads neither Google Analytics nor Cloudflare Web Analytics, and no page view or click is counted.',
   ), 'the choices section says what happens with a signal');
   assert.doesNotMatch(policyText(), /does not act on either one/i);
+  // The pages are static, so a signal that comes only with the request is not seen.
+  assert.ok(choices.body.includes(
+    'The page can only act on a signal your browser shows it. A few unusual browser setups send it only with the request, and those are not recognized.',
+  ), 'the choices section names the limit');
+  assert.equal(visitorOptedOut({ navigator: {} }), false, 'nothing shown to the page, nothing recognized');
 
   const page = (navigator: Record<string, unknown>, referrer = '') => ({
     navigator,

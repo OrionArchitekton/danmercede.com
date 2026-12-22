@@ -1520,7 +1520,7 @@ export const PRIVACY_SECTIONS: { heading: string; body: string }[] = [
   },
   {
     heading: '4. Your Choices',
-    body: 'If your browser sends a Global Privacy Control or Do Not Track signal when a page loads, this site loads neither Google Analytics nor Cloudflare Web Analytics, and no page view or click is counted. Installing the Google Analytics opt-out add-on (tools.google.com/dlpage/gaoptout) stops Google Analytics. Blocking or deleting cookies in your browser only keeps Google Analytics from recognizing repeat visits; page views are still counted. Blocking analytics does not change how the site works. Questions: contact@danmercede.com.',
+    body: 'If your browser sends a Global Privacy Control or Do Not Track signal when a page loads, this site loads neither Google Analytics nor Cloudflare Web Analytics, and no page view or click is counted. The page can only act on a signal your browser shows it. A few unusual browser setups send it only with the request, and those are not recognized. Installing the Google Analytics opt-out add-on (tools.google.com/dlpage/gaoptout) stops Google Analytics. Blocking or deleting cookies in your browser only keeps Google Analytics from recognizing repeat visits; page views are still counted. Blocking analytics does not change how the site works. Questions: contact@danmercede.com.',
   },
   {
     heading: '5. Embedded Videos',
