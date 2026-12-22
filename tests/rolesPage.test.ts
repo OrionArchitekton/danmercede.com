@@ -102,7 +102,7 @@ test('/roles leads with the operator headline and opens to matching roles', () =
   }
 });
 
-// The record has gaps (2009 to 2011, 2014 to 2021): the site gives the dates, never a total.
+// Give the dates of the earlier work, never a total.
 test('the biographies give the dates of the earlier work, not a total of years', () => {
   for (const [where, text] of [['/about', JSON.stringify(ABOUT_BIO)], ['the speaker bios', JSON.stringify(SPEAKING_IDENTITY)]]) {
     assert.doesNotMatch(text, /\bfifteen years\b|\b15\+? years\b/i, `${where} gives no total`);
