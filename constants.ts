@@ -1508,7 +1508,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
 export const PRIVACY_SECTIONS: { heading: string; body: string }[] = [
   {
     heading: '1. General',
-    body: 'This page says what danmercede.com collects, who receives it, how long it is kept, and what you can turn off. Effective December 24, 2026. When I change this page, I change that date and say here what changed.',
+    body: 'This page says what danmercede.com collects, who receives it, how long it is kept, and what you can turn off. Effective December 22, 2026. When I change this page, I change that date and say here what changed.',
   },
   {
     heading: '2. Data Collection',
