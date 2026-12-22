@@ -28,10 +28,10 @@ const commandClaims = checks.filter((c) => c.verifyKind === 'command');
 // A verify a reader cannot literally run. `<repo>` / `<id>` style templates are
 // the specific shape that slipped through the first version of this test.
 const PLACEHOLDER = /<[a-z][a-z0-9_-]*>/i;
-// Re-pinned 2026-12-18 after deriving the /proof showcase/works (24 of 25) and
-// /notes (146) counts from data and removing the hardcoded 24 in the showcase verifier.
+// Re-pinned 2026-12-21 after running every command on /proof and correcting the
+// claims and commands whose printed result no longer matched the text.
 const EXPECTED_COMMAND_CONTRACT_DIGEST =
-  '49798d523a65a3eeb3b422bfa29b7224bbaaa2c74daa819c659cc4af24fc9132';
+  '3af692b58833d6031689af979710a213a7c93059f4bcf5a3d0a17f141d4eb69f';
 // The published-article, showcase/works, and notes claims carry counts derived
 // from the corpus, which change with content syncs; the pin covers wording, not numbers.
 const DERIVED_ARTICLE_COUNTS = /^\d+ (individually addressable articles [^:]*: )\d+ (essays under \/thoughts and )\d+ (long-form guides under \/guides)/;
@@ -252,13 +252,15 @@ test('tier ids are unique and anchor-safe', () => {
 // corpus the sitemap is built from, so they cannot go stale again.
 test('the published-article counts on /proof match the sitemap corpus', async () => {
   const { PROOF_EVIDENCE: evidence } = await import('../constants');
-  const { thoughtPaths, guidePaths } = await import('../seoMeta');
+  const { renderThoughtSitemapEntries, renderGuideSitemapEntries } = await import('../seoMeta');
   const published = evidence.find((t) => t.id === 'published');
   assert.ok(published, 'the published tier exists');
   const claim = published!.claims.find((c) => /long-form guides under \/guides/.test(c.claim));
   assert.ok(claim, 'the article-count claim exists');
-  const essays = thoughtPaths().length;
-  const guides = guidePaths().length;
+  // Count the entries the build writes into the sitemap, not the routes: a thin
+  // essay has a page but no sitemap entry (55 routes, 29 entries on 2026-12-21).
+  const essays = renderThoughtSitemapEntries().split('<loc>').length - 1;
+  const guides = renderGuideSitemapEntries().split('<loc>').length - 1;
   assert.ok(essays > 0 && guides > 0, 'guards against a vacuous pass');
   assert.match(claim!.claim, new RegExp(`^${essays + guides} individually addressable articles `));
   assert.match(claim!.claim, new RegExp(`: ${essays} essays under /thoughts and ${guides} long-form guides under /guides`));

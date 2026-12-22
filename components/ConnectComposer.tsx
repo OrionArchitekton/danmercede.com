@@ -184,7 +184,7 @@ export const ConnectComposer: React.FC<ConnectComposerProps> = ({ activeIntentId
           Draft a direct note in seconds
         </h2>
         <p className="mt-1 text-xs leading-relaxed text-slate-300">
-          Runs entirely in your browser: builds a prefilled email draft or copies formatted text to your clipboard without sending form data to third-party servers.
+          Your text stays in your browser until you choose. Compose in Gmail opens Gmail with your draft, so Google receives the text.
         </p>
       </div>
 

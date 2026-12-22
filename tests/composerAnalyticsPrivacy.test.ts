@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 
 // The /connect Quick Inquiry Composer must never let visitor-typed draft text (name,
@@ -297,4 +298,12 @@ test('the composer defaults to a speaking inquiry unless the hiring route is cho
       await React.act(async () => { root.unmount(); });
     }
   }
+});
+
+// Issue 311: the copy said no form data goes to third-party servers, while the
+// Gmail link carries the whole draft to Google. The words must say so.
+test('the composer copy says that Compose in Gmail gives Google the text', () => {
+  const source = readFileSync(new URL('../components/ConnectComposer.tsx', import.meta.url), 'utf8');
+  assert.match(source, /Compose in Gmail opens Gmail with your draft, so Google receives the text\./);
+  assert.doesNotMatch(source, /without sending form data/i);
 });

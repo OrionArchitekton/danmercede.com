@@ -43,7 +43,7 @@ test('D1: upstream PRs and Dan-owned registry packages are verified and accurate
     assert.ok(UPSTREAM_PROOF_PRS.some((p) => p.href === expected), `missing upstream PR: ${expected}`);
   }
 
-  assert.equal(PUBLISHED_PACKAGES.filter((p) => p.registry === 'PyPI').length, 5);
+  assert.equal(PUBLISHED_PACKAGES.filter((p) => p.registry === 'PyPI').length, 6);
   assert.equal(PUBLISHED_PACKAGES.filter((p) => p.registry === 'npm').length, 1);
   assert.ok(
     !PUBLISHED_PACKAGES.some((p) => /pypi\.org\/project\/failclosed/i.test(p.href)),

@@ -105,7 +105,7 @@ export const STAGE_PROOF_STRIP = [
   },
   {
     label: 'Public Engineering Guides',
-    value: '13 Video Walkthrough Guides',
+    value: 'Video Walkthrough Guides',
     detail: 'Reproducible OSS and hackathon demos',
     href: '/proof',
   },

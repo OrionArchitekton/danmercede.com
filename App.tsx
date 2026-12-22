@@ -458,7 +458,7 @@ const HomePage = () => {
             </div>
             <div className="md:col-span-5 md:border-l md:border-white/10 md:pl-5">
               <p className="font-mono text-xs text-slate-300 mb-2">
-                6 published Dan-owned packages (5 PyPI, 1 npm):
+                {PUBLISHED_PACKAGES.length} published Dan-owned packages ({PUBLISHED_PACKAGES.filter((pkg) => pkg.registry === 'PyPI').length} PyPI, {PUBLISHED_PACKAGES.filter((pkg) => pkg.registry === 'npm').length} npm):
               </p>
               <div className="flex flex-wrap gap-2">
                 {PUBLISHED_PACKAGES.map((pkg) => (
