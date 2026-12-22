@@ -544,12 +544,12 @@ export const GUIDES_META: GuideMeta[] = [
     ]
   },
   {
-    "title": "GitHub Now Blocks pull_request_target in Public Repos: How I Fixed a Required Check That Stopped Starting",
+    "title": "Fix GitHub pull_request_target startup_failure",
     "slug": "pull-request-target-blocked-public-repos",
     "date": "2026-12-03",
     "reviewed": "2026-12-03",
     "category": "Agent Engineering",
-    "description": "Since December 2, 2026, GitHub Actions blocks pull_request_target by default in public repositories. A blocked run shows startup_failure with zero jobs. This guide covers how to confirm the cause, the one-file Actions policy that fixed my site, why that workflow is safe to allow, and how to prove the fix.",
+    "description": "From December 2, 2026, GitHub blocks pull_request_target by default in public repos. Runs end in startup_failure with zero jobs. How to confirm and fix it.",
     "lead": "My site's trusted verification check went from green on December 2 to startup_failure on every run on December 3, with zero jobs and no useful error. The cause was GitHub's new default block on pull_request_target in public repos, and the fix was a policy scoped to one workflow file.",
     "readingMinutes": 6,
     "formatLabels": [
@@ -620,13 +620,13 @@ export const GUIDES_META: GuideMeta[] = [
     ]
   },
   {
-    "title": "Hand over development evidence without losing the original observation",
+    "title": "Hand off agent work without losing evidence",
     "slug": "agent-development-evidence-handoff",
     "date": "2026-10-19",
     "reviewed": "2026-10-31",
     "youtube": "xS6qt26B4i8",
     "category": "Agent tooling",
-    "description": "Retain exact worktree-report bytes, pass compact context and independently re-observe before completing a local demonstration.",
+    "description": "Hand a development task to the next worker: keep the exact original observation, pass compact context, and have the next worker observe the repo again.",
     "lead": "A useful handover preserves what the first worker saw while making the next worker check what is true now.",
     "readingMinutes": 7,
     "formatLabels": [
@@ -770,13 +770,13 @@ export const GUIDES_META: GuideMeta[] = [
     ]
   },
   {
-    "title": "A browser pool for agents that stop taking each other's tabs",
+    "title": "Run parallel browser agents without conflicts",
     "slug": "multi-agent-browser-pool",
     "date": "2026-10-12",
     "reviewed": "2026-10-12",
     "youtube": "ggYDb2nDhDY",
     "category": "Agent Engineering",
-    "description": "How to give cooperative agents persistent Chrome identities, exclusive leases, and independent screens with the MIT-licensed orion-browser CLI and MCP server.",
+    "description": "Give parallel browser agents separate Chrome identities, each with its own profile and screen, and a lease so separate holders take turns on one login.",
     "lead": "One shared browser becomes a shared cursor, shared focus, and shared sign-in state. We moved browser work into an identity-based pool: a persistent profile for each identity, a virtual screen for each browser, and a lease for the agent using it.",
     "readingMinutes": 11,
     "formatLabels": [
@@ -785,7 +785,7 @@ export const GUIDES_META: GuideMeta[] = [
     ]
   },
   {
-    "title": "How to Connect Claude Code to Grok Bot with a Webhook",
+    "title": "Grok Bot and Claude Code: How to Connect Them",
     "slug": "claude-code-controls-grok-bot",
     "date": "2026-10-07",
     "modified": "2026-12-08",
@@ -794,7 +794,7 @@ export const GUIDES_META: GuideMeta[] = [
     "image": "/assets/guides/claude-code-grok-bot/four-lanes.webp",
     "imageAlt": "Claude Code sends a request ID through a Grok Bot webhook, collects an outbox result, and keeps configuration and cached-chat reading separate.",
     "category": "Agent Engineering",
-    "description": "How Grok Bot differs from Claude Code, whether it uses Claude, and how to connect them with a routine webhook, an outbox for results, and no blind retries.",
+    "description": "You can't pick Claude inside Grok Bot, but Claude Code can hand it work. How the two differ, and how to connect them with a routine webhook and an outbox.",
     "lead": "Claude Code can hand a task to Grok Bot through a routine's webhook. Send a request ID, collect the bot's result through a separate outbox, and keep an ambiguous send unresolved instead of retrying it. HTTP 200 confirms acceptance; it does not confirm completion.",
     "readingMinutes": 20,
     "formatLabels": [
