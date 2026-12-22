@@ -6,7 +6,9 @@ import { fileURLToPath } from 'node:url';
 
 import { PRIVACY_SECTIONS } from '../constants';
 import { isCfBeaconSafeReferrer, shouldLoadCfBeacon } from '../analytics/cfBeacon';
-import { analyticsPageContext, resolveGaConfig } from '../analytics/gaConfig';
+import { ctaClickParams } from '../analytics/ctaClick';
+import { analyticsPageContext, redactUrlForAnalytics, resolveGaConfig } from '../analytics/gaConfig';
+import { guideNextStep } from '../analytics/guideJourney';
 import { visitorOptedOut } from '../analytics/privacySignals';
 import { ROUTE_META } from '../seoMeta';
 import { YOUTUBE_EMBED_ORIGIN, YOUTUBE_THUMB_ORIGIN } from '../components/GuideVideo';
@@ -271,4 +273,50 @@ test('the page-view and referrer sentences match the code', () => {
     assert.equal(sent(referrer), '(redacted)');
     assert.equal(isCfBeaconSafeReferrer(referrer), false);
   }
+});
+
+// What our own click events carry, and what Google's own outside-link event adds. The
+// second part was read from Google's real script on 2026-12-22 (every request blocked):
+// its link_url keeps the query string and drops the fragment.
+test('the click-event sentences match the code', () => {
+  const text = policyText();
+  assert.ok(text.includes(
+    "The click events I added record which guide or link you clicked, what kind of page it leads to, its path, and where on this site you clicked. They leave out the link's query string and fragment, your email address, and anything you typed into a form. Google's own record of a link to another site holds the link's address, including its query string.",
+  ), 'the analytics section describes both kinds of click event');
+  assert.doesNotMatch(text, /non-personal routing context/);
+
+  const query = '?utm_source=danmercede&q=typed-0177#part-0177';
+  const click = ctaClickParams({
+    href: `https://www.orionintelligenceagency.com/readiness-scan${query}`, label: 'Readiness Scan', location: 'footer',
+    pageHref: 'https://www.danmercede.com/about?x=typed-0177', referrer: '',
+  });
+  assert.deepEqual(click, {
+    cta_kind: 'oia', cta_destination: 'orionintelligenceagency.com/readiness-scan', cta_location: 'footer',
+    cta_label: 'Readiness Scan', page_location: 'https://www.danmercede.com/about',
+  });
+  assert.deepEqual(guideNextStep('/guides/build-a-supervisor-agent', `/works/schemafit/${query}`), {
+    guide_slug: 'build-a-supervisor-agent', destination_kind: 'project', destination_path: '/works/schemafit',
+  });
+  const email = ctaClickParams({ href: 'mailto:alex@example.com?subject=typed-0177', label: 'alex@example.com', pageHref: 'https://www.danmercede.com/connect' });
+  assert.doesNotMatch(JSON.stringify(email), /alex|typed-0177/, 'no email address');
+
+  // Every lead event names a method and an intent, never a form value.
+  const calls = ['App.tsx', 'components/ConnectComposer.tsx', 'components/SpeakingResources.tsx', 'components/SpeakingView.tsx']
+    .flatMap((file) => [...read(file).matchAll(/trackEvent\(window, '(?:generate_lead|connect_click)', \{([^}]*)\}/g)].map((m) => m[1]));
+  assert.ok(calls.length >= 9, `the lead events were found: ${calls.length}`);
+  for (const args of calls) {
+    const keys = args.split(',').map((part) => part.trim().split(':')[0].trim()).filter(Boolean);
+    assert.deepEqual(keys.filter((key) => key !== 'method' && key !== 'intent'), [], args);
+  }
+  assert.match(read('components/EmailSignup.tsx'), /ctaClickParams\(\{\s*href: config\.actionUrl,\s*label: SUBMIT_LABEL,\s*location,\s*pageHref: window\.location\.href,/);
+});
+
+test('the sentence about query strings speaks of page addresses only', () => {
+  const text = policyText();
+  assert.ok(text.includes("any other part of a page address's query string is removed before it is sent."));
+  assert.doesNotMatch(text, /query string of a link is removed/);
+  assert.equal(
+    redactUrlForAnalytics('https://www.danmercede.com/speaking?q=typed-0177&utm_source=linkedin'),
+    'https://www.danmercede.com/speaking?utm_source=linkedin',
+  );
 });
