@@ -14,6 +14,7 @@ import type {
 } from 'schema-dts';
 import { CASE_STUDIES, WORKS, REFERENCE_ARCHITECTURE_NOTICE, RECRUITER_FAST_TRACK } from './constants';
 import { SPEAKING_JSONLD } from './speakingData';
+import { WORKSHOP_PAGES, findWorkshop, workshopEventJsonLd, workshopPath, type WorkshopPage } from './workshopData';
 import { workShowcaseMeta, workShowcasePaths } from './worksShowcaseIndex';
 import { THOUGHTS_META, GUIDES_META, DIAGRAMS_META, NOTES_SEO } from './constants.meta.generated';
 import { PROOF_CASES } from './constants.cases.generated';
@@ -420,6 +421,42 @@ export function renderProofCaseSitemapEntries(
   );
 }
 
+// Workshop companion pages (/workshops/<slug>), from workshopData.ts. A detail
+// family like /proof/cases: reached from /speaking, prerendered and sitemapped
+// at build, with an Event JSON-LD node (routeJsonLdDoc).
+export function workshopMeta(slug: string | undefined, corpus: readonly WorkshopPage[] = WORKSHOP_PAGES): RouteMeta {
+  const entry = corpus.find((w) => w.slug === slug);
+  if (!entry) {
+    return { title: 'Workshop Not Found | Dan Mercede' };
+  }
+  return {
+    title: entry.seo.title,
+    description: truncateForMeta(entry.seo.description),
+  };
+}
+
+export function workshopPaths(corpus: readonly WorkshopPage[] = WORKSHOP_PAGES): string[] {
+  return corpus.filter((w) => w.slug).map(workshopPath);
+}
+
+// lastmod is the day the page content last changed.
+export const WORKSHOP_PAGES_LASTMOD = '2026-12-21';
+
+export function renderWorkshopSitemapEntries(corpus: readonly WorkshopPage[] = WORKSHOP_PAGES): string {
+  const blocks = corpus.filter((w) => w.slug).map((w) =>
+    [
+      '  <url>',
+      `    <loc>${SITE_ORIGIN}${workshopPath(w)}</loc>`,
+      `    <lastmod>${WORKSHOP_PAGES_LASTMOD}</lastmod>`,
+      '    <changefreq>weekly</changefreq>',
+      '    <priority>0.7</priority>',
+      '  </url>',
+    ].join('\n'),
+  );
+  if (blocks.length === 0) return '';
+  return '  <!-- Workshop companion pages (generated at build from WORKSHOP_PAGES) -->\n' + blocks.join('\n');
+}
+
 // Dynamic per-diagram meta (mirrors guideMeta). schemaType ImageObject. Corpus is
 // injectable for testing; the in-repo DIAGRAMS is empty until the substrate-sync regen.
 export function diagramMeta(slug: string | undefined, corpus: Diagram[] = DIAGRAMS_META): RouteMeta {
@@ -723,6 +760,7 @@ export function routeMetaFor(pathname: string, diagrams: Diagram[] = DIAGRAMS_ME
   if (proofCasePaths().includes(route)) return proofCaseMeta(slug);
   if (diagramPaths(diagrams).includes(route)) return diagramMeta(slug, diagrams);
   if (notePaths().includes(route)) return noteMeta(slug);
+  if (workshopPaths().includes(route)) return workshopMeta(slug);
   if (route.startsWith('/works/') && worksMicrositePaths().includes(`${route}/`)) {
     return workShowcaseMeta(slug);
   }
@@ -850,6 +888,11 @@ function routeJsonLdDoc(path: string, m: RouteMeta): Graph {
     graph.push(node);
   }
 
+  if (path.startsWith('/workshops/')) {
+    const workshop = findWorkshop(path.split('/').pop());
+    if (workshop) graph.push(workshopEventJsonLd(workshop));
+  }
+
   graph.push(renderBreadcrumb(path, breadcrumbLabel(r.title)));
 
   return { '@context': 'https://schema.org', '@graph': graph };
@@ -885,6 +928,9 @@ function renderBreadcrumb(path: string, leafName: string): BreadcrumbList {
   }
   if (path.startsWith('/works/')) {
     items.push({ name: 'Works', url: new URL('/works', SITE_ORIGIN).toString() });
+  }
+  if (path.startsWith('/workshops/')) {
+    items.push({ name: 'Speaking', url: new URL('/speaking', SITE_ORIGIN).toString() });
   }
   if (path !== '/') {
     items.push({ name: leafName, url: new URL(path, SITE_ORIGIN).toString() });

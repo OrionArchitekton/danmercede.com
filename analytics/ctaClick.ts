@@ -4,6 +4,7 @@ import { carriesPersonalData, looksLikePhone } from './personalData';
 import { CASE_STUDIES } from '../constants';
 import { DIAGRAMS_META, GUIDES_META, NOTES_SEO, THOUGHTS_META } from '../constants.meta.generated';
 import { findWorkShowcaseSummary } from '../worksShowcaseIndex';
+import { WORKSHOP_PAGES } from '../workshopData';
 
 // cta_click: one GA4 event per click on a link that leads to an inquiry path, so the
 // site can see which page and which button send visitors to /connect, /speaking,
@@ -88,6 +89,7 @@ function slugsFor(section: string): Set<string> | undefined {
     ['diagrams', new Set(DIAGRAMS_META.map((d) => d.slug))],
     ['notes', new Set(NOTES_SEO.map((n) => n.slug))],
     ['case-studies', new Set(CASE_STUDIES.map((c) => c.slug))],
+    ['workshops', new Set(WORKSHOP_PAGES.map((w) => w.slug))],
   ]);
   return sectionSlugs.get(section);
 }

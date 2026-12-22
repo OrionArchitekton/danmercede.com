@@ -622,8 +622,10 @@ test('page CSPs allow exactly the Cloudflare beacon script host and report host'
       '/proof/cases/([^/]+)/',
       '/works/([^/]+)',
       '/works/([^/]+)/',
+      '/workshops/([^/]+)',
+      '/workshops/([^/]+)/',
     ].sort(),
-    'expected the nine page CSP rules (positive control)',
+    'expected the eleven page CSP rules (positive control)',
   );
 });
 
