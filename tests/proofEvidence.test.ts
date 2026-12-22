@@ -33,7 +33,7 @@ const PLACEHOLDER = /<[a-z][a-z0-9_-]*>/i;
 // Re-pinned 2026-12-22 after running every command on /proof and correcting the
 // claims and commands whose printed result no longer matched the text.
 const EXPECTED_COMMAND_CONTRACT_DIGEST =
-  '2b9bc2234317a289b132b22d8caf86a6f45f542c5970e25484263c74b8ce770b';
+  'd9d5f34ec501aa369bc570dd8ce0a2d9eab4fddc76f4b702c34cf5cc07206b81';
 // The published-article, showcase/works, and notes claims carry counts derived
 // from the corpus, which change with content syncs; the pin covers wording, not numbers.
 const DERIVED_ARTICLE_COUNTS = /^\d+ (individually addressable articles [^:]*: )\d+ (essays under \/thoughts and )\d+ (long-form guides under \/guides)/;

@@ -50,7 +50,7 @@ test('/speaking separates delivered NODES 2026 from accepted OpsWorld 2027, remo
   assert.equal(ACCEPTED_FUTURE_TALKS[0].event, 'OpsWorld 2027');
 
   assert.match(SPEAKING_IDENTITY.microBio50w, /\$3M\+/);
-  assert.match(SPEAKING_IDENTITY.businessAddress, /46 Shopping Plaza, Chagrin Falls, OH 44022/);
+  assert.equal(SPEAKING_IDENTITY.businessContact, 'Orion Intelligence Agency, LLC, contact@danmercede.com');
   assert.doesNotMatch(JSON.stringify(SPEAKING_IDENTITY), /\$6M|pypi\.org\/project\/failclosed|\b(?:shawn|lucas|simplilearn)\b/i);
 
   // W1 ruling: zero workshop dollar pricing, zero Book/Stripe booking buttons, single /connect inquiry CTA.
