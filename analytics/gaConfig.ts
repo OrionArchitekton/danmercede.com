@@ -317,7 +317,7 @@ export function redactEventUrl<T extends { url: string }>(event: T): T {
 export interface AnalyticsPageContext { page_location: string; page_referrer?: string }
 type PageContextSource = { location: { href: string }; document: { referrer: string } };
 
-function redactReferrerForAnalytics(referrer: string): string | undefined {
+export function redactReferrerForAnalytics(referrer: string): string | undefined {
   const read = readReferrer(referrer);
   if (read.kind === 'none') return undefined;
   if (read.kind === 'redacted') return REDACTED_REFERRER;
