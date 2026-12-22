@@ -13,11 +13,11 @@ export const SPEAKING_IDENTITY = {
   role: 'Operator and systems builder',
   tagline: 'Operator and systems builder. I turn AI experiments into workflows teams can actually run.',
   microBio50w:
-    'Dan Mercede is an operator and systems builder who turns AI experiments into workflows teams can run without losing control. Drawing on 4 years as a $3M+ P&L general manager, he builds fail-closed AI engineering gates and open-source tools (failclosed, schemafit, mcp-context-budget), spoke at Neo4j NODES 2026, and leads an OpsWorld 2027 workshop.',
+    'Dan Mercede is an operator and systems builder who turns AI experiments into workflows teams can run without losing control. He rose from sales to general manager at 24 Hour Fitness, with full $3M+ P&L responsibility. He builds fail-closed AI engineering gates and open-source tools (failclosed, schemafit, mcp-context-budget), spoke at Neo4j NODES 2026, and leads an OpsWorld 2027 workshop.',
   standardBio100w:
-    'Dan Mercede is an operator, systems builder, and Principal AI Systems Engineer at Orion Intelligence Agency focused on making AI workflows safe to own in production. Before building AI infrastructure, he spent four years as a general manager with full $3M+ P&L responsibility and fifteen years across sales and financial operations (representing Apple as a field sales rep with Mosaic Sales Solutions and Diageo via Mosaic, 2006-2009, and financial reporting and analysis at Nestle USA, 2011-2014). Today he builds deterministic guardrails for agentic engineering: failclosed (AI code-review merge gates), schemafit (structured-output CI linting), mcp-context-budget (static MCP token governance), and Proctor (UiPath AgentHack 2026 finalist). He spoke at NODES 2026 by Neo4j and leads a hands-on workshop at OpsWorld 2027.',
+    'Dan Mercede is an operator, systems builder, and Principal AI Systems Engineer at Orion Intelligence Agency focused on making AI workflows safe to own in production. Before building AI infrastructure, he rose from sales to general manager at 24 Hour Fitness, with full $3M+ P&L responsibility, after fifteen years across sales and financial operations (representing Apple as a field sales rep with Mosaic Sales Solutions and Diageo via Mosaic, 2006-2009, and financial reporting and analysis at Nestle USA, 2011-2014). Today he builds deterministic guardrails for agentic engineering: failclosed (AI code-review merge gates), schemafit (structured-output CI linting), mcp-context-budget (static MCP token governance), and Proctor (UiPath AgentHack 2026 finalist). He spoke at NODES 2026 by Neo4j and leads a hands-on workshop at OpsWorld 2027.',
   spokenIntro30s:
-    'Our next speaker is Dan Mercede, an operator and systems builder who spent years running a $3M+ P&L before building AI reliability tooling like failclosed, schemafit, and mcp-context-budget. After speaking at Neo4j NODES 2026 and ahead of his OpsWorld 2027 workshop, Dan focuses on turning fragile AI demos into governed workflows teams can actually run. Please welcome Dan Mercede.',
+    'Our next speaker is Dan Mercede, an operator and systems builder who rose from sales to general manager at 24 Hour Fitness, with full $3M+ P&L responsibility, before building AI reliability tooling like failclosed, schemafit, and mcp-context-budget. After speaking at Neo4j NODES 2026 and ahead of his OpsWorld 2027 workshop, Dan focuses on turning fragile AI demos into governed workflows teams can actually run. Please welcome Dan Mercede.',
   businessAddress: 'Orion Intelligence Agency, LLC, 46 Shopping Plaza, Chagrin Falls, OH 44022',
 } as const;
 
@@ -166,7 +166,7 @@ export const SIGNATURE_TALKS: readonly SignatureTalk[] = [
     summary:
       'Unbounded MCP tool schemas silently exhaust context windows and fail provider JSON-schema checks at runtime. Enforce static context budgets and cross-provider linting in CI.',
     liveDemoMechanism:
-      'CLI run failing CI when MCP tool definitions exceed token budgets or trigger provider schema rejection across OpenAI, Anthropic, Gemini, Mistral, and Cohere.',
+      'CLI run failing CI when MCP tool definitions exceed token budgets or break a rule in the static rule packs for OpenAI, Anthropic, Gemini, Mistral, and Cohere.',
     proofLinks: [
       { label: 'mcp-context-budget (PyPI)', href: 'https://pypi.org/project/mcp-context-budget/' },
       { label: 'schemafit (PyPI)', href: 'https://pypi.org/project/schemafit/' },

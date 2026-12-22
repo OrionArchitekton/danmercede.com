@@ -901,17 +901,16 @@ export const GUIDES_META: GuideMeta[] = [
     ]
   },
   {
-    "title": "Why 88% of Real LLM Schemas Get Rejected (and the `additionalProperties` Trap Behind It)",
+    "title": "What 44 of 50 Public LLM Schemas Left Out",
     "slug": "why-llm-schemas-get-rejected",
     "date": "2026-06-28",
+    "modified": "2026-12-22",
     "reviewed": "2026-09-29",
-    "youtube": "eop_IYSW-cI",
     "category": "Agent Engineering",
-    "description": "I ran a JSON-Schema linter across 50 real LLM tool and structured-output schemas from the OpenAI/Anthropic cookbooks, popular agent frameworks, and official MCP servers. 88% would be rejected by at least one provider. Here's the one field behind most of it, and how to catch it in CI instead of production.",
-    "lead": "A schema that works on OpenAI 400s on Anthropic. One that works on Anthropic warns on Gemini. I measured it on 50 real schemas: 88% break somewhere, and one field is behind most of the OpenAI failures.",
-    "readingMinutes": 6,
+    "description": "In 44 of 50 public LLM schemas, at least one object lacked additionalProperties: false. This was a static check against five providers' published strict-mode rules, and I sent no schema to a provider. Here is the shape of the fix, and how to run a check like this in CI.",
+    "lead": "In 44 of the 50 schemas I checked, at least one object lacked additionalProperties: false. Across five providers' published strict-mode rules, my corrected checker flagged 45 schemas with errors. Five had no findings. I chose the sample by hand, and many examples were written for ordinary tools. I sent none to a provider.",
+    "readingMinutes": 8,
     "formatLabels": [
-      "Video",
       "Code"
     ]
   },
@@ -1799,7 +1798,7 @@ export const NOTES_SEO: NoteSeo[] = [
     "slug": "2026-06-20-lint-llm-schemas-before-prod",
     "title": "Lint LLM Schemas Before Prod",
     "date": "2026-06-20T09:30:00-07:00",
-    "claim": "A JSON Schema or tool definition that works on one LLM provider can 400 on another: OpenAI demands additionalProperties:false on every object and forbids default; Anth..."
+    "claim": "A JSON Schema or tool definition that follows one LLM provider's written rules can break another's. In strict mode, OpenAI's docs want additionalProperties:false on ev..."
   },
   {
     "slug": "2026-06-18-budget-your-mcp-tool-surface",

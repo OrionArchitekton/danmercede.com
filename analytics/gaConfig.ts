@@ -8,7 +8,9 @@
 // preview, and any deploy where VITE_GA_MEASUREMENT_ID is not set emit nothing.
 
 import { DIAGRAMS_META, NOTES_SEO, THOUGHTS_META } from '../constants.meta.generated';
-import { carriesPersonalData, looksLikePhone, MAX_CHECKED_LENGTH, normalizeForDetection } from './personalData';
+import { carriesPersonalData, emittedForCheck, looksLikePhone, MAX_CHECKED_LENGTH, normalizeForDetection, textCarriesPersonalData } from './personalData';
+import { visitorOptedOut } from './privacySignals';
+import { hostAsChecked, readReferrer, REDACTED_REFERRER } from './referrerPolicy';
 
 export interface GaConsentDefaults {
   ad_storage: 'denied';
@@ -136,15 +138,15 @@ export function createGtag(target: { dataLayer?: unknown[] }): (...args: unknown
 }
 
 // Fire a GA4 event through the installed gtag. A NO-OP when gtag is absent (dev,
-// preview, unconfigured, or a browser where analytics never initialized), so
-// call sites can wire it unconditionally. Pass the global (window) as target so
+// preview, unconfigured, or a browser where analytics never initialized) and when the
+// browser sends a privacy signal, so call sites can wire it unconditionally. Pass the global (window) as target so
 // the call is unit-testable without a real browser.
 export function trackEvent(
   target: ({ gtag?: (...args: unknown[]) => void } & GaDebugTarget) | null | undefined,
   event: string,
   params?: Record<string, unknown>,
 ): void {
-  if (!target?.gtag) return;
+  if (!target?.gtag || visitorOptedOut(target)) return;
   const payload = params ? { ...params } : {};
   if (resolveGaDebugMode(target) && payload.debug_mode === undefined) {
     payload.debug_mode = true;
@@ -195,14 +197,6 @@ function decodeSegmentFully(seg: string): string | null {
     if (next === v) return null;
     v = next;
   }
-}
-
-// The exact text that is sent, read for the phone check (master n1499, issue 298):
-// every % (an escape or a stray percent sign) and every + (a space in a query value)
-// is a separator, and every other character stays, an escape's hex digits included,
-// because what is sent shows them (/415%555%0132, /%2255%220132).
-export function emittedForCheck(sent: string): string {
-  return sent.replace(/[%+]/g, ' ');
 }
 
 // The declared date-only fields (master n1499), the only places a date is not read
@@ -323,14 +317,18 @@ export function redactEventUrl<T extends { url: string }>(event: T): T {
 export interface AnalyticsPageContext { page_location: string; page_referrer?: string }
 type PageContextSource = { location: { href: string }; document: { referrer: string } };
 
-function redactReferrerForAnalytics(referrer: string): string | undefined {
-  const raw = referrer.trim();
-  if (!raw) return undefined;
-  let url: URL;
-  try { url = new URL(raw); } catch { return undefined; }
-  if (url.protocol === 'https:' || url.protocol === 'http:') return redactUrlForAnalytics(url.href);
-  // A non-web referrer (an app) is sent as its scheme and host only.
-  return url.host ? `${url.protocol}//${url.host}/` : undefined;
+export function redactReferrerForAnalytics(referrer: string): string | undefined {
+  const read = readReferrer(referrer);
+  if (read.kind === 'none') return undefined;
+  if (read.kind === 'redacted') return REDACTED_REFERRER;
+  if (read.kind === 'app') return read.origin;
+  const cleaned = redactUrlForAnalytics(read.url.href);
+  // The parts are sent as one address, so they are read together too, as the beacon does:
+  // a number split between the port, the path and the campaign tags is still a number.
+  const { host, pathname, search } = new URL(cleaned);
+  const tags = strictQueryPairs(search).map(([key, value, sent]) => (value === null ? sent : campaignValueAsChecked(key, value, sent)));
+  return [host, hostAsChecked(read.url)].some((h) => textCarriesPersonalData([h, pathAsChecked(pathname), ...tags].join(' ')))
+    ? REDACTED_REFERRER : cleaned;
 }
 
 export function analyticsPageContext(win: PageContextSource, previousHref?: string | null): AnalyticsPageContext {
