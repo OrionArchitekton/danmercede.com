@@ -167,7 +167,7 @@ test('the guide video player is disclosed, naming every YouTube host it contacts
 // no cookies, what it measures, and that it receives the full page address and
 // referrer (the GA query-string removal does not apply to it).
 const CF_BEACON_SENTENCE =
-  'This site may also use Cloudflare Web Analytics, which uses no cookies and stores nothing in your browser, to count page views and measure how fast pages load; Cloudflare receives each page address as your browser reports it, including any query string, and the address of the page you came from.';
+  'This site also uses Cloudflare Web Analytics, which uses no cookies and stores nothing in your browser, to count page views and measure how fast pages load; Cloudflare receives each page address as your browser reports it, including any query string, and the address of the page you came from.';
 
 test('the Cloudflare Web Analytics beacon is disclosed in the analytics section when the site can load it', () => {
   const component = read('components/Analytics.tsx');
@@ -211,4 +211,24 @@ test('guide continuation disclosure names every destination kind guideNextStep s
   const src = read('analytics/guideJourney.ts');
   assert.match(src, /kind = 'oia'/, 'expected guideNextStep to count OIA (positive control)');
   assert.match(policyText(), /following links from a guide to another guide, a project, an example, the simulator, the newsletter, Contact, or Orion Intelligence Agency\./);
+});
+
+// 2026-12-21 review: the signup form and the Cloudflare beacon are live, so the policy
+// must describe them in the present tense, not as something that may be switched on.
+test('the policy describes live services in the present tense and carries an effective date', () => {
+  const text = policyText();
+  for (const stale of [/when enabled/i, /when active/i, /embed is enabled/i, /may also use/i]) {
+    assert.doesNotMatch(text, stale, `stale conditional wording: ${stale}`);
+  }
+  assert.match(text, /Effective [A-Z][a-z]+ \d{1,2}, 20\d{2}\./, 'the policy names its effective date');
+});
+
+// The policy says the site does not act on Do Not Track or Global Privacy Control.
+// If any source file starts to read either signal, that sentence is wrong.
+test('the do-not-track sentence matches the code', () => {
+  const reads = sourceFiles().filter((file) =>
+    /\.(?:doNotTrack|globalPrivacyControl)\b|['"](?:doNotTrack|globalPrivacyControl|sec-gpc|dnt)['"]/i.test(fs.readFileSync(file, 'utf8')),
+  );
+  const saysIgnored = /Do Not Track or Global Privacy Control signal\. This site does not act on either one/.test(policyText());
+  assert.equal(saysIgnored, reads.length === 0, `files that read a browser privacy signal: ${reads.join(', ') || 'none'}`);
 });
