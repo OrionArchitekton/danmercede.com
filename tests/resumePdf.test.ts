@@ -28,6 +28,8 @@ const FORBIDDEN_PATTERNS: Array<{ label: string; re: RegExp }> = [
   { label: 'direct Apple employment phrasing', re: /\b(?:at|for)\s+Apple\b/i },
   { label: 'direct Diageo employment phrasing', re: /field\s+sales\s+at\s+Diageo|\bat\s+Diageo\b/i },
   { label: 'wrong club city Carlsbad', re: /\bCarlsbad\b/i },
+  // A version number goes out of date with the next release; names and counts are enough.
+  { label: 'package version number', re: /\bv?\d+\.\d+\.\d+\b/ },
   { label: 'Unicode long dash (U+2013/2014/2015)', re: /[\u2013\u2014\u2015]/ },
 ];
 
