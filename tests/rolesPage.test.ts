@@ -70,7 +70,7 @@ test('/roles carries the recruiter content verbatim and keeps resume access', ()
   const roles = slice('const RolesPage', 'const LegalPage');
   for (const token of [
     'id="recruiter-fast-track"',
-    'HIRING &amp; TECHNICAL SCREENING // DUAL-TRACK',
+    '<p className="folio-index text-copper-400 mb-1.5">Hiring</p>',
     '{RECRUITER_FAST_TRACK.heading}',
     '{RECRUITER_FAST_TRACK.headline}',
     '{RECRUITER_FAST_TRACK.summary}',
@@ -83,6 +83,7 @@ test('/roles carries the recruiter content verbatim and keeps resume access', ()
   ]) {
     assert.ok(roles.includes(token), `/roles is missing ${token}`);
   }
+  assert.doesNotMatch(appSrc, /TECHNICAL SCREENING|DUAL-TRACK/i, 'the label is one plain word');
   assert.match(roles, /usePageMeta\(UNLISTED_ROUTE_META\['\/roles'\], \{ noindex: true \}\)/);
   const employment = CONTACT_INTENTS.find((i) => i.id === 'employment');
   assert.ok(employment, 'the role email keeps its intent');
@@ -90,7 +91,7 @@ test('/roles carries the recruiter content verbatim and keeps resume access', ()
   assert.match(appSrc, /<Route path="\/roles" element=\{<RolesPage \/>\} \/>/);
 });
 
-// Dan's headline and direction (2026-12-22): operator roles first; engineering is the evidence.
+// Wording of 2026-12-22: operator roles first; engineering is the evidence.
 test('/roles leads with the operator headline and opens to matching roles', () => {
   assert.equal(RECRUITER_FAST_TRACK.headline, 'Operator & Systems Builder | AI Adoption, Implementation & Business Operations');
   const roles = slice('const RolesPage', 'const LegalPage');

@@ -3177,7 +3177,7 @@ const RolesPage = () => {
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="max-w-2xl">
-            <p className="folio-index text-copper-400 mb-1.5">HIRING &amp; TECHNICAL SCREENING // DUAL-TRACK</p>
+            <p className="folio-index text-copper-400 mb-1.5">Hiring</p>
             <h1 id="recruiter-fast-track-heading" className="text-2xl font-semibold text-white">
               {RECRUITER_FAST_TRACK.heading}
             </h1>

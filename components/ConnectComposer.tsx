@@ -316,7 +316,7 @@ export const ConnectComposer: React.FC<ConnectComposerProps> = ({ activeIntentId
       <div className="border-t border-white/10 pt-4">
         <p className="font-mono text-xs text-copper-400 mb-1">AI work for your business</p>
         <p className="text-xs leading-relaxed text-slate-300 mb-3">
-          Do you want to put one AI workflow to work in your business? That runs through Orion Intelligence Agency (OIA). It starts with a fixed-scope Readiness Scan. The implementation work is scoped after that.
+          Do you want one AI workflow running in your business? That runs through Orion Intelligence Agency (OIA). It starts with a fixed-scope Readiness Scan. The implementation work is scoped after that.
         </p>
         <div className="flex flex-wrap gap-3">
           <a

@@ -479,7 +479,7 @@ export const CONTACT_INTENTS: {
   {
     id: "employment",
     label: "Hiring or team roles",
-    // Dan's own words (2026-12-22).
+    // Wording of 2026-12-22.
     detail: "I help teams adopt AI, improve operations and put new workflows into practice. I'm open to full-time and contract roles.",
     subject: "Role inquiry",
   },

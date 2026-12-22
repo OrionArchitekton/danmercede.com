@@ -159,7 +159,7 @@ test('D3 + D9: ConnectComposer renders its browser-only controls, all guides res
   assert.match(thoughtsSection, /<FollowFieldNotes\s*\/>/);
 });
 
-// Dan 2026-12-22: plain words on the contact page, his own hiring line, and an
+// Wording of 2026-12-22: plain words on the contact page, the hiring line, and an
 // email address that works without the form.
 test('the contact page speaks plainly, carries the hiring line and keeps the direct email', () => {
   assert.equal(
@@ -170,6 +170,7 @@ test('the contact page speaks plainly, carries the hiring line and keeps the dir
     React.createElement(MemoryRouter, { initialEntries: ['/connect'] }, React.createElement(ConnectComposer)),
   );
   const visible = composerHtml.replace(/<[^>]+>/g, ' ');
+  assert.ok(visible.includes('Do you want one AI workflow running in your business?'), 'the business question is the short one');
   const placeholders = [...composerHtml.matchAll(/(?:placeholder|aria-label)="([^"]*)"/g)].map((m) => m[1]).join(' ');
   assert.doesNotMatch(`${visible} ${placeholders}`, /zero-backend|composer|\broute\b|formatted|prefilled|\bFDE\b|\/\//i);
 
