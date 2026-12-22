@@ -1257,7 +1257,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'failclosed defines 154 test functions across its 5 test files, read 2026-12-22. Some run with several inputs, so a full run counts 206 tests.',
+          'failclosed defines 154 test functions across its 5 test files, read 2026-12-22.',
         verify:
           'for f in test_graphql_helpers.py test_parse_codex_output.py test_resolve_bot_threads.py test_run_review_pipeline.py test_three_way_proof.py; do gh api repos/OrionArchitekton/failclosed/contents/$f --jq .content | base64 -d | grep -cE \'^[[:space:]]*def test_\'; done',
         verifyKind: 'command',
@@ -1282,22 +1282,22 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       },
       {
         kind: 'check',
-        // Narrowed deliberately. A reader can see the workflow requests an OIDC
-        // token and references no API-token secret. Nobody outside the org can
-        // enumerate stored Actions secrets, so a stronger "no token is stored"
-        // phrasing would assert more than its own check can establish.
+        // The proof is PyPI's own record for each released file, not the workflow
+        // file on main, which says nothing about a past release. The command reads
+        // the record of every file in the latest release of all six packages and
+        // stops with an error when one is missing.
         claim:
-          'All 6 packages on PyPI release through PyPI Trusted Publishing. Each release workflow requests an OIDC id-token and references no PyPI token, read 2026-12-21.',
+          'The latest release of each of my 6 packages on PyPI carries a PyPI publishing record that names the GitHub repository and the workflow it came from, read 2026-12-22.',
         verify:
-          'for r in schemafit mcp-context-budget orion-handoff orion-phone-oss orion-worktree-report orion-browser-oss; do echo "== $r"; curl -s https://raw.githubusercontent.com/OrionArchitekton/$r/main/.github/workflows/release.yml | grep -nE \'id-token|secrets\\.|gh-action-pypi-publish\'; done',
+          `python3 -c "import json,urllib.request as u; get=lambda a:json.load(u.urlopen(u.Request('https://pypi.org/'+a,headers={'Accept':'application/vnd.pypi.integrity.v1+json, application/json'}))); names='schemafit mcp-context-budget orion-handoff orion-phone orion-worktree-report orion-browser-oss'.split(); seen={p:get('integrity/'+p+'/'+d['info']['version']+'/'+f['filename']+'/provenance')['attestation_bundles'][0]['publisher'] for p in names for d in [get('pypi/'+p+'/json')] for f in d['urls']}; [print(p,seen[p]['kind'],seen[p]['repository'],seen[p]['workflow']) for p in names]"`,
         verifyKind: 'command',
         sources: [
-          'https://github.com/OrionArchitekton/schemafit/blob/main/.github/workflows/release.yml',
-          'https://github.com/OrionArchitekton/mcp-context-budget/blob/main/.github/workflows/release.yml',
-          'https://github.com/OrionArchitekton/orion-handoff/blob/main/.github/workflows/release.yml',
-          'https://github.com/OrionArchitekton/orion-phone-oss/blob/main/.github/workflows/release.yml',
-          'https://github.com/OrionArchitekton/orion-worktree-report/blob/main/.github/workflows/release.yml',
-          'https://github.com/OrionArchitekton/orion-browser-oss/blob/main/.github/workflows/release.yml',
+          'https://pypi.org/project/schemafit/#files',
+          'https://pypi.org/project/mcp-context-budget/#files',
+          'https://pypi.org/project/orion-handoff/#files',
+          'https://pypi.org/project/orion-phone/#files',
+          'https://pypi.org/project/orion-worktree-report/#files',
+          'https://pypi.org/project/orion-browser-oss/#files',
         ],
       },
       {
@@ -1306,7 +1306,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
         // FIRED. Green CI has two indistinguishable causes (nothing to catch,
         // or catching nothing); a red run on main removes the ambiguity.
         claim:
-          "The quality gates publicly fire rather than wave work through: reprise's CI history on main includes a push run where the type check (mypy) failed the build, on 2026-07-26.",
+          "The quality gates publicly fire rather than wave work through: reprise's CI history on main includes a push run that failed on 2026-07-26. Its log showed one error from the type check (mypy), read 2026-12-22. GitHub may delete that log.",
         // The run result comes from the public API, which needs no authentication.
         // The API no longer lists this run's steps, so the reason comes from its log.
         verify:
