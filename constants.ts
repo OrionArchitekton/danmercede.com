@@ -393,7 +393,7 @@ export const ABOUT_BIO = {
     {
       heading: "Operating background",
       paragraphs: [
-        "From 2021 to 2025 I was General Manager at 24 Hour Fitness in Escondido, California, with full $3M+ annual P&L ownership and a team of about 20. I built the KPI dashboards and CRM automation the club ran on, and it finished above target four years in a row. I received Sales and GM of the Year awards in 2022, 2023, and 2024.",
+        "At 24 Hour Fitness from 2021 to 2025, I moved up from sales to General Manager of the Escondido club, where I owned a $3M+ annual P&L and led a team of about 20. I built the KPI dashboards and CRM automation the club ran on. I was named Sales Manager of the Year in 2022 and 2023, and General Manager of the Year in 2024.",
         "Before that I spent fifteen years in sales and financial operations: representing Apple as a field sales rep with Mosaic Sales Solutions and Diageo via Mosaic (2006-2009), and financial reporting and analysis at Nestl\u00e9 USA (2011-2014). I hold a B.A. in Economics from Queen's University.",
       ],
     },
@@ -443,7 +443,7 @@ export const RECRUITER_FAST_TRACK = {
   logistics:
     "US-based, remote-friendly. Available for direct engineering leadership and hands-on architecture discussions. Prior studio architecture contract (April to July 2026) is NDA-protected on client name and terms; public technical proof is runnable at /proof.",
   proofPills: [
-    "$3M+ annual P&L GM (4 yrs)",
+    "$3M+ annual P&L GM",
     "5 merged upstream OSS PRs",
     "6 PyPI / npm packages",
     "NODES '26 · OpsWorld '27",

@@ -72,8 +72,12 @@ GA enable/no-op decision cannot drift from what is tested.
 9. A referrer that matches a recognized pattern of a phone number or an address in its
    hostname, that splits a phone number over its port, path and campaign tags, or that
    cannot be read, is not sent: GA4 receives `(redacted)` and the beacon stays off. Known
-   limits: unusual spellings that match no pattern still pass, and GA4's own page address
-   (`page_location`) is checked part by part, not joined.
+   limits: unusual spellings that match no pattern still pass. GA4's own page address
+   (`page_location`) is checked part by part, not joined. A campaign tag that holds an
+   email address is dropped before the joined check, so when a number is split over that
+   tag, its other digits still reach GA4
+   (`https://news.example:555/010?utm_source=0199-example%40example.com` is sent as
+   `https://news.example:555/010`).
 
 ## Test seams
 - **Unit (node `tsx --test`):** `resolveGaConfig` (gating + consent shape) and `llms.txt`
