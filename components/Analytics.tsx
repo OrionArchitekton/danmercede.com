@@ -13,6 +13,7 @@ import {
 import { guideNextStep } from '../analytics/guideJourney';
 import { installCtaClickTracking } from '../analytics/ctaClick';
 import { resolveCfBeaconToken, ensureCfBeacon } from '../analytics/cfBeacon';
+import { visitorOptedOut } from '../analytics/privacySignals';
 
 const VercelAnalytics = (_props: { beforeSend?: typeof redactEventUrl }) => null;
 const SpeedInsights = (_props: { beforeSend?: typeof redactEventUrl }) => null;
@@ -70,7 +71,7 @@ const GoogleAnalytics = () => {
   const previousHref = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!gaConfig) return;
+    if (!gaConfig || visitorOptedOut(window)) return;
     ensureGtagLoaded(gaConfig);
     // Refresh the cleaned page context now, on the route change and before any hit
     // (automatic events included); the previous in-app page is the referrer.
@@ -95,7 +96,7 @@ const GoogleAnalytics = () => {
   }, [pathname, search]);
 
   useEffect(() => {
-    if (!gaConfig || !pathname.startsWith('/guides/')) return;
+    if (!gaConfig || !pathname.startsWith('/guides/') || visitorOptedOut(window)) return;
     const onClick = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0) return;
       const anchor = event.target instanceof Element ? event.target.closest('a[data-guide-next-step][href]') : null;
@@ -115,7 +116,7 @@ const GoogleAnalytics = () => {
   // cta_click: one delegated listener for every link to /connect, /speaking, OIA,
   // email, or a booking page (analytics/ctaClick). Same gaConfig gate as page_view.
   useEffect(() => {
-    if (!gaConfig) return;
+    if (!gaConfig || visitorOptedOut(window)) return;
     return installCtaClickTracking(window);
   }, []);
 
@@ -136,7 +137,9 @@ const CloudflareWebAnalytics = () => {
 // Single mount point for all site instrumentation. GA4 and the Vercel widgets are
 // gated on the production-only VITE_GA_MEASUREMENT_ID switch (via gaConfig); the
 // Cloudflare beacon is gated on VITE_CF_BEACON_TOKEN plus a danmercede.com host
-// check (via cfBeacon). Dev and preview deploys mount or load nothing.
+// check (via cfBeacon). Dev and preview deploys mount or load nothing. When the
+// browser sends Global Privacy Control or Do Not Track, neither loads and nothing is
+// sent (analytics/privacySignals), read in effects so the first render never differs.
 const Analytics = () => (
   <>
     {cfBeaconToken ? <CloudflareWebAnalytics /> : null}
