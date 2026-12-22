@@ -19,9 +19,11 @@ test('the guide opens with the correction and the version warning, then the stor
     assert.ok(i >= 0, `the guide has: ${text.slice(0, 60)}`);
     return i;
   };
-  const order = [at('**Corrected December 23, 2026.**'), at(WARNING), at('I built [schemafit]'), at('"channel_id"'), at('## 3. How I checked the 50')];
+  const order = [at('**Corrected December 22, 2026.**'), at(WARNING), at('I built [schemafit]'), at('"channel_id"'), at('## 3. How I checked the 50')];
   assert.deepEqual(order, [...order].sort((a, b) => a - b), 'correction, warning, story, first example, method');
-  assert.equal(body.slice(0, at('"channel_id"')).includes('static check'), true, 'the example is introduced as a static check');
+  assert.ok(body.slice(0, at('"channel_id"')).includes('The check does not call the provider.'), 'the example is introduced as a check without a provider');
+  assert.match(front, /^modified: 2026-12-22$/m, 'the page date is the day of the correction');
+  assert.ok(body.includes('The README and the June files there still show the old claim. They change with PR 12.'), 'the guide says what the linked repo still shows');
 });
 
 test('the same warning stands beside the install command', () => {
@@ -53,5 +55,6 @@ test('each text about --live-verify says what a run without a key is, and does n
     assert.doesNotMatch(text, /can confirm|if a (real )?provider refuses/, text.slice(0, 80));
   }
   assert.match(texts.join(' '), /A 400 can have other causes/, 'a 400 is not always the schema');
+  assert.match(texts.join(' '), /A success is not proof either: in 0\.5\.1 the Anthropic request does not use strict mode\./, 'a success is not proof');
   assert.equal(texts.filter((t) => /confirms nothing/.test(t)).length, 4, 'a simulation confirms nothing');
 });

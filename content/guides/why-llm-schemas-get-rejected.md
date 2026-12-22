@@ -2,22 +2,22 @@
 title: "What 44 of 50 Public LLM Schemas Left Out"
 slug: why-llm-schemas-get-rejected
 date: 2026-06-28
-modified: 2026-12-23
+modified: 2026-12-22
 reviewed: 2026-09-29
 category: Agent Engineering
 description: "In 44 of 50 public LLM schemas, at least one object lacked additionalProperties: false. This was a static check against five providers' published strict-mode rules, and I sent no schema to a provider. Here is the shape of the fix, and how to run a check like this in CI."
 lead: "In 44 of the 50 schemas I checked, at least one object lacked additionalProperties: false. Across five providers' published strict-mode rules, my corrected checker flagged 45 schemas with errors. Five had no findings. I chose the sample by hand, and many examples were written for ordinary tools. I sent none to a provider."
 ---
 
-**Corrected December 23, 2026.** I previously said providers would reject 44 schemas. My rules had errors, and I hadn't tested provider responses. The corrected count comes from the code under review in [PR 12](https://github.com/OrionArchitekton/schemafit/pull/12).
+**Corrected December 22, 2026.** I previously said providers would reject 44 schemas. My rules had errors, and I hadn't tested provider responses. The corrected count comes from the code under review in [PR 12](https://github.com/OrionArchitekton/schemafit/pull/12).
 
 **Using schemafit 0.5.1?** Avoid `schemafit repair` for Anthropic. It can remove supported constraints. For OpenAI, Mistral, and Cohere, check that a known valid answer still passes after repair. Version 0.6.0 is under review and not released.
 
-I built [schemafit](https://github.com/OrionArchitekton/schemafit), a small tool that runs a static check of JSON Schemas against each LLM provider's written rules for structured output. Then I pointed it at 50 public schemas, the kind developers feed to these APIs, to see how often they miss those rules. Most of them do, and the most common gap is one field that is easy to leave out.
+I built [schemafit](https://github.com/OrionArchitekton/schemafit), a small tool that compares a JSON Schema with each provider's written rules for structured output. The check does not call the provider.
 
 ## 1. One real schema
 
-Here is a real tool schema from the Slack MCP server, `get_channel_history`, about as simple as schemas get (I shortened one description):
+Here is a real tool schema from the archived Slack MCP server, `slack_get_channel_history`, about as simple as schemas get (I shortened one description):
 
 ```json
 {
@@ -68,7 +68,7 @@ The mechanical part is easy *once you know which rule applies and where*. The ha
 The corpus was 50 schemas, each traceable to a public source:
 
 - **15** from the OpenAI and Anthropic cookbooks and SDKs.
-- **17** from popular agent frameworks, Instructor, LangChain, Pydantic-AI, CrewAI, Guidance, LlamaIndex.
+- **17** from popular agent frameworks, Instructor, LangChain, Pydantic-AI, CrewAI, Guidance, LlamaIndex, and lm-format-enforcer.
 - **18** tool `inputSchema`s from official Model Context Protocol servers.
 
 I checked each one against the written strict-mode rules of OpenAI, Anthropic, Gemini, Mistral, and Cohere, with the corrected rules in [PR 12](https://github.com/OrionArchitekton/schemafit/pull/12). The static check found:
@@ -76,10 +76,10 @@ I checked each one against the written strict-mode rules of OpenAI, Anthropic, G
 | Provider | Schemas with an error in the static check | Notes |
 |---|---|---|
 | **OpenAI** | 44 of 50 | Strict Structured Outputs. Its docs state the rules outright |
-| **Anthropic** | 45 of 50 | Its docs say every object must set `additionalProperties: false` (see the honesty notes) |
-| **Cohere** | 13 of 50 | Its docs want at least one required field per object |
+| **Anthropic** | 45 of 50 | Its docs say every object must be closed to extra fields (see the honesty notes) |
+| **Cohere** | 13 of 50 | 8 have an object without a required field, 2 have no object at the top, 3 only use keywords its docs list as unsupported |
 | **Mistral** | 0 of 50 | 44 get a warning: its one example uses the strict shape, its docs never require it |
-| **Gemini** | 0 of 50 | 7 get a warning (recursive `$ref`, keywords it ignores) |
+| **Gemini** | 0 of 50 | 7 get a warning (recursive `$ref`, `oneOf`, keywords it ignores) |
 
 In total, 45 of the 50 have an error for at least one provider. In 44 of them, at least one object lacks `additionalProperties: false`. The other one sets it everywhere, but it is recursive, and Anthropic's docs rule that out.
 
@@ -96,7 +96,7 @@ OpenAI's strict mode has the firmest, best-documented rules. It asks for two thi
 1. **Every object must set `additionalProperties: false`.**
 2. **Every property must be listed in `required`.** (To make a field "optional," you make it nullable, `["string", "null"]`, and keep it required.)
 
-Plus a restricted keyword set: no `oneOf`, `allOf` or `not`, and only nine `format` values.
+Plus a restricted keyword set: `allOf` and `not` are unsupported, `oneOf` is not on the list of supported keywords, and only nine `format` values are.
 
 In the static check of the 50, the first rule alone gave **67 findings** against OpenAI's written rules and the same count against Anthropic's.
 
@@ -155,7 +155,7 @@ It ships a GitHub Action and a pre-commit hook, and emits SARIF for GitHub code-
 - **Gemini's findings are warnings, not errors.** Recursion is a real risk, but I'm not claiming a guaranteed 400.
 - **The corpus is provider-mixed by design.** Cookbook examples skew already-strict; framework and MCP schemas skew permissive. The sample is hand-picked, so do not read the result as an estimate for all schemas.
 
-The source URL of every schema, the June breakdown, and the script are in the repo's [`benchmarks/`](https://github.com/OrionArchitekton/schemafit/tree/main/benchmarks). The corrected rules and their breakdown are in [PR 12](https://github.com/OrionArchitekton/schemafit/pull/12).
+The source URL of every schema, the June breakdown, and the script are in the repo's [`benchmarks/`](https://github.com/OrionArchitekton/schemafit/tree/main/benchmarks). The corrected rules and their breakdown are in [PR 12](https://github.com/OrionArchitekton/schemafit/pull/12). The README and the June files there still show the old claim. They change with PR 12.
 
 ---
 

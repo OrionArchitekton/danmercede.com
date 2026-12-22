@@ -904,7 +904,7 @@ export const GUIDES_META: GuideMeta[] = [
     "title": "What 44 of 50 Public LLM Schemas Left Out",
     "slug": "why-llm-schemas-get-rejected",
     "date": "2026-06-28",
-    "modified": "2026-12-23",
+    "modified": "2026-12-22",
     "reviewed": "2026-09-29",
     "category": "Agent Engineering",
     "description": "In 44 of 50 public LLM schemas, at least one object lacked additionalProperties: false. This was a static check against five providers' published strict-mode rules, and I sent no schema to a provider. Here is the shape of the fix, and how to run a check like this in CI.",

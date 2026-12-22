@@ -18,7 +18,7 @@ export const showcase: WorkShowcase = {
   "provenanceNote": "Independently built open-source engineering tool by Dan Mercede. Not a commissioned client engagement.",
   "hasRecordedDemo": true,
   "credibility": "Open source (MIT) · Static & offline · Zero runtime dependencies · CI-enforceable.",
-  "notice": "Using 0.5.1, the published version? Avoid schemafit repair for Anthropic. It can remove supported constraints. For OpenAI, Mistral, and Cohere, check that a known valid answer still passes after repair: in some cases, nothing fits the repaired schema any more. The Anthropic and Gemini rules in 0.5.1 are partly wrong, too, so read its findings next to the provider’s docs. Version 0.6.0 is under review (pull request 12 on GitHub) and not released.",
+  "notice": "Using 0.5.1, the published version? Avoid schemafit repair for Anthropic. It can remove supported constraints. For OpenAI, Mistral, and Cohere, check that a known valid answer still passes after repair: in some cases, nothing fits the repaired schema any more. The Anthropic, Gemini, and Mistral rules in 0.5.1 are partly wrong, too, so read its findings next to the provider’s docs. Version 0.6.0 is under review (pull request 12 on GitHub) and not released.",
   "problem": {
     "heading": "The problem",
     "body": "A JSON Schema, tool definition, or response_format that follows one provider’s written rules can break another’s: a missing additionalProperties: false, a recursive $defs, or a minimum, which OpenAI’s docs support and Anthropic’s docs say returns a 400. Other keywords are accepted and then ignored, such as minLength on Anthropic and Gemini. Without a check, teams find out at runtime and hand-port schemas by trial and error."
@@ -178,7 +178,7 @@ export const showcase: WorkShowcase = {
       },
       {
         "title": "Versioned rule packs with sources, and drift detection",
-        "body": "Provider rules are stored as declarative, versioned rule packs, and every finding prints a link to its source, so you can review a rule as provider APIs change. Version 0.5 adds an opt-in --live-verify run. With your API key, it sends one test request with the schema to OpenAI, Anthropic, or Gemini. If the answer to a schema that the rules passed is a 400, it reports drift. A 400 can have other causes, so read the provider’s message first. Without a key, the run is only a simulation from the same rules and confirms nothing."
+        "body": "Provider rules are stored as declarative, versioned rule packs, and every finding prints a link to its source, so you can review a rule as provider APIs change. Version 0.5 adds an opt-in --live-verify run. With your API key, it sends one test request with the schema to OpenAI, Anthropic, or Gemini. If the answer to a schema that the rules passed is a 400, it reports drift. A 400 can have other causes, so read the provider’s message first. A success is not proof either: in 0.5.1 the Anthropic request does not use strict mode. Without a key, the run is only a simulation from the same rules and confirms nothing."
       },
       {
         "title": "CI-enforceable, with SARIF",
