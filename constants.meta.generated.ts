@@ -906,13 +906,11 @@ export const GUIDES_META: GuideMeta[] = [
     "date": "2026-06-28",
     "modified": "2026-12-21",
     "reviewed": "2026-09-29",
-    "youtube": "eop_IYSW-cI",
     "category": "Agent Engineering",
     "description": "I ran a JSON-Schema linter across 50 real LLM tool and structured-output schemas from the OpenAI/Anthropic cookbooks, popular agent frameworks, and official MCP servers. 90% break a strict-mode rule for at least one provider. Here's the one field behind most of it, and how to catch it in CI instead of production.",
     "lead": "A schema that works on OpenAI can 400 on Anthropic. I checked 50 real schemas against five providers' strict-mode rules: 90% break one somewhere, and one field is behind most of it.",
     "readingMinutes": 7,
     "formatLabels": [
-      "Video",
       "Code"
     ]
   },

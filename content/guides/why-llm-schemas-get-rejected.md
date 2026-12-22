@@ -4,7 +4,6 @@ slug: why-llm-schemas-get-rejected
 date: 2026-06-28
 modified: 2026-12-21
 reviewed: 2026-09-29
-youtube: eop_IYSW-cI
 category: Agent Engineering
 description: "I ran a JSON-Schema linter across 50 real LLM tool and structured-output schemas from the OpenAI/Anthropic cookbooks, popular agent frameworks, and official MCP servers. 90% break a strict-mode rule for at least one provider. Here's the one field behind most of it, and how to catch it in CI instead of production."
 lead: "A schema that works on OpenAI can 400 on Anthropic. I checked 50 real schemas against five providers' strict-mode rules: 90% break one somewhere, and one field is behind most of it."
@@ -15,7 +14,7 @@ I shipped a small tool that lints JSON Schemas against each LLM provider's struc
 
 It was real. **45 of the 50 (90%) break a strict-mode rule for at least one provider. Only 5 pass all five.** And the single biggest cause is one field almost nobody sets by hand.
 
-**Corrected on December 21, 2026.** This guide first said 44 and 3, from a run in June. Several of the rules behind that run were wrong. I have corrected them against the providers' own docs and rerun the same 50 schemas. The video above still shows the June numbers.
+**Corrected on December 21, 2026.** This guide first said 44 and 3, from a run in June. Several of the rules behind that run were wrong. I have corrected them against the providers' own docs and rerun the same 50 schemas.
 
 This guide walks through what breaks, why it's invisible until production, the one-line shape of the fix, and how to make it a CI check instead of a runtime surprise. Every number here comes from a reproducible run you can repeat on your own schemas (link at the end).
 
