@@ -14,7 +14,7 @@ I built a small tool that checks JSON Schemas against each LLM provider's writte
 
 It was. **In a static check against five providers' written strict-mode rules, 45 of the 50 schemas break a rule for at least one provider, and 5 pass all five checks. No schema was sent to any provider.** The biggest cause is one field almost nobody sets by hand.
 
-**Corrected on December 23, 2026.** This guide first said that 44 of the 50 would be rejected and only 3 passed, from a run in June. Several of the rules behind that run were wrong, and I had not sent any schema to a provider, so "rejected" was too strong. I have corrected the rules against the providers' own docs and rerun the same 50 schemas.
+**Corrected on December 23, 2026.** This guide first said that 44 of the 50 would be rejected and only 3 passed, from a run in June. Several of the rules behind that run were wrong, and I had not sent any schema to a provider, so "rejected" was too strong. I have corrected the rules against the providers' own docs and run the static check again on the same 50 schemas.
 
 **The version you can install today still has the old rules.** `pip install schemafit` gives you version 0.5.1. On the same 50 schemas, its static check still prints the June result: an error for 44 and a clean pass for 3. Its Anthropic and Gemini rules are partly wrong. **Do not run `schemafit repair` for Anthropic with 0.5.1.** It removes keywords that Anthropic's docs list as supported, such as `pattern` and `format`. A corrected version is in public review in [pull request 12](https://github.com/OrionArchitekton/schemafit/pull/12). It is not released.
 
@@ -75,7 +75,7 @@ Two properties. It passes the static checks for Gemini and Cohere. The check aga
 - no `additionalProperties: false` on the object,
 - `limit` is optional (not in `required`).
 
-This is not a contrived edge case. It is the *default shape* of a hand-written tool schema, and the default output of most Pydantic models (`additionalProperties` simply isn't emitted, and optional fields stay out of `required`). In most of the 50 schemas at least one object leaves `additionalProperties: false` out. That one field gave **67 findings** in the OpenAI check and the same count in the Anthropic check.
+This is not a contrived edge case. It is the *default shape* of a hand-written tool schema, and the default output of most Pydantic models (`additionalProperties` simply isn't emitted, and optional fields stay out of `required`). In most of the 50 schemas at least one object leaves `additionalProperties: false` out. In the static check, that one field gave **67 findings** against OpenAI's written rules and the same count against Anthropic's.
 
 ---
 
