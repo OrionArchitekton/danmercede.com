@@ -782,7 +782,7 @@ export const WORKS: Work[] = [
   {
     title: 'schemafit',
     description:
-      'A local-first CLI that lints a JSON Schema, structured-output spec, or tool definition against the constraint surface of each major LLM provider (OpenAI, Anthropic, Gemini, Mistral, Cohere) and fails CI before the schema 400s in production, naming the exact JSON-Pointer path, the violated keyword, and the reason, plus a repair pass that emits a provider-valid variant. Static and offline: no API calls, runs from a fresh clone. v0.5 adds automatic rule-pack drift detection, an opt-in live-verify run that rejects a schema the static pack passed flags the pack as lagging the provider’s docs.',
+      'A local-first CLI that checks a JSON Schema, structured-output spec, or tool definition against its rule pack for each major LLM provider (OpenAI, Anthropic, Gemini, Mistral, Cohere) and can stop CI. It names the exact JSON-Pointer path, the keyword, and the reason, and a repair pass writes a best-effort variant for you to review. The check is static and offline: no API calls, runs from a fresh clone. Version 0.5 adds an opt-in live-verify run: with your API key, it sends one test request with the schema to OpenAI, Anthropic, or Gemini and reports the answer. Without a key, it is only a simulation from the same rules and confirms nothing.',
     category: 'Open Source',
     repo: 'https://github.com/OrionArchitekton/schemafit',
     link: 'https://www.danmercede.com/works/schemafit/',
