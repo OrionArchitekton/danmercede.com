@@ -6,6 +6,7 @@ import { analyticsPageContext, setAnalyticsPageContext } from '../analytics/gaCo
 import { ctaClickParams, installCtaClickTracking } from '../analytics/ctaClick';
 import { isCfBeaconSafeReferrer } from '../analytics/cfBeacon';
 import { REDACTED_REFERRER } from '../analytics/referrerPolicy';
+import { THOUGHTS_META } from '../constants.meta.generated';
 
 /**
  * Issue 322: the page context and cta_click cleaned a referrer's path and query but
@@ -48,6 +49,9 @@ const PERSONAL_HOSTS = [
   // An app referrer whose host carries either.
   'android-app://5550100199/',
   'android-app://alex%40example.com/',
+  // An app host keeps its escapes, so a spelled-out address is read at every decode step.
+  'android-app://alex%5Fat%5Fexample.com/',
+  'android-app://alex%255Fat%255Fexample.com/',
 ];
 
 const UNREADABLE = [
@@ -115,6 +119,25 @@ test('a phone number split between the port and the path is replaced', () => {
   assert.equal(pageContext('https://news.example/100199'), 'https://news.example/100199');
   assert.equal(pageContext('https://news.example:8443/a'), 'https://news.example:8443/a');
   assert.equal(pageContext('https://news.example:8443/item/2024'), 'https://news.example:8443/item/2024');
+});
+
+// A same-site referrer keeps its path and its campaign tags, so the number can also be
+// split over those. The beacon reads them joined; the page context does too.
+test('a phone number split over the path and the campaign tags of a referrer is replaced', () => {
+  for (const referrer of [
+    'https://www.danmercede.com/speaking/555?utm_source=010&utm_campaign=0199',
+    'https://www.danmercede.com/speaking?utm_source=555-010&utm_campaign=0199',
+  ]) {
+    assert.equal(isCfBeaconSafeReferrer(referrer), false, `the beacon stays off for ${referrer}`);
+    assert.equal(pageContext(referrer), REDACTED_REFERRER, `page context for ${referrer}`);
+    assert.doesNotMatch(String(ctaReferrer(referrer)), /555|010|0199/, `cta_click for ${referrer}`);
+  }
+  // Clean campaign tags stay, a published dated slug included.
+  const slug = THOUGHTS_META[0].slug;
+  for (const clean of [
+    'https://www.danmercede.com/speaking?utm_source=linkedin&utm_campaign=ed28&utm_term=2026',
+    `https://www.danmercede.com/thoughts/${slug}?utm_source=linkedin&utm_content=${slug}`,
+  ]) assert.equal(pageContext(clean), clean);
 });
 
 test('no referrer stays no referrer', () => {

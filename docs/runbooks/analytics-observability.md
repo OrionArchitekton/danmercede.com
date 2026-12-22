@@ -202,13 +202,16 @@ Analytics. Verify with a fresh page (no beacon request).
   no page view or click is sent. The signal is read when the page loads and again before
   every page view and event of ours. A script that is already loaded is not unloaded when
   a visitor turns the signal on in the middle of a visit; the next page load follows it.
+- **Known limit:** the page can only act on a signal the browser shows it (`navigator`).
+  A few unusual setups send `Sec-GPC` or `DNT` only with the request. The pages are static
+  and cached, so those are not recognized.
 - **Checking by hand:** use a browser with both signals off, or the live proof below shows
   nothing. With a signal on, the Network tab must show no request to
   `googletagmanager.com`, `google-analytics.com` or `cloudflareinsights.com`.
 - **Referrers** (`analytics/referrerPolicy.ts`): the page context, `cta_click` and the
-  beacon read a referrer with one policy. When the hostname matches a recognised pattern
-  of a phone number or a spelled-out address, when a number is split between the port and
-  the path, or when the referrer cannot be read, Google Analytics gets `(redacted)`, and
+  beacon read a referrer with one policy. When the hostname matches a recognized pattern
+  of a phone number or a spelled-out address, when a number is split over the port, the
+  path and the campaign tags, or when the referrer cannot be read, Google Analytics gets `(redacted)`, and
   the beacon does not load. Unusual spellings that match no pattern still pass. Only web
   pages and `android-app:` referrers are read; any other scheme is redacted.
 - The field is not left out: Google Analytics fills a missing `page_referrer` from the raw
