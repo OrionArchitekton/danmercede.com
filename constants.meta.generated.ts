@@ -901,15 +901,15 @@ export const GUIDES_META: GuideMeta[] = [
     ]
   },
   {
-    "title": "Why 90% of 50 Public LLM Schemas Fail a Strict-Mode Check (and the `additionalProperties` Trap Behind It)",
+    "title": "A Static Check of 50 Public LLM Schemas: Most Leave Out the Same Field",
     "slug": "why-llm-schemas-get-rejected",
     "date": "2026-06-28",
     "modified": "2026-12-23",
     "reviewed": "2026-09-29",
     "category": "Agent Engineering",
-    "description": "I ran a JSON-Schema linter across 50 real LLM tool and structured-output schemas from the OpenAI/Anthropic cookbooks, popular agent frameworks, and official MCP servers. 90% break a strict-mode rule for at least one provider. Here's the one field behind most of it, and how to catch it in CI instead of production.",
-    "lead": "A schema that works on OpenAI can 400 on Anthropic. I checked 50 real schemas against five providers' strict-mode rules: 90% break one somewhere, and one field is behind most of it.",
-    "readingMinutes": 7,
+    "description": "I ran a static check on 50 public LLM tool and output schemas against five providers' written strict-mode rules. Most leave out one field: additionalProperties: false. No schema was sent to a provider. Here is the shape of the fix, and how to run the same check in CI.",
+    "lead": "I checked 50 public schemas against the written strict-mode rules of five providers. This was a static check: no schema was sent to any provider. Most break at least one rule, and one missing field is behind most of the errors.",
+    "readingMinutes": 8,
     "formatLabels": [
       "Code"
     ]
@@ -1798,7 +1798,7 @@ export const NOTES_SEO: NoteSeo[] = [
     "slug": "2026-06-20-lint-llm-schemas-before-prod",
     "title": "Lint LLM Schemas Before Prod",
     "date": "2026-06-20T09:30:00-07:00",
-    "claim": "A JSON Schema or tool definition that works on one LLM provider can 400 on another. In strict mode, OpenAI wants additionalProperties:false on every object and every p..."
+    "claim": "A JSON Schema or tool definition that follows one LLM provider's written rules can break another's. In strict mode, OpenAI's docs want additionalProperties:false on ev..."
   },
   {
     "slug": "2026-06-18-budget-your-mcp-tool-surface",
