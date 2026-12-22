@@ -208,7 +208,8 @@ test('the signup form submit event is disclosed', () => {
   assert.match(signup, /onSubmit=\{onSubmit\}/, 'expected the signup form to record its submit (positive control)');
   const text = policyText();
   assert.match(text, /submitting the email signup form \(which records the page section and that the form was sent, never the address you typed\)/);
-  assert.match(text, /They measure clicks and form submissions, not completed subscriptions or inquiries\./);
+  // It follows the sentence about Google's own record, so it names its subject.
+  assert.match(text, /The events I added measure clicks and form submissions, not completed subscriptions or inquiries\./);
 });
 
 test('guide continuation disclosure names every destination kind guideNextStep sends', () => {
@@ -284,8 +285,6 @@ test('the click-event sentences match the code', () => {
     "The click events I added record which guide or link you clicked, what kind of page it leads to, its path, and where on this site you clicked. They leave out the link's query string and fragment, your email address, and anything you typed into a form. Google's own record of a link to another site holds the link's address, including its query string.",
   ), 'the analytics section describes both kinds of click event');
   assert.doesNotMatch(text, /non-personal routing context/);
-  // The sentence before this one is about Google's record, so it names its subject.
-  assert.ok(text.includes('The events I added measure clicks and form submissions, not completed subscriptions or inquiries.'), 'the next sentence says whose events it means');
 
   const query = '?utm_source=danmercede&q=typed-0177#part-0177';
   const click = ctaClickParams({
