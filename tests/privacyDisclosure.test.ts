@@ -5,7 +5,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { PRIVACY_SECTIONS } from '../constants';
-import { resolveGaConfig } from '../analytics/gaConfig';
+import { isCfBeaconSafeReferrer, shouldLoadCfBeacon } from '../analytics/cfBeacon';
+import { analyticsPageContext, resolveGaConfig } from '../analytics/gaConfig';
+import { visitorOptedOut } from '../analytics/privacySignals';
 import { ROUTE_META } from '../seoMeta';
 import { YOUTUBE_EMBED_ORIGIN, YOUTUBE_THUMB_ORIGIN } from '../components/GuideVideo';
 
@@ -223,12 +225,45 @@ test('the policy describes live services in the present tense and carries an eff
   assert.match(text, /Effective [A-Z][a-z]+ \d{1,2}, 20\d{2}\./, 'the policy names its effective date');
 });
 
-// The policy says the site does not act on Do Not Track or Global Privacy Control.
-// If any source file starts to read either signal, that sentence is wrong.
-test('the do-not-track sentence matches the code', () => {
-  const reads = sourceFiles().filter((file) =>
-    /\.(?:doNotTrack|globalPrivacyControl)\b|['"](?:doNotTrack|globalPrivacyControl|sec-gpc|dnt)['"]/i.test(fs.readFileSync(file, 'utf8')),
-  );
-  const saysIgnored = /Do Not Track or Global Privacy Control signal\. This site does not act on either one/.test(policyText());
-  assert.equal(saysIgnored, reads.length === 0, `files that read a browser privacy signal: ${reads.join(', ') || 'none'}`);
+// With Global Privacy Control or Do Not Track the site loads no analytics. The sentence
+// is checked against the code that decides it, so neither can change alone.
+test('the privacy-signal sentence matches the code', () => {
+  const choices = PRIVACY_SECTIONS.find((s) => /choices/i.test(s.heading))!;
+  assert.ok(choices.body.includes(
+    'If your browser sends a Global Privacy Control or Do Not Track signal when a page loads, this site loads neither Google Analytics nor Cloudflare Web Analytics, and no page view or click is counted.',
+  ), 'the choices section says what happens with a signal');
+  assert.doesNotMatch(policyText(), /does not act on either one/i);
+
+  const page = (navigator: Record<string, unknown>, referrer = '') => ({
+    navigator,
+    location: { hostname: 'www.danmercede.com', search: '', href: 'https://www.danmercede.com/' },
+    document: { referrer, head: { appendChild: (n: unknown) => n }, createElement: () => ({ defer: false, src: '', setAttribute() {} }), querySelector: () => null },
+  });
+  const token = '0'.repeat(32); // well-formed, belongs to no site
+  assert.equal(shouldLoadCfBeacon(token, page({})), true, 'positive control: the beacon loads without a signal');
+  for (const navigator of [{ globalPrivacyControl: true }, { doNotTrack: '1' }]) {
+    assert.equal(visitorOptedOut({ navigator }), true);
+    assert.equal(shouldLoadCfBeacon(token, page(navigator)), false);
+  }
+  assert.match(read('components/Analytics.tsx'), /if \(!gaConfig \|\| visitorOptedOut\(window\)\) return;\s*ensureGtagLoaded\(gaConfig\);/);
+});
+
+// What a page view carries, and what replaces the previous page when its site name seems
+// to hold personal data.
+test('the page-view and referrer sentences match the code', () => {
+  const text = policyText();
+  const component = read('components/Analytics.tsx');
+  assert.match(component, /page_title: document\.title/, 'positive control: the title is sent');
+  assert.match(text, /Page views record the address and title of the page, campaign tags, and the page you came from;/);
+  assert.doesNotMatch(text, /campaign tags only/);
+
+  assert.ok(text.includes(
+    'If the name of the site you came from seems to contain a phone number or an email address, Google Analytics gets "(redacted)" instead, and Cloudflare Web Analytics does not load on that page.',
+  ));
+  const sent = (referrer: string) => analyticsPageContext({ location: { href: 'https://www.danmercede.com/' }, document: { referrer } }).page_referrer;
+  assert.equal(sent('https://news.example/'), 'https://news.example/', 'positive control: the page before is sent');
+  for (const referrer of ['https://555-010-0199.example.org/', 'https://alex-doe-at-example-com.referrer.example/']) {
+    assert.equal(sent(referrer), '(redacted)');
+    assert.equal(isCfBeaconSafeReferrer(referrer), false);
+  }
 });
