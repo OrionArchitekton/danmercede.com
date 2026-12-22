@@ -31,6 +31,7 @@ const { createRoot } = await import('react-dom/client');
 const { createGtag } = await import('../analytics/gaConfig');
 const { installCtaClickTracking } = await import('../analytics/ctaClick');
 const composerModule = await import('../components/ConnectComposer');
+const { PRIVACY_SECTIONS } = await import('../constants');
 const ConnectComposer = composerModule.default;
 
 const TYPED = {
@@ -297,4 +298,59 @@ test('the composer defaults to a speaking inquiry unless the hiring route is cho
       await React.act(async () => { root.unmount(); });
     }
   }
+});
+
+// The privacy page says what the three buttons of the contact form send to Google
+// Analytics. Press each one with the real component and compare.
+test('each button of the contact form sends the button and the topic only, and the privacy page says so', async () => {
+  const container = win.document.getElementById('root') as HTMLElement;
+  const removeAnalytics = installAnalytics();
+  const opener = composerModule.composerDraftOpener;
+  const originalOpener = opener.open;
+  opener.open = () => {};
+  const nav = globalThis.navigator as unknown as Record<string, unknown>;
+  const originalClipboard = Object.getOwnPropertyDescriptor(nav, 'clipboard');
+  const copied: string[] = [];
+  Object.defineProperty(nav, 'clipboard', { configurable: true, value: { writeText: async (text: string) => { copied.push(text); } } });
+  const lead = () => (win.dataLayer ?? []).map((entry) => Array.from(entry as ArrayLike<unknown>))
+    .filter((args) => args[0] === 'event' && args[1] === 'generate_lead').map((args) => args[2] as Record<string, unknown>);
+  const button = (label: RegExp) => {
+    const el = [...container.querySelectorAll('a, button')].find((b) => label.test((b.textContent ?? '').trim()));
+    assert.ok(el, `the form has a button ${label}`);
+    return el as HTMLElement;
+  };
+  const root = await renderTyped(container);
+  try {
+    // A topic is selected from the start, so the event carries one even if the visitor picks none.
+    await React.act(async () => { button(/^Open in email app$/).click(); });
+    assert.deepEqual(lead(), [{ method: 'composer_mailto', intent: 'speaking' }]);
+    const topics = container.querySelectorAll<HTMLElement>('[role="group"] button');
+    assert.equal(topics.length, 3);
+    await React.act(async () => { topics[2].click(); });
+    assert.equal(lead().length, 1, 'picking a topic sends nothing by itself');
+    await React.act(async () => { button(/^Compose in Gmail$/).click(); });
+    await React.act(async () => { button(/^Copy /).click(); });
+    assert.equal(copied.length, 1, 'the text was copied (positive control)');
+    assert.deepEqual(lead().slice(1), [
+      { method: 'composer_gmail', intent: 'collaboration' },
+      { method: 'composer_copy', intent: 'collaboration' },
+    ]);
+    for (const payload of requestPayloads()) {
+      for (const needle of leakNeedles()) assert.equal(payload.includes(needle), false, `GA payload leaks "${needle}"`);
+    }
+  } finally {
+    await React.act(async () => { root.unmount(); });
+    removeAnalytics();
+    opener.open = originalOpener;
+    if (originalClipboard) Object.defineProperty(nav, 'clipboard', originalClipboard);
+    else delete nav.clipboard;
+  }
+
+  const collection = PRIVACY_SECTIONS.find((s) => /Data Collection/.test(s.heading))!.body;
+  assert.ok(collection.includes(
+    'The form on the Contact page does not send what you type: it opens a draft in Gmail or your email app, or copies the text. Google Analytics records which of the three buttons you used and which topic was selected, never your text.',
+  ), 'the data collection section names the button and the topic');
+  assert.doesNotMatch(collection, /sends nothing by itself/);
+  const analytics = PRIVACY_SECTIONS.find((s) => /Analytics and Cookies/.test(s.heading))!.body;
+  assert.ok(analytics.includes('using the buttons of the contact form (which records the button and the topic),'), 'the list of interactions names them too');
 });

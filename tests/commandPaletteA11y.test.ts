@@ -166,3 +166,63 @@ test('the loading shell takes focus, keeps Tab inside, and hands focus back when
     await act(async () => root.unmount());
   }
 });
+
+// Choosing Contact in the search is not a link click, so the privacy page names it on its
+// own. Typed search text never reaches the event.
+test('choosing Contact in the site search is the one search choice that is measured, and the privacy page names it', async () => {
+  const { PRIVACY_SECTIONS, WORKS } = await import('../constants');
+  const { DIAGRAMS_META, GUIDES_META, THOUGHTS_META } = await import('../constants.meta.generated');
+  const { ctaClickParams } = await import('../analytics/ctaClick');
+  const calls: unknown[][] = [];
+  const target = dom.window as unknown as { gtag?: (...args: unknown[]) => void };
+  target.gtag = (...args: unknown[]) => { calls.push(args); };
+  const typed = 'contact';
+  const choose = async (title: string, how: 'click' | 'enter') => {
+    const { root } = await openPalette(() => {});
+    try {
+      const input = doc.querySelector('[role="dialog"] input') as HTMLInputElement;
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value')!.set!.call(input, title.toLowerCase());
+        input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+      });
+      if (how === 'enter') await act(async () => { key(input, 'Enter'); });
+      else {
+        const item = [...doc.querySelectorAll<HTMLElement>('[role="dialog"] button')].find((b) => (b.textContent ?? '').includes(`${title}`) && (b.textContent ?? '').includes('Page'));
+        assert.ok(item, `the search lists ${title}`);
+        await act(async () => { item!.click(); });
+      }
+    } finally {
+      await act(async () => root.unmount());
+    }
+  };
+  try {
+    await choose('Contact', 'click');
+    await choose('Contact', 'enter');
+    assert.equal(calls.length, 2, 'a click and the Enter key each send one event');
+    for (const [kind, name, params] of calls as [string, string, Record<string, unknown>][]) {
+      assert.deepEqual([kind, name], ['event', 'cta_click']);
+      assert.equal(params.cta_location, 'command_palette');
+      assert.equal(params.cta_label, 'Contact', 'the label of the item, not the typed text');
+      assert.equal(Object.values(params).includes(typed), false);
+    }
+    await choose('About', 'click');
+    assert.equal(calls.length, 2, 'another page sends nothing');
+  } finally {
+    delete target.gtag;
+  }
+
+  // Every item the search can list, through the helper that decides.
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('../components/CommandPalette.tsx', import.meta.url), 'utf8');
+  const pages = [...source.matchAll(/id: 'page-[^']+'.*?href: '([^']+)'/g)].map((m) => m[1]);
+  assert.ok(pages.length >= 9, 'the fixed pages were found');
+  const hrefs = [
+    ...pages, ...WORKS.map((w) => w.link || w.repo), ...GUIDES_META.map((g) => `/guides/${g.slug}`),
+    ...THOUGHTS_META.map((t) => `/thoughts/${t.slug}`), ...DIAGRAMS_META.map((d) => `/diagrams/${d.slug}`),
+  ];
+  const measured = hrefs.filter((href) => ctaClickParams({ href, label: 'x', location: 'command_palette', pageHref: 'https://www.danmercede.com/' }));
+  assert.deepEqual(measured, ['/connect']);
+
+  const analytics = PRIVACY_SECTIONS.find((s) => /Analytics and Cookies/.test(s.heading))!.body;
+  assert.ok(analytics.includes(', choosing Contact in the site search,'), 'the list of interactions names it');
+});
