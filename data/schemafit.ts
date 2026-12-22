@@ -18,7 +18,7 @@ export const showcase: WorkShowcase = {
   "provenanceNote": "Independently built open-source engineering tool by Dan Mercede. Not a commissioned client engagement.",
   "hasRecordedDemo": true,
   "credibility": "Open source (MIT) · Static & offline · Zero runtime dependencies · CI-enforceable.",
-  "notice": "The published version is 0.5.1, and its Anthropic and Gemini rules are partly wrong. In a static check of 50 public schemas it still prints the June result: an error for 44 and a clean pass for 3. Do not run repair for Anthropic with 0.5.1, because it removes keywords that Anthropic’s docs list as supported. A corrected version is in public review (pull request 12 on GitHub). It is not released.",
+  "notice": "The published version is 0.5.1, and its Anthropic and Gemini rules are partly wrong. In a static check of 50 public schemas it still prints the June result: an error for 44 and a clean pass for 3. Do not run repair for Anthropic with 0.5.1, because it removes keywords that Anthropic’s docs list as supported. For any other provider, check the repaired schema with one answer you know is valid: in some cases, nothing fits it any more. A corrected version is in public review (pull request 12 on GitHub). It is not released.",
   "problem": {
     "heading": "The problem",
     "body": "A JSON Schema, tool definition, or response_format that follows one provider’s written rules can break another’s: a missing additionalProperties: false, a recursive $defs, or a minimum, which OpenAI’s docs support and Anthropic’s docs say returns a 400. Other keywords are accepted and then ignored, such as minLength on Anthropic and Gemini. Without a check, teams find out at runtime and hand-port schemas by trial and error."
