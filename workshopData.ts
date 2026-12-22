@@ -40,6 +40,7 @@ export interface WorkshopPage {
     venue: string;
     attendance: string;
     format: string;
+    passNote: string;
     sessionsUrl: string;
   };
   build: {
@@ -100,6 +101,7 @@ export const OPSWORLD_2027_WORKSHOP: WorkshopPage = {
     venue: 'Santa Clara Convention Center',
     attendance: 'Live, in person',
     format: '50-minute hands-on workshop; attendees follow along on their laptops',
+    passNote: 'Open to PRO and PREMIUM pass holders',
     sessionsUrl: OPSWORLD_TALK.scheduleUrl,
   },
   build: {

@@ -28,6 +28,9 @@ const FORBIDDEN_PATTERNS: Array<{ label: string; re: RegExp }> = [
   { label: 'direct Apple employment phrasing', re: /\b(?:at|for)\s+Apple\b/i },
   { label: 'direct Diageo employment phrasing', re: /field\s+sales\s+at\s+Diageo|\bat\s+Diageo\b/i },
   { label: 'wrong club city Carlsbad', re: /\bCarlsbad\b/i },
+  // The record has two gaps (2009 to 2011, 2014 to 2021): give the dates, never a total.
+  { label: 'total of years in sales and finance', re: /\bfifteen\s+years\b|\b15\+?\s+years\b|\byears\s+prior\b/i },
+  { label: 'engineering-only role targets', re: /Forward-Deployed/i },
   // A version number goes out of date with the next release; names and counts are enough.
   { label: 'package version number', re: /\bv?\d+\.\d+\.\d+\b/ },
   { label: 'Unicode long dash (U+2013/2014/2015)', re: /[\u2013\u2014\u2015]/ },
@@ -94,6 +97,33 @@ test('Dan_Mercede_Resume.pdf is registered in RESOURCES and served cleanly', () 
   assert.equal(proofGroupFor(resource), 'commercial');
   assert.ok(fs.existsSync(htmlPath), 'resume HTML source must exist');
   assert.ok(fs.existsSync(pdfPath), 'rendered resume PDF must exist');
+});
+
+// Dan's headline (2026-12-22). The summary starts with the operator work; engineering is the evidence below it.
+test('the resume leads with the operator headline and the operator work', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assert.ok(
+    html.includes('<div class="role-line">Operator &amp; Systems Builder | AI Adoption, Implementation &amp; Business Operations</div>'),
+    'the headline is the approved one',
+  );
+  const summary = html.slice(html.indexOf('<h2>Summary</h2>'), html.indexOf('</section>', html.indexOf('<h2>Summary</h2>')));
+  const operator = summary.indexOf('General Manager at 24 Hour Fitness');
+  const engineering = summary.indexOf('engineering');
+  assert.ok(operator > 0 && operator < engineering, 'the summary names the operator work before the engineering');
+  const headings = [...html.matchAll(/<h2>([^<]+)<\/h2>/g)].map((m) => m[1]);
+  assert.deepEqual(
+    headings.slice(0, 3),
+    ['Summary', 'Experience', 'Verified Open-Source Contributions &amp; Published Packages'],
+    'experience comes before the open-source evidence',
+  );
+  const pdfText = extractPdfTextIfAvailable();
+  if (pdfText !== null) {
+    assert.match(
+      pdfText.replace(/\s+/g, ' '),
+      /Operator & Systems Builder \| AI Adoption, Implementation & Business Operations/i,
+      'the PDF carries the headline',
+    );
+  }
 });
 
 test('Dan_Mercede_Resume.pdf is a valid 1-page PDF with clean metadata title', () => {

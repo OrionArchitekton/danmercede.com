@@ -1,5 +1,5 @@
 ---
-title: "How to Connect Claude Code to Grok Bot with a Webhook"
+title: "Grok Bot and Claude Code: How to Connect Them"
 slug: claude-code-controls-grok-bot
 date: 2026-10-07
 reviewed: 2026-12-01
@@ -8,7 +8,7 @@ youtube: HytRSllxX1Y
 image: /assets/guides/claude-code-grok-bot/four-lanes.webp
 image_alt: "Claude Code sends a request ID through a Grok Bot webhook, collects an outbox result, and keeps configuration and cached-chat reading separate."
 category: Agent Engineering
-description: "How Grok Bot differs from Claude Code, whether it uses Claude, and how to connect them with a routine webhook, an outbox for results, and no blind retries."
+description: "You can't pick Claude inside Grok Bot, but Claude Code can hand it work. How the two differ, and how to connect them with a routine webhook and an outbox."
 lead: "Claude Code can hand a task to Grok Bot through a routine's webhook. Send a request ID, collect the bot's result through a separate outbox, and keep an ambiguous send unresolved instead of retrying it. HTTP 200 confirms acceptance; it does not confirm completion."
 ---
 

@@ -148,7 +148,7 @@ export const WORKS_SHOWCASE_SUMMARIES: readonly WorkShowcaseSummary[] = [
     "category": "Open Source",
     "classification": "open-source-tool",
     "classificationLabel": "Open-source tool (MIT, non-client)",
-    "metaDescription": "schemafit is a local-first, MIT-licensed CLI that lints a JSON Schema, structured-output spec, or tool definition against each provider’s documented constraint surface (OpenAI, Anthropic, Gemini, Mistral, Cohere) and fails CI before the schema 400s in production: naming the exact JSON-Pointer, keyword, and reason, with a repair pass. Static and offline: no API calls, no key.",
+    "metaDescription": "schemafit is a local-first, MIT-licensed CLI that runs a static check of a JSON Schema, structured-output spec, or tool definition against its rule packs for OpenAI, Anthropic, Gemini, Mistral, and Cohere. It names the exact JSON-Pointer, keyword, and reason, and can stop CI. Offline: no API calls, no key.",
     "canonical": "https://www.danmercede.com/works/schemafit/",
     "repoUrl": "https://github.com/OrionArchitekton/schemafit",
     "license": "MIT",

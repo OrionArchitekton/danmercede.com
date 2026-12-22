@@ -134,7 +134,7 @@ export const SIGNATURE_TALKS: readonly SignatureTalk[] = [
     summary:
       'Why green unit tests and advisory LLM code-review verdicts quietly admit broken changes, and how to build a merge-admission gate that treats reviewer output as untrusted.',
     liveDemoMechanism:
-      'Synthetic PR fixture where an LLM reviewer emits contradictory or truncated JSON; failclosed halts MERGE_READY fail-closed and writes a verifiable receipt.',
+      'Synthetic PR fixture where an LLM reviewer emits contradictory or truncated JSON; failclosed halts MERGE_READY fail-closed and reports FINDINGS_REMAIN.',
     proofLinks: [
       { label: 'failclosed on GitHub', href: 'https://github.com/OrionArchitekton/failclosed' },
       { label: '/works/failclosed/', href: '/works/failclosed/' },
@@ -166,7 +166,7 @@ export const SIGNATURE_TALKS: readonly SignatureTalk[] = [
     summary:
       'Unbounded MCP tool schemas silently exhaust context windows and fail provider JSON-schema checks at runtime. Enforce static context budgets and cross-provider linting in CI.',
     liveDemoMechanism:
-      'CLI run failing CI when MCP tool definitions exceed token budgets or trigger provider schema rejection across OpenAI, Anthropic, Gemini, Mistral, and Cohere.',
+      'CLI run failing CI when MCP tool definitions exceed token budgets or break a rule in the static rule packs for OpenAI, Anthropic, Gemini, Mistral, and Cohere.',
     proofLinks: [
       { label: 'mcp-context-budget (PyPI)', href: 'https://pypi.org/project/mcp-context-budget/' },
       { label: 'schemafit (PyPI)', href: 'https://pypi.org/project/schemafit/' },
