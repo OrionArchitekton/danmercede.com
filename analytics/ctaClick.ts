@@ -1,5 +1,5 @@
 import { SITE_ORIGIN } from '../siteOrigin';
-import { analyticsReferrer, trackEvent, type GaDebugTarget } from './gaConfig';
+import { analyticsReferrer, redactReferrerForAnalytics, trackEvent, type GaDebugTarget } from './gaConfig';
 import { carriesPersonalData, emittedForCheck, looksLikePhone } from './personalData';
 import { readReferrer, REDACTED_REFERRER } from './referrerPolicy';
 import { CASE_STUDIES } from '../constants';
@@ -133,12 +133,13 @@ function safePageLocation(pageHref: string): string {
 
 // GA4 fills page_referrer from document.referrer, which can hold a same-site URL
 // with a visitor-typed path or query. This site becomes a known route; any other
-// site becomes its origin only; the shared policy (referrerPolicy) decides the rest.
+// site becomes its origin only. The whole referrer is judged before it is cut down, by
+// the same function as the page context, so both events redact the same referrers.
 function safeReferrer(referrer: string | null | undefined): string | undefined {
+  const cleaned = redactReferrerForAnalytics(referrer ?? '');
+  if (cleaned === undefined || cleaned === REDACTED_REFERRER) return cleaned;
   const read = readReferrer(referrer);
-  if (read.kind === 'none') return undefined;
-  if (read.kind === 'redacted') return REDACTED_REFERRER;
-  if (read.kind === 'app') return read.origin;
+  if (read.kind !== 'web') return cleaned;
   const { url } = read;
   if (hostIs(url.hostname.toLowerCase(), SITE_HOST)) return `${SITE_ORIGIN}${routeForAnalytics(url.pathname)}`;
   return `${url.origin}/`;

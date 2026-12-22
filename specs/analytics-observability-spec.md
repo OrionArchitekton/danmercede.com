@@ -64,6 +64,8 @@ GA enable/no-op decision cannot drift from what is tested.
    (lockfile in sync); `npm run build` succeeds.
 8. When the browser sends Global Privacy Control or Do Not Track, neither GA4 nor the
    Cloudflare beacon loads and no page view or event is sent. The site works the same.
+   This holds for a signal that is there when the page loads. One that is switched on
+   during a visit counts from the next page load.
    Known limit: the pages are static, so only a signal the browser shows to the page
    (`navigator`) counts. A setup that sends `Sec-GPC` or `DNT` only with the request is not
    recognized.

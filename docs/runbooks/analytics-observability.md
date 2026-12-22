@@ -197,11 +197,11 @@ Analytics. Verify with a fresh page (no beacon request).
 
 ## Privacy signals and referrers
 
-- **Global Privacy Control and Do Not Track** (`analytics/privacySignals.ts`): when the
-  browser sends either one, neither Google Analytics nor the Cloudflare beacon loads, and
-  no page view or click is sent. The signal is read when the page loads and again before
-  every page view and event of ours. A script that is already loaded is not unloaded when
-  a visitor turns the signal on in the middle of a visit; the next page load follows it.
+- **Global Privacy Control and Do Not Track** (`analytics/privacySignals.ts`): when either
+  one is there as the page loads, neither Google Analytics nor the Cloudflare beacon
+  loads, and no page view or click is sent. A signal that is switched on during a visit
+  counts from the next page load: a script that is already loaded is not unloaded. (Our
+  own page views and events read the signal again each time.)
 - **Known limit:** the page can only act on a signal the browser shows it (`navigator`).
   A few unusual setups send `Sec-GPC` or `DNT` only with the request. The pages are static
   and cached, so those are not recognized.

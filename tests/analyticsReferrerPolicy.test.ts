@@ -110,14 +110,20 @@ test('a phone number split between the port and the path is replaced', () => {
   ]) {
     assert.equal(isCfBeaconSafeReferrer(referrer), false, `the beacon stays off for ${referrer}`);
   }
-  for (const referrer of ['https://news.example:5550/100199', 'https://news.example:5550/100/199?utm_source=x']) {
+  // cta_click sends the origin only, port included, but it follows the same decision: the
+  // whole referrer is judged before it is cut down.
+  for (const referrer of [
+    'https://news.example:5550/100199',
+    'https://news.example:5550/100/199?utm_source=x',
+    'https://news.example:5550/100?utm_source=199',
+  ]) {
     assert.equal(pageContext(referrer), REDACTED_REFERRER, `page context for ${referrer}`);
+    assert.equal(ctaReferrer(referrer), REDACTED_REFERRER, `cta_click for ${referrer}`);
   }
-  // cta_click sends the origin only, so there is no path to join.
-  assert.equal(ctaReferrer('https://news.example:5550/100199'), 'https://news.example:5550/');
   // Clean ones stay: no port, a short path, or words between the digits.
   assert.equal(pageContext('https://news.example/100199'), 'https://news.example/100199');
   assert.equal(pageContext('https://news.example:8443/a'), 'https://news.example:8443/a');
+  assert.equal(ctaReferrer('https://news.example:8443/a'), 'https://news.example:8443/');
   assert.equal(pageContext('https://news.example:8443/item/2024'), 'https://news.example:8443/item/2024');
 });
 
@@ -130,7 +136,7 @@ test('a phone number split over the path and the campaign tags of a referrer is 
   ]) {
     assert.equal(isCfBeaconSafeReferrer(referrer), false, `the beacon stays off for ${referrer}`);
     assert.equal(pageContext(referrer), REDACTED_REFERRER, `page context for ${referrer}`);
-    assert.doesNotMatch(String(ctaReferrer(referrer)), /555|010|0199/, `cta_click for ${referrer}`);
+    assert.equal(ctaReferrer(referrer), REDACTED_REFERRER, `cta_click for ${referrer}`);
   }
   // Clean campaign tags stay, a published dated slug included.
   const slug = THOUGHTS_META[0].slug;
