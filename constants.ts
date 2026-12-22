@@ -1379,7 +1379,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'A public speaker profile exists on Sessionize, listing speaking topics across AI governance and agentic systems. A self-managed profile, not third-party recognition.',
+          'A public speaker profile exists on Sessionize, listing topics that include AI agents, the Model Context Protocol, knowledge graphs, and human in the loop, read 2026-12-21. A self-managed profile, not third-party recognition.',
         verify: 'https://sessionize.com/dan-mercede/',
         verifyKind: 'url',
         sources: ['https://sessionize.com/dan-mercede/'],
