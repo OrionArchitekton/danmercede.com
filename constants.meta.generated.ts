@@ -901,15 +901,16 @@ export const GUIDES_META: GuideMeta[] = [
     ]
   },
   {
-    "title": "Why 88% of Real LLM Schemas Get Rejected (and the `additionalProperties` Trap Behind It)",
+    "title": "Why 90% of 50 Public LLM Schemas Fail a Strict-Mode Check (and the `additionalProperties` Trap Behind It)",
     "slug": "why-llm-schemas-get-rejected",
     "date": "2026-06-28",
+    "modified": "2026-12-21",
     "reviewed": "2026-09-29",
     "youtube": "eop_IYSW-cI",
     "category": "Agent Engineering",
-    "description": "I ran a JSON-Schema linter across 50 real LLM tool and structured-output schemas from the OpenAI/Anthropic cookbooks, popular agent frameworks, and official MCP servers. 88% would be rejected by at least one provider. Here's the one field behind most of it, and how to catch it in CI instead of production.",
-    "lead": "A schema that works on OpenAI 400s on Anthropic. One that works on Anthropic warns on Gemini. I measured it on 50 real schemas: 88% break somewhere, and one field is behind most of the OpenAI failures.",
-    "readingMinutes": 6,
+    "description": "I ran a JSON-Schema linter across 50 real LLM tool and structured-output schemas from the OpenAI/Anthropic cookbooks, popular agent frameworks, and official MCP servers. 90% break a strict-mode rule for at least one provider. Here's the one field behind most of it, and how to catch it in CI instead of production.",
+    "lead": "A schema that works on OpenAI can 400 on Anthropic. I checked 50 real schemas against five providers' strict-mode rules: 90% break one somewhere, and one field is behind most of it.",
+    "readingMinutes": 7,
     "formatLabels": [
       "Video",
       "Code"
@@ -1799,7 +1800,7 @@ export const NOTES_SEO: NoteSeo[] = [
     "slug": "2026-06-20-lint-llm-schemas-before-prod",
     "title": "Lint LLM Schemas Before Prod",
     "date": "2026-06-20T09:30:00-07:00",
-    "claim": "A JSON Schema or tool definition that works on one LLM provider can 400 on another: OpenAI demands additionalProperties:false on every object and forbids default; Anth..."
+    "claim": "A JSON Schema or tool definition that works on one LLM provider can 400 on another. In strict mode, OpenAI wants additionalProperties:false on every object and every p..."
   },
   {
     "slug": "2026-06-18-budget-your-mcp-tool-surface",

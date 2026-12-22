@@ -20,7 +20,7 @@ export const showcase: WorkShowcase = {
   "credibility": "Open source (MIT) · Static & offline · Zero runtime dependencies · CI-enforceable.",
   "problem": {
     "heading": "The problem",
-    "body": "A JSON Schema / tool definition / response_format that works on OpenAI can 400 on Anthropic or Gemini (and vice-versa): nested oneOf, a missing additionalProperties: false, a default in a property, Anthropic-rejected keywords (minLength, format, pattern), Gemini’s lack of anyOf. The API tells you it failed: not which constraint: so teams hand-port schemas and debug by trial-and-error at runtime."
+    "body": "A JSON Schema / tool definition / response_format that works on one provider can 400 on another: a missing additionalProperties: false, a recursive $defs, a minimum that OpenAI accepts and Anthropic rejects. Other keywords are accepted and then ignored, such as minLength on Anthropic and Gemini. Teams find out at runtime and hand-port schemas by trial and error."
   },
   "whatItDoes": {
     "heading": "What it does",
@@ -68,7 +68,7 @@ export const showcase: WorkShowcase = {
     },
     {
       "name": "repair",
-      "description": "Emit a best-effort provider-valid variant of a schema: stripping or rewriting the offending keywords while preserving intent."
+      "description": "Emit a best-effort provider-valid variant of a schema. It counts the fixes that change what the schema accepts as lossy, and lists what it left for you."
     },
     {
       "name": "providers",
@@ -82,43 +82,15 @@ export const showcase: WorkShowcase = {
   "commandsHeading": "Commands & interfaces",
   "demo": {
     "heading": "Demo",
-    "intro": "lint statically checks your schema against each provider’s rule pack, names the exact violation, and exits non-zero so CI blocks the PR. repair emits a provider-valid variant. (Illustrative schema; the output format is the tool’s real one.)",
+    "intro": "lint statically checks your schema against each provider’s rule pack, names the exact violation, and exits non-zero so CI blocks the PR. repair emits a best-effort provider-valid variant and counts the changes that alter what the schema accepts as lossy. (The schema is an example. The output is what version 0.6.0 prints.)",
     "lines": [
       {
         "kind": "comment",
-        "text": "# 1. Lint a schema against all three providers"
+        "text": "# 1. An example schema: valid for OpenAI strict mode"
       },
       {
         "kind": "command",
-        "text": "schemafit lint order.schema.json --provider openai,anthropic,gemini"
-      },
-      {
-        "kind": "output",
-        "text": "openai     PASS",
-        "tone": "ok"
-      },
-      {
-        "kind": "output",
-        "text": "anthropic  FAIL  /properties/email   keyword: format"
-      },
-      {
-        "kind": "output",
-        "text": "           → Anthropic rejects `format` in tool input schemas",
-        "tone": "muted"
-      },
-      {
-        "kind": "output",
-        "text": "gemini     FAIL  /properties/items   keyword: anyOf"
-      },
-      {
-        "kind": "output",
-        "text": "           → Gemini does not support anyOf / union types",
-        "tone": "muted"
-      },
-      {
-        "kind": "output",
-        "text": "SCHEMAFIT_STATUS=FAIL  (exit 1: build blocked)",
-        "tone": "fail"
+        "text": "echo '{\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"sku\": {\"type\": \"string\", \"pattern\": \"^[A-Z]{3}-[0-9]{4}$\"}, \"qty\": {\"type\": \"integer\", \"minimum\": 1}}, \"required\": [\"sku\", \"qty\"]}' > order.schema.json"
       },
       {
         "kind": "output",
@@ -126,7 +98,52 @@ export const showcase: WorkShowcase = {
       },
       {
         "kind": "comment",
-        "text": "# 2. Auto-repair to a provider-valid variant"
+        "text": "# 2. Lint it against three providers"
+      },
+      {
+        "kind": "command",
+        "text": "schemafit lint order.schema.json --provider openai,anthropic,gemini"
+      },
+      {
+        "kind": "output",
+        "text": "[openai] PASS: 0 error(s), 0 warning(s)",
+        "tone": "ok"
+      },
+      {
+        "kind": "output",
+        "text": "[anthropic] FAIL: 1 error(s), 0 warning(s)",
+        "tone": "fail"
+      },
+      {
+        "kind": "output",
+        "text": "  ERROR   #/properties/qty/minimum  (anthropic-no-minimum)"
+      },
+      {
+        "kind": "output",
+        "text": "          Anthropic returns a 400 for numerical constraints such as 'minimum'.",
+        "tone": "muted"
+      },
+      {
+        "kind": "output",
+        "text": "          ref: https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules",
+        "tone": "muted"
+      },
+      {
+        "kind": "output",
+        "text": "[gemini] PASS: 0 error(s), 0 warning(s)",
+        "tone": "ok"
+      },
+      {
+        "kind": "comment",
+        "text": "# exit code 1, so CI blocks the build"
+      },
+      {
+        "kind": "output",
+        "text": ""
+      },
+      {
+        "kind": "comment",
+        "text": "# 3. Repair it for Anthropic"
       },
       {
         "kind": "command",
@@ -134,8 +151,16 @@ export const showcase: WorkShowcase = {
       },
       {
         "kind": "output",
-        "text": "wrote fixed.json  (1 keyword rewritten, intent preserved)",
+        "text": "wrote fixed.json",
         "tone": "ok"
+      },
+      {
+        "kind": "output",
+        "text": "repair: auto_fixed=1 lossy=1 manual_required=0"
+      },
+      {
+        "kind": "comment",
+        "text": "# lossy=1: the fix removed minimum, so the schema now accepts any integer"
       }
     ]
   },
@@ -152,7 +177,7 @@ export const showcase: WorkShowcase = {
       },
       {
         "title": "Grounded, versioned rule packs: with drift detection",
-        "body": "Every rule is grounded in a real, cited provider issue. Provider constraints are encoded as declarative, versioned rule packs: so the lint stays honest and reviewable as provider APIs change. New in v0.5: automatic rule-pack drift detection: an opt-in --live-verify run that rejects a schema the static pack passed flags the pack as lagging the provider’s docs, so the packs stay honest as the APIs move."
+        "body": "Every provider error cites the provider’s own docs or code. Provider constraints are encoded as declarative, versioned rule packs: so the lint stays honest and reviewable as provider APIs change. New in v0.5: automatic rule-pack drift detection: an opt-in --live-verify run that rejects a schema the static pack passed flags the pack as lagging the provider’s docs, so the packs stay honest as the APIs move."
       },
       {
         "title": "CI-enforceable, with SARIF",
