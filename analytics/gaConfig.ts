@@ -323,10 +323,11 @@ function redactReferrerForAnalytics(referrer: string): string | undefined {
   if (read.kind === 'redacted') return REDACTED_REFERRER;
   if (read.kind === 'app') return read.origin;
   const cleaned = redactUrlForAnalytics(read.url.href);
-  // The port and the path are sent side by side, so they are read together too, as the
-  // beacon does: a number split between them (:5550/100199) is still a number.
-  const { host, pathname } = new URL(cleaned);
-  return [host, hostAsChecked(read.url)].some((h) => textCarriesPersonalData(`${h} ${pathAsChecked(pathname)}`))
+  // The parts are sent as one address, so they are read together too, as the beacon does:
+  // a number split between the port, the path and the campaign tags is still a number.
+  const { host, pathname, search } = new URL(cleaned);
+  const tags = strictQueryPairs(search).map(([key, value, sent]) => (value === null ? sent : campaignValueAsChecked(key, value, sent)));
+  return [host, hostAsChecked(read.url)].some((h) => textCarriesPersonalData([h, pathAsChecked(pathname), ...tags].join(' ')))
     ? REDACTED_REFERRER : cleaned;
 }
 

@@ -1,7 +1,7 @@
 // One referrer policy for every analytics payload: GA's page context (gaConfig),
 // cta_click (ctaClick) and the Cloudflare beacon (cfBeacon). Issue 322: a browser that
 // sends an origin-only referrer still sends the hostname, so a phone number or an
-// address in a subdomain has to be caught in the hostname itself. It catches recognised
+// address in a subdomain has to be caught in the hostname itself. It catches recognized
 // patterns: a number or an address in an unusual spelling still passes.
 
 import { normalizeForDetection, textCarriesPersonalData } from './personalData';
@@ -31,12 +31,24 @@ export function hostAsChecked(url: URL): string | null {
   return url.port ? `${hostname}:${url.port}` : hostname;
 }
 
+// Read at every decode step, like the other checks: an app host keeps its escapes
+// (alex%5Fat%5Fexample.com). Text that does not decode is refused.
+function spellsAddress(host: string): boolean {
+  for (let v = host; ;) {
+    if (SPELLED_ADDRESS.test(normalizeForDetection(v))) return true;
+    let next: string;
+    try { next = decodeURIComponent(v); } catch { return true; }
+    if (next === v) return false;
+    v = next;
+  }
+}
+
 // The host judged both as sent (Punycode, escapes) and decoded, with the detector the
 // path checks use, plus the spelled-out address. A host that does not decode is refused.
 export function hostCarriesPersonalData(url: URL): boolean {
   const decoded = hostAsChecked(url);
   if (decoded === null) return true;
-  return [url.host, decoded].some((host) => textCarriesPersonalData(host) || SPELLED_ADDRESS.test(normalizeForDetection(host)));
+  return [url.host, decoded].some((host) => textCarriesPersonalData(host) || spellsAddress(host));
 }
 
 export type ReadReferrer =
