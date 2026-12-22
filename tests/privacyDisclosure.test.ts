@@ -344,5 +344,20 @@ test('the policy says Google Analytics receives browser, device and approximate 
 test('the policy names both uses the data sharing settings allow', () => {
   assert.ok(policyText().includes(
     'My Google Analytics settings do let Google use the data for technical support. They also let Google mix it with data from many other sites and apps, so that it does not identify you, and use the result to create features and reports about whole industries.',
-  ));
+  ), 'the analytics section names both uses');
+});
+
+// The simulator records which scenario and which of its two run conditions was shown.
+// tests/guideJourneyDom.test.ts presses the real buttons and pins the same two fields.
+test('the simulator sentence matches what the simulator sends', () => {
+  const simulator = read('components/GateSimulator.tsx');
+  const sent = simulator.match(/'gate_simulator_run', \{([\s\S]*?)\n    \}\);/)![1];
+  const keys = [...sent.matchAll(/(\w+): (?!\{)/g)].map((m) => m[1]);
+  assert.deepEqual(keys, ['scenario', 'outcome_mode', 'page_location']);
+  assert.match(simulator, /type OutcomeMode = 'clean' \| 'drift';/, 'two run conditions');
+  assert.match(simulator, />\s*Clean run\s*</);
+  assert.match(simulator, />\s*Trigger failure mode\s*</);
+  assert.ok(policyText().includes(
+    'running the gate simulator (which records the scenario and whether it was a clean run or a failure),',
+  ), 'the list of interactions says what the simulator records');
 });
