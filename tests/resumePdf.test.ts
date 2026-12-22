@@ -25,6 +25,8 @@ const FORBIDDEN_PATTERNS: Array<{ label: string; re: RegExp }> = [
     re: /AgentHack[^.\n]{0,120}\b(?:winner|won\s+(?:first|1st|a\s+prize|the\s+prize|award)|presented\s+at\s+the\s+finale|live\s+finale\s+presenter)\b/i,
   },
   { label: 'wrong PyPI failclosed attribution', re: /pypi\.org\/project\/failclosed/i },
+  // The place belongs to the General Manager job only: the bullet names it, not the heading.
+  { label: 'place in the 24 Hour Fitness heading', re: /24 Hour Fitness \(/i },
   { label: 'direct Apple employment phrasing', re: /\b(?:at|for)\s+Apple\b/i },
   { label: 'direct Diageo employment phrasing', re: /field\s+sales\s+at\s+Diageo|\bat\s+Diageo\b/i },
   { label: 'wrong club city Carlsbad', re: /\bCarlsbad\b/i },
@@ -42,6 +44,7 @@ const REQUIRED_FACTS = [
   '$3M+',
   "Queen's University",
   '24 Hour Fitness',
+  'General Manager of the Escondido club',
   'Mosaic Sales Solutions',
   'Diageo',
   '2006-2009',
@@ -60,7 +63,7 @@ const REQUIRED_FACTS = [
   '7 Dan-owned registry packages',
   '6 PyPI packages',
   'more than 200 tests',
-  '24 documented public engineering builds and 30 technical guides',
+  '24 documented public engineering builds and 30+ technical guides',
   'NODES 2026',
   'OpsWorld 2027',
   'UiPath AgentHack 2026',
@@ -99,12 +102,12 @@ test('Dan_Mercede_Resume.pdf is registered in RESOURCES and served cleanly', () 
   assert.ok(fs.existsSync(pdfPath), 'rendered resume PDF must exist');
 });
 
-// Dan's headline (2026-12-22). The summary starts with the operator work; engineering is the evidence below it.
+// Headline of 2026-12-22. The summary starts with the operator work; engineering is the evidence below it.
 test('the resume leads with the operator headline and the operator work', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(
     html.includes('<div class="role-line">Operator &amp; Systems Builder | AI Adoption, Implementation &amp; Business Operations</div>'),
-    'the headline is the approved one',
+    'the headline is the current one',
   );
   const summary = html.slice(html.indexOf('<h2>Summary</h2>'), html.indexOf('</section>', html.indexOf('<h2>Summary</h2>')));
   const operator = summary.indexOf('General Manager at 24 Hour Fitness');
