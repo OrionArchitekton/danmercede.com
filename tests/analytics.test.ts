@@ -397,7 +397,9 @@ test('analyticsPageContext cleans the page location and referrer, keeping clean 
     { page_location: 'https://www.danmercede.com/works/?utm_source=li', page_referrer: 'https://news.example/item?utm_campaign=ed11' },
   );
   assert.deepEqual(analyticsPageContext(win('https://www.danmercede.com/', '')), { page_location: 'https://www.danmercede.com/' });
-  assert.deepEqual(analyticsPageContext(win('https://www.danmercede.com/', 'not a url')), { page_location: 'https://www.danmercede.com/' });
+  // Issue 322: sent as a fixed value, because GA fills a missing one from the raw document.referrer.
+  assert.deepEqual(analyticsPageContext(win('https://www.danmercede.com/', 'not a url')),
+    { page_location: 'https://www.danmercede.com/', page_referrer: '(redacted)' });
   assert.deepEqual(analyticsPageContext(win('https://www.danmercede.com/', 'android-app://com.example.app/path?phone=5550100')),
     { page_location: 'https://www.danmercede.com/', page_referrer: 'android-app://com.example.app/' });
   const calls: unknown[][] = [];
@@ -565,9 +567,9 @@ test('Analytics.tsx gates the beacon on VITE_CF_BEACON_TOKEN and loads it from a
   assert.match(src, /useEffect\(\(\) => \{\s*ensureCfBeacon\(window, cfBeaconToken\);\s*\}, \[\]\)/);
   assert.match(src, /cfBeaconToken \? <CloudflareWebAnalytics \/> : null/);
   assert.doesNotMatch(src, /cloudflareinsights/, 'the beacon URL lives only in analytics/cfBeacon.ts');
-  // GA4 and cta_click keep their own gate, unchanged.
+  // GA4 and cta_click keep their own gate, and the visitor's privacy signal.
   assert.match(src, /const gaConfig = resolveGaConfig\(import\.meta\.env\.VITE_GA_MEASUREMENT_ID\)/);
-  assert.match(src, /if \(!gaConfig\) return;\s*return installCtaClickTracking\(window\);/);
+  assert.match(src, /if \(!gaConfig \|\| visitorOptedOut\(window\)\) return;\s*return installCtaClickTracking\(window\);/);
 });
 
 // Every page CSP must allow the beacon script and its reporting endpoint, and

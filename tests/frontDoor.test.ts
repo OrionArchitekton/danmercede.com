@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,10 +51,73 @@ test('biography facts match the record Dan settled on 2026-09-29', () => {
     assert.doesNotMatch(text, /\b(?:work|works) as a contract architect\b/, `${surface}: the studio contract ended in July 2026`);
   }
   const bio = bioText();
-  assert.match(bio, /24 Hour Fitness in Escondido/);
+  assert.match(bio, /At 24 Hour Fitness from 2021 to 2025, I moved up from sales to General Manager of the Escondido club/);
   assert.match(bio, /Apple as a field sales rep with Mosaic Sales Solutions/);
   assert.match(bio, /From April to July 2026 I also worked as a contract architect/);
   assert.match(sheet, /representing Apple as a field sales rep with Mosaic Sales Solutions/);
+});
+
+// 2026-12-22 correction: Dan was at 24 Hour Fitness from 2021 to 2025 and moved up from
+// sales to General Manager during that time. No public source may give those years, or
+// "four years", as his time as General Manager.
+test('no public source gives the whole 24 Hour Fitness period as time as General Manager', () => {
+  const GM = '(?:[Gg]eneral [Mm]anage(?:r|ment)|GM)\\b';
+  const YEARS = '\\b(?:[Ff]our|4)[ -](?:years?|yrs?)\\b';
+  const RANGE = '\\b2021 ?(?:to|-|through|until) ?2025\\b';
+  // "Beside": within 80 characters, in the same sentence.
+  const beside = (time: string) => new RegExp(`${time}[^.!?]{0,80}?\\b${GM}|\\b${GM}[^.!?]{0,80}?${time}`);
+  const wrongClaim = (raw: string): string | undefined => {
+    const text = raw.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+    // The rise itself may stand next to the range: "from sales to General Manager".
+    const withoutRise = text.replace(/\bsales to general manager\b/gi, 'RISE');
+    return (text.match(beside(YEARS)) ?? withoutRise.match(beside(RANGE)))?.[0];
+  };
+
+  // Positive controls: the sentences the site carried before the correction.
+  for (const old of [
+    'From 2021 to 2025 I was General Manager at 24 Hour Fitness',
+    'General Manager at 24 Hour Fitness in Escondido (2021-2025) with full',
+    'Drawing on 4 years as a $3M+ P&L general manager, he builds',
+    '$3M+ annual P&L GM (4 yrs)',
+    'Combines four years of full $3M+ annual P&amp;L general management and',
+    '<span>General Manager</span>, <span>24 Hour Fitness (Escondido, CA)</span></div>\n<div>2021 - 2025</div>',
+  ]) {
+    assert.ok(wrongClaim(old), `the check must catch: ${old}`);
+  }
+  assert.equal(wrongClaim('At 24 Hour Fitness from 2021 to 2025, I moved up from sales to General Manager of the club.'), undefined);
+
+  const walk = (rel: string): string[] => {
+    const abs = path.join(root, rel);
+    if (!fs.statSync(abs).isDirectory()) return [rel];
+    return fs.readdirSync(abs).flatMap((name) => walk(path.join(rel, name)));
+  };
+  const sources = [
+    ...fs.readdirSync(root).filter((name) => /\.(?:tsx?|html)$/.test(name)),
+    ...['components', 'content', 'data', 'docs/one-sheets', 'public'].flatMap(walk),
+  ].filter((rel) => /\.(?:tsx?|html|md|txt|xml|json)$/.test(rel));
+  for (const known of ['App.tsx', 'constants.ts', 'speakingData.ts', 'workshopData.ts', 'docs/one-sheets/dan-mercede-resume.html']) {
+    assert.ok(sources.includes(known), `expected the scan to include ${known}`);
+  }
+  const problems = sources.flatMap((rel) => {
+    const hit = wrongClaim(read(rel));
+    return hit ? [`${rel}: ${hit}`] : [];
+  });
+  // The two PDFs, where pdftotext is installed. Elsewhere publicDownloads.test.ts pins
+  // each PDF to the HTML checked above.
+  for (const pdf of ['Dan_Mercede_Resume.pdf', 'Speaking_One_Sheet.pdf']) {
+    const res = spawnSync('pdftotext', [path.join(root, 'public/assets', pdf), '-'], { encoding: 'utf8' });
+    if (res.error || res.status !== 0) continue;
+    const hit = wrongClaim(res.stdout);
+    if (hit) problems.push(`${pdf}: ${hit}`);
+  }
+  // The awards, title by title, as Dan's record has them. The "above target" streak had no source.
+  const AWARDS = 'Sales Manager of the Year in 2022 and 2023, and General Manager of the Year in 2024';
+  assert.ok(bioText().includes(AWARDS), 'About: the awards must name each title with its years');
+  assert.ok(read('docs/one-sheets/dan-mercede-resume.html').includes(AWARDS), 'resume: the awards must name each title with its years');
+  for (const rel of sources) {
+    if (/\babove target\b|\bSales and GM of the Year\b/i.test(read(rel))) problems.push(`${rel}: unsourced streak or merged awards`);
+  }
+  assert.deepEqual(problems, []);
 });
 
 test('AboutPage renders ABOUT_BIO and drops the retired founder caption', () => {

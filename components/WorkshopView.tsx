@@ -58,6 +58,7 @@ export const WorkshopView = ({ workshop: w }: { workshop: WorkshopPage }) => (
             <dd className="text-slate-100">{w.event.format}</dd>
           </div>
         </dl>
+        <p className="text-sm text-slate-100">{w.event.passNote}</p>
         <a
           href={w.event.sessionsUrl}
           target="_blank"

@@ -14,11 +14,12 @@
 // itself, so it is injected once per page load and never per route change.
 
 import {
-  campaignValueAsChecked, campaignValueCarriesPersonalData, emittedForCheck, pathAsChecked,
+  campaignValueAsChecked, campaignValueCarriesPersonalData, pathAsChecked,
   pathCarriesPersonalData, resolveGaDebugMode, strictQueryPairs, type GaDebugTarget,
 } from './gaConfig';
-import { carriesPersonalData, looksLikePhone, MAX_CHECKED_LENGTH } from './personalData';
-import { hostnameAsUnicode } from './punycode';
+import { MAX_CHECKED_LENGTH, textCarriesPersonalData } from './personalData';
+import { visitorOptedOut } from './privacySignals';
+import { hostAsChecked, hostCarriesPersonalData, readReferrer } from './referrerPolicy';
 
 // The apex the Cloudflare Web Analytics site (and so the token) is registered for.
 export const CF_BEACON_APEX = 'danmercede.com';
@@ -54,12 +55,6 @@ const SIMULATOR_SCENARIO = /^(failclosed|proctor|sandbox)-(clean|drift)$/;
 // whole path, decoded and as sent; campaign values decoded and as sent, with the
 // declared date-only fields). Master n1441.
 
-// Text such as a hash, judged decoded at every step and as sent (% and + read as
-// separators, so an escape cannot swallow the gap between digit groups).
-function textCarriesPersonalData(value: string): boolean {
-  return carriesPersonalData(value) || looksLikePhone(emittedForCheck(value));
-}
-
 // Allowed: campaign tags whose values carry no email or phone number, and the
 // simulator's own scenario value. Nothing else. Keys must be written plainly and every
 // value must decode strictly; anything else fails closed.
@@ -78,16 +73,6 @@ export function isCfBeaconSafeSearch(search: string | null | undefined): boolean
   return true;
 }
 
-// The host as the checks read it (issue 300): the URL parser writes a hostname with
-// non-ASCII characters as Punycode (xn--...), which would hide digits written in
-// another script, so every xn-- label is decoded first. Null when a label does not
-// decode: the caller refuses the URL (fail closed). The port is kept.
-function hostAsChecked(url: URL): string | null {
-  const hostname = hostnameAsUnicode(url.hostname);
-  if (hostname === null) return null;
-  return url.port ? `${hostname}:${url.port}` : hostname;
-}
-
 // The URL the beacon reports, checked part by part and then whole (master n1530):
 // Cloudflare sends it as one string, so a number split between the host, path, query
 // and hash (/555-01#00-199) is caught on the joined text. The joined text keeps
@@ -102,8 +87,7 @@ function hostAsChecked(url: URL): string | null {
 function isCfBeaconSafeUrl(url: URL): boolean {
   if (url.username || url.password) return false;
   const host = hostAsChecked(url);
-  if (host === null) return false;
-  if (textCarriesPersonalData(url.host) || textCarriesPersonalData(host)) return false;
+  if (host === null || hostCarriesPersonalData(url)) return false;
   if (pathCarriesPersonalData(url.pathname)) return false;
   if (!isCfBeaconSafeSearch(url.search)) return false;
   const fragment = url.hash.replace(/^#/, '');
@@ -138,16 +122,17 @@ export function isCfBeaconSafeReferrer(referrer: string | null | undefined): boo
   if (typeof referrer !== 'string') return false;
   const raw = referrer.trim();
   if (!raw) return true;
+  // The policy GA's referrers use, then the beacon's own rules for the whole address,
+  // because it reports the referrer as written.
+  if (readReferrer(raw).kind === 'redacted') return false;
   const url = parseCheckedUrl(raw);
-  if (!url) return false;
-  const host = hostAsChecked(url);
-  if (host === null || textCarriesPersonalData(host)) return false;
-  if (textCarriesPersonalData(url.host)) return false;
-  return isCfBeaconSafeUrl(url);
+  return url !== null && isCfBeaconSafeUrl(url);
 }
 
 function shouldLoadUnguarded(token: string | null, target?: CfBeaconTarget | null): boolean {
   if (!token || !target) return false;
+  // Global Privacy Control or Do Not Track: no beacon.
+  if (visitorOptedOut(target)) return false;
   // Only an exact, already-normalized token: a caller passing a raw value directly
   // gets the same no-op as an unset env var.
   if (!CF_BEACON_TOKEN.test(token)) return false;
