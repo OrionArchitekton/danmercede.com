@@ -18,7 +18,6 @@ export const showcase: WorkShowcase = {
   "provenanceNote": "Independently built open-source engineering tool by Dan Mercede. Not a commissioned client engagement.",
   "hasRecordedDemo": true,
   "credibility": "Open source (MIT) · Static & offline · Zero runtime dependencies · CI-enforceable.",
-  "notice": "The published version is 0.5.1, and its Anthropic and Gemini rules are partly wrong. In a static check of 50 public schemas it still prints the June result: an error for 44 and a clean pass for 3. Do not run repair for Anthropic with 0.5.1, because it removes keywords that Anthropic’s docs list as supported. A corrected version is in public review (pull request 12 on GitHub). It is not released.",
   "problem": {
     "heading": "The problem",
     "body": "A JSON Schema, tool definition, or response_format that follows one provider’s written rules can break another’s: a missing additionalProperties: false, a recursive $defs, or a minimum, which OpenAI’s docs support and Anthropic’s docs say returns a 400. Other keywords are accepted and then ignored, such as minLength on Anthropic and Gemini. Without a check, teams find out at runtime and hand-port schemas by trial and error."
@@ -30,8 +29,8 @@ export const showcase: WorkShowcase = {
   "cta": {
     "primaryLabel": "View on GitHub",
     "primaryUrl": "https://github.com/OrionArchitekton/schemafit",
-    "secondaryLabel": "Read the v0.5.0 release notes",
-    "secondaryUrl": "https://github.com/OrionArchitekton/schemafit/releases/tag/v0.5.0"
+    "secondaryLabel": "Read the v0.6.0 release notes",
+    "secondaryUrl": "https://github.com/OrionArchitekton/schemafit/releases/tag/v0.6.0"
   },
   "recordedDemo": {
     "slug": "schemafit",
@@ -69,7 +68,7 @@ export const showcase: WorkShowcase = {
     },
     {
       "name": "repair",
-      "description": "Write a best-effort variant of a schema for one provider. It can change what the schema accepts, so review every change before you use the result. Do not run it for Anthropic with 0.5.1."
+      "description": "Write a best-effort variant of a schema for one provider. It counts the fixes that change what the schema accepts as lossy, and lists what it left for you. Review every change before you use the result."
     },
     {
       "name": "providers",
@@ -83,15 +82,15 @@ export const showcase: WorkShowcase = {
   "commandsHeading": "Commands & interfaces",
   "demo": {
     "heading": "Demo",
-    "intro": "lint is a static check of your schema against each provider’s rule pack. It names the exact finding and exits non-zero so CI can stop the PR. (The schema is an example. The output is what the published version, 0.5.1, prints.)",
+    "intro": "lint is a static check of your schema against each provider’s rule pack. It names the exact finding and exits non-zero so CI can stop the PR. repair writes a best-effort variant and counts the changes that alter what the schema accepts as lossy. (The schema is an example. The output is what version 0.6.0 prints.)",
     "lines": [
       {
         "kind": "comment",
-        "text": "# 1. An example schema: qty is optional, and the object is open"
+        "text": "# 1. An example schema that passes the OpenAI check"
       },
       {
         "kind": "command",
-        "text": "echo '{\"type\": \"object\", \"properties\": {\"sku\": {\"type\": \"string\"}, \"qty\": {\"type\": \"integer\"}}, \"required\": [\"sku\"]}' > order.schema.json"
+        "text": "echo '{\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"sku\": {\"type\": \"string\", \"pattern\": \"^[A-Z]{3}-[0-9]{4}$\"}, \"qty\": {\"type\": \"integer\", \"minimum\": 1}}, \"required\": [\"sku\", \"qty\"]}' > order.schema.json"
       },
       {
         "kind": "output",
@@ -99,44 +98,40 @@ export const showcase: WorkShowcase = {
       },
       {
         "kind": "comment",
-        "text": "# 2. Check it against the OpenAI strict-mode rules"
+        "text": "# 2. Check it against the rules of three providers"
       },
       {
         "kind": "command",
-        "text": "schemafit lint order.schema.json --provider openai"
+        "text": "schemafit lint order.schema.json --provider openai,anthropic,gemini"
       },
       {
         "kind": "output",
-        "text": "[openai] FAIL: 2 error(s), 0 warning(s)",
+        "text": "[openai] PASS: 0 error(s), 0 warning(s)",
+        "tone": "ok"
+      },
+      {
+        "kind": "output",
+        "text": "[anthropic] FAIL: 1 error(s), 0 warning(s)",
         "tone": "fail"
       },
       {
         "kind": "output",
-        "text": "  ERROR   #  (openai-additional-properties-false)"
+        "text": "  ERROR   #/properties/qty/minimum  (anthropic-no-minimum)"
       },
       {
         "kind": "output",
-        "text": "          OpenAI strict structured outputs require every object schema to set additionalProperties:false.",
+        "text": "          Anthropic returns a 400 for numerical constraints such as 'minimum'.",
         "tone": "muted"
       },
       {
         "kind": "output",
-        "text": "          ref: https://platform.openai.com/docs/guides/structured-outputs",
+        "text": "          ref: https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules",
         "tone": "muted"
       },
       {
         "kind": "output",
-        "text": "  ERROR   #/properties/qty  (openai-all-properties-required)"
-      },
-      {
-        "kind": "output",
-        "text": "          OpenAI strict structured outputs require every defined property to appear in 'required' (model optionality via a nullable union instead).",
-        "tone": "muted"
-      },
-      {
-        "kind": "output",
-        "text": "          ref: https://platform.openai.com/docs/guides/structured-outputs",
-        "tone": "muted"
+        "text": "[gemini] PASS: 0 error(s), 0 warning(s)",
+        "tone": "ok"
       },
       {
         "kind": "comment",
@@ -148,20 +143,24 @@ export const showcase: WorkShowcase = {
       },
       {
         "kind": "comment",
-        "text": "# 3. Close the object and make qty nullable and required, then check again"
+        "text": "# 3. Repair it for Anthropic"
       },
       {
         "kind": "command",
-        "text": "echo '{\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"sku\": {\"type\": \"string\"}, \"qty\": {\"type\": [\"integer\", \"null\"]}}, \"required\": [\"sku\", \"qty\"]}' > order.schema.json"
-      },
-      {
-        "kind": "command",
-        "text": "schemafit lint order.schema.json --provider openai"
+        "text": "schemafit repair order.schema.json --provider anthropic --out fixed.json"
       },
       {
         "kind": "output",
-        "text": "[openai] PASS: 0 error(s), 0 warning(s)",
+        "text": "wrote fixed.json",
         "tone": "ok"
+      },
+      {
+        "kind": "output",
+        "text": "repair: auto_fixed=1 lossy=1 manual_required=0"
+      },
+      {
+        "kind": "comment",
+        "text": "# lossy=1: the fix removed minimum, so the schema now accepts any integer"
       }
     ]
   },
@@ -178,7 +177,7 @@ export const showcase: WorkShowcase = {
       },
       {
         "title": "Versioned rule packs with sources, and drift detection",
-        "body": "Provider rules are stored as declarative, versioned rule packs, and every finding prints a link to its source, so you can review a rule as provider APIs change. Version 0.5 adds an opt-in --live-verify run: if a real provider refuses a schema that the static pack passed, it flags the pack as out of date."
+        "body": "Provider rules are stored as declarative, versioned rule packs, and every provider error cites the provider’s own docs or code, so you can review a rule as provider APIs change. Version 0.5 adds an opt-in --live-verify run: if a real provider refuses a schema that the static pack passed, it flags the pack as out of date."
       },
       {
         "title": "CI-enforceable, with SARIF",
@@ -198,12 +197,8 @@ export const showcase: WorkShowcase = {
       "primary": true
     },
     {
-      "label": "Pull request 12: corrected provider rules, in review",
-      "url": "https://github.com/OrionArchitekton/schemafit/pull/12"
-    },
-    {
-      "label": "v0.5.0 release notes",
-      "url": "https://github.com/OrionArchitekton/schemafit/releases/tag/v0.5.0"
+      "label": "v0.6.0 release notes",
+      "url": "https://github.com/OrionArchitekton/schemafit/releases/tag/v0.6.0"
     },
     {
       "label": "All builds on /works",

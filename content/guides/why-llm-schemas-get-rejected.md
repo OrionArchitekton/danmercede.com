@@ -16,9 +16,9 @@ It was. **In a static check against five providers' written strict-mode rules, 4
 
 **Corrected on December 23, 2026.** This guide first said that 44 of the 50 would be rejected and only 3 passed, from a run in June. Several of the rules behind that run were wrong, and I had not sent any schema to a provider, so "rejected" was too strong. I have corrected the rules against the providers' own docs and rerun the same 50 schemas.
 
-**The version you can install today still has the old rules.** `pip install schemafit` gives you version 0.5.1. On the same 50 schemas, its static check still prints the June result: an error for 44 and a clean pass for 3. Its Anthropic and Gemini rules are partly wrong. **Do not run `schemafit repair` for Anthropic with 0.5.1.** It removes keywords that Anthropic's docs list as supported, such as `pattern` and `format`. A corrected version is in public review in [pull request 12](https://github.com/OrionArchitekton/schemafit/pull/12). It is not released.
+The corrected rules are in [schemafit 0.6.0](https://github.com/OrionArchitekton/schemafit/releases/tag/v0.6.0). If you have 0.5.1 or older, upgrade first. **Do not run `schemafit repair` for Anthropic with 0.5.1.** It removes keywords that Anthropic's docs list as supported, such as `pattern` and `format`.
 
-This guide shows what the static check finds, why you often see the problem late, the shape of the fix, and how to run a check like this in CI. The numbers come from the corrected rules in that pull request.
+This guide shows what the static check finds, why you often see the problem late, the shape of the fix, and how to run a check like this in CI. The numbers come from a static check with version 0.6.0, and you can repeat it on your own schemas (link at the end).
 
 **Who this is for:** anyone who uses structured outputs, tool calls, or `response_format` with more than one LLM provider, directly or through a framework like Instructor, LangChain, or an MCP server.
 
@@ -129,11 +129,9 @@ The fix for a constraint with several rule sets that is easy to break again is t
 That's the entire premise of [schemafit](https://github.com/OrionArchitekton/schemafit), the tool I ran this study with. It stores each provider's documented rules as a versioned rule pack and checks your schema statically: exact JSON-Pointer path, the keyword, and why, with a non-zero exit code so CI can stop the pull request. It makes no model calls, needs no API key, and has zero runtime dependencies.
 
 ```bash
-pip install schemafit
+pip install --upgrade schemafit
 schemafit lint my-schema.json --provider openai,anthropic,gemini,mistral,cohere
 ```
-
-This installs 0.5.1, with the old rules described at the top. In the Anthropic check it reports errors for `pattern`, `format` and `minLength`, which Anthropic's docs accept, and it does not report a missing `additionalProperties: false`. In the Mistral check it reports errors that rest on one example. Read its findings next to the provider's docs, and leave `repair` for Anthropic alone.
 
 It ships a GitHub Action and a pre-commit hook, and emits SARIF for GitHub code-scanning. But the tool is incidental to the lesson: **treat provider schema rules as a CI concern, the way you treat types or lint.** Whether you adopt a linter, a test, or a checklist, the point is to see the problem *before* you call a provider.
 
@@ -148,7 +146,7 @@ It ships a GitHub Action and a pre-commit hook, and emits SARIF for GitHub code-
 - **Gemini's findings are warnings, not errors.** Recursion is a real risk, but I'm not claiming a guaranteed 400.
 - **The corpus is provider-mixed by design.** Cookbook examples skew already-strict; framework and MCP schemas skew permissive. The sample is hand-picked, so do not read the result as an estimate for all schemas.
 
-The source URL of every schema, the June breakdown, and the script are in the repo's [`benchmarks/`](https://github.com/OrionArchitekton/schemafit/tree/main/benchmarks). The corrected rules and their breakdown are in [pull request 12](https://github.com/OrionArchitekton/schemafit/pull/12).
+The breakdown, the source URL of every schema, and a script to repeat the static check on your own schemas are in the repo's [`benchmarks/`](https://github.com/OrionArchitekton/schemafit/tree/main/benchmarks).
 
 ---
 
