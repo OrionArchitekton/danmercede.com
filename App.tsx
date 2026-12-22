@@ -458,7 +458,7 @@ const HomePage = () => {
             </div>
             <div className="md:col-span-5 md:border-l md:border-white/10 md:pl-5">
               <p className="font-mono text-xs text-slate-300 mb-2">
-                6 published Dan-owned packages (5 PyPI, 1 npm):
+                {PUBLISHED_PACKAGES.length} published Dan-owned packages ({PUBLISHED_PACKAGES.filter((pkg) => pkg.registry === 'PyPI').length} PyPI, {PUBLISHED_PACKAGES.filter((pkg) => pkg.registry === 'npm').length} npm):
               </p>
               <div className="flex flex-wrap gap-2">
                 {PUBLISHED_PACKAGES.map((pkg) => (
@@ -3073,7 +3073,7 @@ const ConnectPage = () => {
               </button>
             </div>
             <p className="text-xs text-slate-300">
-              Previewing route: <span className="text-copper-300 font-mono">{selectedIntent?.label}</span>
+              Reason: <span className="text-copper-300 font-mono">{selectedIntent?.label}</span>
               {'subject' in selectedIntent && selectedIntent.subject ? (
                 <span className="block font-mono text-slate-200 mt-1">Subject: {selectedIntent.subject}</span>
               ) : null}
@@ -3136,7 +3136,7 @@ const ConnectPage = () => {
               );
             })}
             <p className="text-xs leading-relaxed text-slate-400 pt-1">
-              Implementation routing preserves attribution tags to{' '}
+              The link to the{' '}
               <a
                 href={READINESS_SCAN.href}
                 data-cta-location="connect_readiness_note"
@@ -3147,7 +3147,7 @@ const ConnectPage = () => {
               >
                 Orion Intelligence Agency Readiness Scan
               </a>
-              {' '}without passing email addresses or personal details in URLs.
+              {' '}says that you came from this site. It carries no email address or personal details.
             </p>
           </div>
         </div>
@@ -3177,10 +3177,13 @@ const RolesPage = () => {
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="max-w-2xl">
-            <p className="folio-index text-copper-400 mb-1.5">HIRING &amp; TECHNICAL SCREENING // DUAL-TRACK</p>
+            <p className="folio-index text-copper-400 mb-1.5">Hiring</p>
             <h1 id="recruiter-fast-track-heading" className="text-2xl font-semibold text-white">
               {RECRUITER_FAST_TRACK.heading}
             </h1>
+            <p className="mt-2 text-base sm:text-lg font-medium leading-snug text-copper-300">
+              {RECRUITER_FAST_TRACK.headline}
+            </p>
             <p className="mt-2 text-sm sm:text-base leading-relaxed text-slate-200">
               {RECRUITER_FAST_TRACK.summary}
             </p>

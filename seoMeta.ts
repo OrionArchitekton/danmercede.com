@@ -20,6 +20,7 @@ import { THOUGHTS_META, GUIDES_META, DIAGRAMS_META, NOTES_SEO } from './constant
 import { PROOF_CASES } from './constants.cases.generated';
 import type { Diagram, Guide, NoteSeo, ProofCase, ThoughtMeta } from './types';
 import { KNOWLEDGE_GRAPH_CONTEXT } from './contentDiscovery';
+import { isThinEssay } from './essayIndexing';
 
 // Single source of truth for per-route <head> SEO meta. Consumed by BOTH the
 // runtime `usePageMeta` hook (App.tsx) and the build-time prerender injector
@@ -37,7 +38,7 @@ export const DEFAULT_TITLE =
   'Dan Mercede: Operator and Systems Builder';
 export const DEFAULT_ROBOTS = 'index, follow, max-image-preview:large';
 export const NOINDEX_ROBOTS = 'noindex, follow';
-export const THIN_ESSAY_WORD_THRESHOLD = 250;
+export { THIN_ESSAY_WORD_THRESHOLD } from './essayIndexing';
 
 // HTML comment anchors delimiting the swappable SEO block in index.html.
 // Verified to survive `vite build` (Vite preserves HTML comments).
@@ -255,7 +256,7 @@ export function thoughtMeta(
   if (!thought) {
     return { title: 'Thought Not Found | Dan Mercede' };
   }
-  const isThin = typeof thought.wordCount === 'number' && thought.wordCount < THIN_ESSAY_WORD_THRESHOLD;
+  const isThin = isThinEssay(thought);
   return {
     // No ": Thought" infix: the kind is already carried by the /thoughts/ path
     // and the Article schema, and the redundant token only eats title budget.
