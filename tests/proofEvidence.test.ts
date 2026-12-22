@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { PROOF_EVIDENCE } from '../constants';
 
@@ -31,7 +33,7 @@ const PLACEHOLDER = /<[a-z][a-z0-9_-]*>/i;
 // Re-pinned 2026-12-22 after running every command on /proof and correcting the
 // claims and commands whose printed result no longer matched the text.
 const EXPECTED_COMMAND_CONTRACT_DIGEST =
-  'b99694f64afba51613871ba325a6adcdcc72f6a8d4f84e59b351d1138263edbe';
+  '2b9bc2234317a289b132b22d8caf86a6f45f542c5970e25484263c74b8ce770b';
 // The published-article, showcase/works, and notes claims carry counts derived
 // from the corpus, which change with content syncs; the pin covers wording, not numbers.
 const DERIVED_ARTICLE_COUNTS = /^\d+ (individually addressable articles [^:]*: )\d+ (essays under \/thoughts and )\d+ (long-form guides under \/guides)/;
@@ -176,6 +178,38 @@ test('proof checks preserve command whitespace and name repeated source links', 
       evidenceSource.includes('{sourceLabel}'),
     'each accessible name must retain its visible label and add claim-specific context'
   );
+});
+
+// A count over several repositories or files is only a count when every lookup worked.
+// The commands run here with a stand-in `gh`: first all lookups work, then the first fails.
+test('a counting command says UNKNOWN and fails when an early lookup fails', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'proof-gh-'));
+  t.after(() => rmSync(dir, { recursive: true }));
+  writeFileSync(join(dir, 'gh'), `#!/bin/bash
+case "$*" in *"$FAIL_ON"*) echo "HTTP 404" >&2; exit 1;; esac
+case "$*" in
+  "run list"*) echo 1;;
+  "run view"*) echo "12 passed";;
+  *git/trees*) echo ".github/workflows/ci.yml";;
+  *) echo "def test_one():";;
+esac
+`, { mode: 0o755 });
+  const run = (command: string, failOn: string) =>
+    spawnSync('bash', ['-c', command], { encoding: 'utf8', env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, FAIL_ON: failOn } });
+  for (const [claim, first] of [
+    [/tests pass in CI across/, 'OrionArchitekton/notary'],
+    [/test functions across its/, 'test_graphql_helpers.py'],
+    [/ship no CI at all/, 'OrionArchitekton/failclosed/'],
+  ] as const) {
+    const command = commandClaims.find((c) => claim.test(c.claim))?.verify;
+    assert.ok(command, `a command claim matches ${claim}`);
+    const good = run(command, 'nothing fails');
+    assert.equal(good.status, 0, `${claim}: exit code when every lookup works`);
+    assert.doesNotMatch(good.stdout, /UNKNOWN/);
+    const bad = run(command, first);
+    assert.match(bad.stdout, /UNKNOWN/, `${claim}: the failed lookup is named`);
+    assert.notEqual(bad.status, 0, `${claim}: exit code when the first lookup fails`);
+  }
 });
 
 test('a claim naming several repositories cites a source for each of them', () => {

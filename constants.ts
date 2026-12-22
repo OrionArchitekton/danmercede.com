@@ -1250,7 +1250,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
         // extracts the per-repo pass counts from each run log rather than only
         // listing run ids, so the command establishes the numbers the claim asserts.
         verify:
-          'for r in notary reprise schemafit mcp-context-budget standing-questions fork-around-find-out orion-skills; do w=ci.yml; [ $r = orion-skills ] && w=tests.yml; id=$(gh run list -R OrionArchitekton/$r --workflow $w --branch main --status success --limit 1 --json databaseId --jq \'.[0].databaseId\'); echo "== $r"; gh run view $id -R OrionArchitekton/$r --log | grep -aE \'[0-9]+ passed|Tests [0-9]+ passed|Ran [0-9]+ test\'; done',
+          '(set -o pipefail; bad=0; for r in notary reprise schemafit mcp-context-budget standing-questions fork-around-find-out orion-skills; do w=ci.yml; [ $r = orion-skills ] && w=tests.yml; if id=$(gh run list -R OrionArchitekton/$r --workflow $w --branch main --status success --limit 1 --json databaseId --jq \'.[0].databaseId // empty\' 2>/dev/null) && [ -n "$id" ] && n=$(gh run view $id -R OrionArchitekton/$r --log 2>/dev/null | grep -aE \'[0-9]+ passed|Tests [0-9]+ passed|Ran [0-9]+ test\'); then echo "== $r"; echo "$n"; else echo "== $r UNKNOWN"; bad=1; fi; done; exit $bad)',
         verifyKind: 'command',
         sources: ['https://github.com/OrionArchitekton?tab=repositories'],
       },
@@ -1259,7 +1259,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
         claim:
           'failclosed defines 154 test functions across its 5 test files, read 2026-12-22.',
         verify:
-          'for f in test_graphql_helpers.py test_parse_codex_output.py test_resolve_bot_threads.py test_run_review_pipeline.py test_three_way_proof.py; do gh api repos/OrionArchitekton/failclosed/contents/$f --jq .content | base64 -d | grep -cE \'^[[:space:]]*def test_\'; done',
+          '(bad=0; for f in test_graphql_helpers.py test_parse_codex_output.py test_resolve_bot_threads.py test_run_review_pipeline.py test_three_way_proof.py; do if t=$(gh api -H \'Accept: application/vnd.github.raw\' repos/OrionArchitekton/failclosed/contents/$f 2>/dev/null); then echo "$f $(printf \'%s\' "$t" | grep -cE \'^[[:space:]]*def test_\')"; else echo "$f UNKNOWN"; bad=1; fi; done; exit $bad)',
         verifyKind: 'command',
         sources: ['https://github.com/OrionArchitekton/failclosed'],
       },
@@ -1302,11 +1302,10 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       },
       {
         kind: 'check',
-        // The strongest form of "the gates are real": a public run where one
-        // FIRED. Green CI has two indistinguishable causes (nothing to catch,
-        // or catching nothing); a red run on main removes the ambiguity.
+        // A red run on main, because a page of green runs alone cannot show
+        // whether CI ever stops anything.
         claim:
-          "The quality gates publicly fire rather than wave work through: reprise's CI history on main includes a push run that failed on 2026-07-26.",
+          "reprise's public CI history includes a push run on main that failed on 2026-07-26.",
         // The public run page and API show the result, not why it failed: the step
         // list is gone and GitHub deletes old logs, so the claim gives no reason.
         verify:
