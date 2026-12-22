@@ -44,7 +44,7 @@ test('the one-sheet copy follows the house voice', () => {
   assert.doesNotMatch(text, /[\u2013\u2014\u2015]/, 'no long dashes in public copy');
 });
 
-// The career record has gaps (2009 to 2011, 2014 to 2021): the sheet gives the dates, never a total.
+// Give the dates of the earlier work, never a total.
 test('the one-sheet gives no total of years in sales and finance', () => {
   const text = source().replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   assert.doesNotMatch(text, /\bfifteen years\b|\b15\+? years\b/i, 'no total of years');

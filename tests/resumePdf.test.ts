@@ -28,7 +28,7 @@ const FORBIDDEN_PATTERNS: Array<{ label: string; re: RegExp }> = [
   { label: 'direct Apple employment phrasing', re: /\b(?:at|for)\s+Apple\b/i },
   { label: 'direct Diageo employment phrasing', re: /field\s+sales\s+at\s+Diageo|\bat\s+Diageo\b/i },
   { label: 'wrong club city Carlsbad', re: /\bCarlsbad\b/i },
-  // The record has two gaps (2009 to 2011, 2014 to 2021): give the dates, never a total.
+  // Give the dates of the earlier work, never a total.
   { label: 'total of years in sales and finance', re: /\bfifteen\s+years\b|\b15\+?\s+years\b|\byears\s+prior\b/i },
   { label: 'engineering-only role targets', re: /Forward-Deployed/i },
   // A version number goes out of date with the next release; names and counts are enough.
