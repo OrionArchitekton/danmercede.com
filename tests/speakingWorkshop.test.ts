@@ -221,6 +221,16 @@ test('the companion page renders the locked facts, carries no placeholder text, 
   assert.ok(!LONG_DASH_RE.test(out));
 });
 
+test('the page says once, in the header, which conference passes include the workshop', () => {
+  // Dan's approved words (2026-12-22); the conference feed lists the PRO and PREMIUM passes.
+  const line = 'Open to PRO and PREMIUM pass holders';
+  assert.equal(OPSWORLD_2027_WORKSHOP.event.passNote, line);
+  const out = html(React.createElement(WorkshopView, { workshop: OPSWORLD_2027_WORKSHOP }), WORKSHOP_ROUTE);
+  const header = out.slice(out.indexOf('<header'), out.indexOf('</header>'));
+  assert.ok(header.includes(`>${line}</p>`), 'the pass line is its own paragraph in the header');
+  assert.equal(out.split(line).length - 1, 1, 'and appears once');
+});
+
 // The five open slots, filled or not, in every combination.
 const SLOT_VALUES = {
   deliverablesDetail: 'Fixture deliverables detail',
