@@ -125,7 +125,7 @@ test('composer draft text never reaches a GA payload, and both drafts still open
       typeInto(container.querySelector('#inquiry-org') as HTMLInputElement, TYPED.organization);
       typeInto(container.querySelector('#inquiry-message') as HTMLTextAreaElement, TYPED.message);
     });
-    assert.match(container.textContent ?? '', /Test Person 0123/, 'typing must reach the composer (subject preview)');
+    assert.match(container.textContent ?? '', /Test Person 0123/, 'typing must reach the composer (subject line)');
 
     const before = win.dataLayer!.length;
     await React.act(async () => { mailLink.click(); });
@@ -196,7 +196,7 @@ test('an empty message opens nothing and still leaks nothing', async () => {
     });
     await React.act(async () => { findLink(container, 'Compose in Gmail').click(); });
     assert.deepEqual(opened, [], 'no draft opens without a message');
-    assert.match(container.textContent ?? '', /Add a short message first/);
+    assert.match(container.textContent ?? '', /Write a short message first/);
     for (const payload of requestPayloads()) {
       for (const needle of leakNeedles()) assert.equal(payload.includes(needle), false, `GA payload leaks "${needle}"`);
     }
@@ -280,7 +280,7 @@ test('a throwing analytics callback never stops the draft from opening', async (
 test('the composer defaults to a speaking inquiry unless the hiring route is chosen', async () => {
   const container = win.document.getElementById('root') as HTMLElement;
   const preview = () => {
-    const match = (container.textContent ?? '').match(/Subject preview:\s*(\w+ inquiry)/);
+    const match = (container.textContent ?? '').match(/Subject:\s*(\w+ inquiry)/);
     return match ? match[1] : null;
   };
   for (const [intent, expected] of [

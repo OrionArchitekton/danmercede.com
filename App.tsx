@@ -3073,7 +3073,7 @@ const ConnectPage = () => {
               </button>
             </div>
             <p className="text-xs text-slate-300">
-              Previewing route: <span className="text-copper-300 font-mono">{selectedIntent?.label}</span>
+              Reason: <span className="text-copper-300 font-mono">{selectedIntent?.label}</span>
               {'subject' in selectedIntent && selectedIntent.subject ? (
                 <span className="block font-mono text-slate-200 mt-1">Subject: {selectedIntent.subject}</span>
               ) : null}
@@ -3136,7 +3136,7 @@ const ConnectPage = () => {
               );
             })}
             <p className="text-xs leading-relaxed text-slate-400 pt-1">
-              Implementation routing preserves attribution tags to{' '}
+              The link to the{' '}
               <a
                 href={READINESS_SCAN.href}
                 data-cta-location="connect_readiness_note"
@@ -3147,7 +3147,7 @@ const ConnectPage = () => {
               >
                 Orion Intelligence Agency Readiness Scan
               </a>
-              {' '}without passing email addresses or personal details in URLs.
+              {' '}says that you came from this site. It carries no email address or personal details.
             </p>
           </div>
         </div>

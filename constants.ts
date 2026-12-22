@@ -478,7 +478,8 @@ export const CONTACT_INTENTS: {
   {
     id: "employment",
     label: "Hiring or team roles",
-    detail: "Full-time or contract roles in AI systems, platform, or forward-deployed engineering.",
+    // Dan's own words (2026-12-22).
+    detail: "I help teams adopt AI, improve operations and put new workflows into practice. I'm open to full-time and contract roles.",
     subject: "Role inquiry",
   },
 ];
@@ -1256,7 +1257,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'failclosed defines 145 test functions across its 5 test files, read 2026-12-21. Some run with several inputs, so a full run counts 197 tests.',
+          'failclosed defines 154 test functions across its 5 test files, read 2026-12-22. Some run with several inputs, so a full run counts 206 tests.',
         verify:
           'for f in test_graphql_helpers.py test_parse_codex_output.py test_resolve_bot_threads.py test_run_review_pipeline.py test_three_way_proof.py; do gh api repos/OrionArchitekton/failclosed/contents/$f --jq .content | base64 -d | grep -cE \'^[[:space:]]*def test_\'; done',
         verifyKind: 'command',
@@ -1316,7 +1317,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          "failclosed's enforcement contract is runnable by any stranger: a fresh clone passes its suite of 197 tests, which includes tests asserting that unparseable and schema-invalid reviewer output blocks a MERGE_READY verdict, read 2026-12-21.",
+          "failclosed's enforcement contract is runnable by any stranger: a fresh clone passes its suite of 206 tests, which includes tests asserting that unparseable and schema-invalid reviewer output blocks a MERGE_READY verdict, read 2026-12-22.",
         verify:
           "git clone --depth 1 https://github.com/OrionArchitekton/failclosed && cd failclosed && python3 -m venv .venv && .venv/bin/pip install -q pytest && .venv/bin/python -m pytest -o addopts='' -q",
         verifyKind: 'command',

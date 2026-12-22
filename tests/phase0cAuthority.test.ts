@@ -14,6 +14,7 @@ import {
   IDENTITY_LINE,
   PROOF_EVIDENCE,
   PUBLISHED_PACKAGES,
+  EMPLOYMENT_INTENT,
   RECRUITER_FAST_TRACK,
   RESUME_PDF_PATH,
   UPSTREAM_PROOF_PRS,
@@ -112,17 +113,17 @@ test('D4 + D6: EcosystemMap shows 3 entities, OIA title is Principal AI Systems 
   );
 });
 
-test('D3 + D9: ConnectComposer renders zero-backend controls, all 27 guides resolve work mappings, and Footer has 3 columns with Dev.to', () => {
+test('D3 + D9: ConnectComposer renders its browser-only controls, all guides resolve work mappings, and Footer has 3 columns with Dev.to', () => {
   assert.equal(RESUME_PDF_PATH, '/assets/Dan_Mercede_Resume.pdf');
   assert.equal(RECRUITER_FAST_TRACK.proofPills.length, 4);
 
   const composerHtml = renderToStaticMarkup(
     React.createElement(MemoryRouter, { initialEntries: ['/connect'] }, React.createElement(ConnectComposer)),
   );
-  assert.match(composerHtml, /Quick inquiry composer/i);
+  assert.match(composerHtml, />Write to Dan</);
   assert.match(composerHtml, /mailto:contact@danmercede\.com/);
   assert.match(composerHtml, /mail\.google\.com\/mail\/\?view=cm/);
-  assert.match(composerHtml, /Copy formatted inquiry/);
+  assert.match(composerHtml, /Copy the text/);
   assert.match(composerHtml, /orionintelligenceagency\.com\/readiness-scan/);
   assert.match(composerHtml, /orionintelligenceagency\.com\/contact/);
 
@@ -156,6 +157,26 @@ test('D3 + D9: ConnectComposer renders zero-backend controls, all 27 guides reso
   assert.match(appSrc, /<ConnectComposer\b/);
   const thoughtsSection = appSrc.slice(appSrc.indexOf('const ThoughtsPage'), appSrc.indexOf('const ThoughtDetailPage'));
   assert.match(thoughtsSection, /<FollowFieldNotes\s*\/>/);
+});
+
+// Dan 2026-12-22: plain words on the contact page, his own hiring line, and an
+// email address that works without the form.
+test('the contact page speaks plainly, carries the hiring line and keeps the direct email', () => {
+  assert.equal(
+    EMPLOYMENT_INTENT.detail,
+    "I help teams adopt AI, improve operations and put new workflows into practice. I'm open to full-time and contract roles.",
+  );
+  const composerHtml = renderToStaticMarkup(
+    React.createElement(MemoryRouter, { initialEntries: ['/connect'] }, React.createElement(ConnectComposer)),
+  );
+  const visible = composerHtml.replace(/<[^>]+>/g, ' ');
+  const placeholders = [...composerHtml.matchAll(/(?:placeholder|aria-label)="([^"]*)"/g)].map((m) => m[1]).join(' ');
+  assert.doesNotMatch(`${visible} ${placeholders}`, /zero-backend|composer|\broute\b|formatted|prefilled|\bFDE\b|\/\//i);
+
+  const appSrc = fs.readFileSync(path.join(root, 'App.tsx'), 'utf8');
+  const connect = appSrc.slice(appSrc.indexOf('const ConnectPage ='), appSrc.indexOf('const RolesPage ='));
+  assert.match(connect, /href=\{`mailto:\$\{CONTACT_EMAIL\}`\}\s+data-cta-location="connect_direct_email"/);
+  assert.doesNotMatch(connect, /Previewing route|Implementation routing|attribution tags/);
 });
 
 test('Proof EvidenceSection emits anchor-safe tier ids (including #independent) with sticky-bar scroll margin', () => {

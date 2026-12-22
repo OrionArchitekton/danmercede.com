@@ -28,10 +28,10 @@ const commandClaims = checks.filter((c) => c.verifyKind === 'command');
 // A verify a reader cannot literally run. `<repo>` / `<id>` style templates are
 // the specific shape that slipped through the first version of this test.
 const PLACEHOLDER = /<[a-z][a-z0-9_-]*>/i;
-// Re-pinned 2026-12-21 after running every command on /proof and correcting the
+// Re-pinned 2026-12-22 after running every command on /proof and correcting the
 // claims and commands whose printed result no longer matched the text.
 const EXPECTED_COMMAND_CONTRACT_DIGEST =
-  '3af692b58833d6031689af979710a213a7c93059f4bcf5a3d0a17f141d4eb69f';
+  '220b7f6ab906a6cbf0deb51fe0a87aa9c17e61cedb64ed87b46f46ed2c40377f';
 // The published-article, showcase/works, and notes claims carry counts derived
 // from the corpus, which change with content syncs; the pin covers wording, not numbers.
 const DERIVED_ARTICLE_COUNTS = /^\d+ (individually addressable articles [^:]*: )\d+ (essays under \/thoughts and )\d+ (long-form guides under \/guides)/;
