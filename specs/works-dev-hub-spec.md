@@ -22,7 +22,7 @@ second `/thoughts`:
 | Unit | **Essays** (long-form doctrine/architecture) | **Artifacts** (repos, tools, skills to clone/run) |
 | Owns | The full essay corpus — every `/thoughts/<slug>`, the 25-essay library + category filter | The build proof (`WORKS`) + hub pointers |
 | Audience | Idea evaluators / enterprise | IC-hunt (hiring managers) + speaking organizers |
-| CTA | (none on-page; the enterprise Readiness Scan is HOMEPAGE-only) | Available for staff/principal AI-systems roles + speaking |
+| CTA | (none on-page; the enterprise Readiness Scan is HOMEPAGE-only) | Available for AI adoption, implementation, and operations roles, and for speaking |
 
 **Rule:** `/works` references essays ONLY via a **hard-capped (3-5) curated pointer** →
 `/thoughts/<slug>`. It hosts NO essay bodies and re-creates NO library/filter. `/thoughts` stays
@@ -63,8 +63,8 @@ nav-label change; URL-param filter on `/thoughts`; new `WORKS` entries; any new 
   the governed-agentic-systems thesis), never ship date. Every `WORKS` slug appears exactly once
   (test); `worksByPriority` throws on a work missing from the list, so a new ship is placed
   deliberately instead of landing at an arbitrary position.
-- `export const WORKS_HUB = { availability: "Available for staff/principal AI-systems roles and
-  speaking.", contactHref: "/connect", githubUrl: "https://github.com/OrionArchitekton",
+- `export const WORKS_HUB = { availability: "Available for AI adoption, implementation, and
+  operations roles, and for speaking.", contactHref: "/connect", githubUrl: "https://github.com/OrionArchitekton",
   signalUrl: "https://danmercede.online" }` (exact copy operator-tunable).
 
 ### 3.2 React `WorksPage` (`App.tsx`)

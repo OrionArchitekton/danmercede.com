@@ -57,7 +57,7 @@ test('WORKS_HUB carries the single CTA copy + contact/outbound rail', () => {
 test('WORKS_HUB.pilot adds a second qualifier without touching the roles line', () => {
   assert.equal(
     WORKS_HUB.availability,
-    'Available for staff/principal AI-systems roles and speaking.',
+    'Available for AI adoption, implementation, and operations roles, and for speaking.',
     'the roles availability line must stay byte-identical; the pilot line is additive',
   );
   assert.ok(

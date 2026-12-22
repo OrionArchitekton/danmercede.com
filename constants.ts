@@ -3,6 +3,7 @@ import { THOUGHTS } from './constants.generated';
 import { GUIDES } from './constants.guides.generated';
 import { THOUGHTS_META, GUIDES_META, DIAGRAMS_META, NOTES_SEO } from './constants.meta.generated';
 import { WORKS_SHOWCASE_SUMMARIES } from './worksShowcaseIndex';
+import { isThinEssay } from './essayIndexing';
 import { PUBLIC_MAILING_ADDRESS } from './analytics/newsletterConfig';
 export { PUBLIC_MAILING_ADDRESS };
 
@@ -377,6 +378,7 @@ export const PUBLISHED_PACKAGES = [
   { name: "orion-handoff", registry: "PyPI", href: "https://pypi.org/project/orion-handoff/" },
   { name: "orion-phone", registry: "PyPI", href: "https://pypi.org/project/orion-phone/" },
   { name: "orion-worktree-report", registry: "PyPI", href: "https://pypi.org/project/orion-worktree-report/" },
+  { name: "orion-browser-oss", registry: "PyPI", href: "https://pypi.org/project/orion-browser-oss/" },
   { name: "agent-demo-video", registry: "npm", href: "https://www.npmjs.com/package/agent-demo-video" },
 ] as const;
 
@@ -394,7 +396,7 @@ export const ABOUT_BIO = {
       heading: "Operating background",
       paragraphs: [
         "At 24 Hour Fitness from 2021 to 2025, I moved up from sales to General Manager of the Escondido club, where I owned a $3M+ annual P&L and led a team of about 20. I built the KPI dashboards and CRM automation the club ran on. I was named Sales Manager of the Year in 2022 and 2023, and General Manager of the Year in 2024.",
-        "Before that I spent fifteen years in sales and financial operations: representing Apple as a field sales rep with Mosaic Sales Solutions and Diageo via Mosaic (2006-2009), and financial reporting and analysis at Nestl\u00e9 USA (2011-2014). I hold a B.A. in Economics from Queen's University.",
+        "Before that I worked in sales and financial operations: representing Apple as a field sales rep with Mosaic Sales Solutions and Diageo via Mosaic (2006-2009), and financial reporting and analysis at Nestl\u00e9 USA (2011-2014). I hold a B.A. in Economics from Queen's University.",
       ],
     },
     {
@@ -438,14 +440,15 @@ export const RESUME_PDF_PATH = "/assets/Dan_Mercede_Resume.pdf";
 
 export const RECRUITER_FAST_TRACK = {
   heading: "Recruiter & Role-Fit Fast-Track",
+  headline: "Operator & Systems Builder | AI Adoption, Implementation & Business Operations",
   summary:
-    "Open to Staff / Principal AI Systems, Platform, and Forward-Deployed Engineering roles (full-time or contract) alongside scoped consulting through Orion Intelligence Agency.",
+    "Open to full-time and contract roles in AI adoption, implementation, and business operations, alongside scoped consulting through Orion Intelligence Agency.",
   logistics:
-    "US-based, remote-friendly. Available for direct engineering leadership and hands-on architecture discussions. Prior studio architecture contract (April to July 2026) is NDA-protected on client name and terms; public technical proof is runnable at /proof.",
+    "US-based, remote-friendly. Happy to talk about running an operation, rolling out AI, and the engineering behind it. Prior studio architecture contract (April to July 2026) is NDA-protected on client name and terms; public technical proof is runnable at /proof.",
   proofPills: [
     "$3M+ annual P&L GM",
     "5 merged upstream OSS PRs",
-    "6 PyPI / npm packages",
+    `${PUBLISHED_PACKAGES.length} PyPI / npm packages`,
     "NODES '26 · OpsWorld '27",
   ],
 } as const;
@@ -476,7 +479,8 @@ export const CONTACT_INTENTS: {
   {
     id: "employment",
     label: "Hiring or team roles",
-    detail: "Full-time or contract roles in AI systems, platform, or forward-deployed engineering.",
+    // Wording of 2026-12-22.
+    detail: "I help teams adopt AI, improve operations and put new workflows into practice. I'm open to full-time and contract roles.",
     subject: "Role inquiry",
   },
 ];
@@ -571,7 +575,7 @@ export const RESOURCES: Resource[] = [
   },
   {
     title: "Candidate Resume (1-Page PDF)",
-    description: "ATS-friendly public candidate resume (zero private PII): $3M+ annual P&L general management, AI systems architecture, 5 merged upstream open-source PRs, 6 published PyPI/npm packages, and NODES 2026 / OpsWorld 2027 speaking.",
+    description: "ATS-friendly public candidate resume (zero private PII): $3M+ annual P&L general management, AI systems architecture, 5 merged upstream open-source PRs, published PyPI/npm packages, and NODES 2026 / OpsWorld 2027 speaking.",
     category: "sales-collateral",
     fileName: "Dan_Mercede_Resume.pdf",
     downloadLabel: "Candidate resume (PDF)",
@@ -1139,7 +1143,7 @@ export const guideMatchesLens = (guide: { slug: string }, lensId: GuideLensId): 
 // outbound rail. Copy is operator-tunable. Consumed by BOTH the React WorksPage
 // and the crawler bake so the visible and baked renders cannot drift.
 export const WORKS_HUB = {
-  availability: 'Available for staff/principal AI-systems roles and speaking.',
+  availability: 'Available for AI adoption, implementation, and operations roles, and for speaking.',
   // Secondary, additive qualifier. Deliberately does NOT replace the roles line:
   // both lanes stay open and a single CTA that tried to serve both would dilute each.
   // Describes a deliverable, never a guaranteed outcome. Routes to the OIA audit
@@ -1160,9 +1164,10 @@ export const WORKS_HUB = {
 // Do not add a line here without a `verify` a stranger can run.
 // tests/proofEvidence.test.ts enforces that, and enforces that the limits tier
 // stays non-empty: a proof page that only lists wins is marketing.
-// Same rule as the sitemap's thoughtPaths() and guidePaths() in seoMeta.ts
-// (which imports this module, so it cannot be imported here).
-const PUBLISHED_ESSAYS = THOUGHTS_META.filter((t) => t.slug).length;
+// Same rule as the sitemap's indexableThoughtPaths() and guidePaths() in seoMeta.ts
+// (which imports this module, so it cannot be imported here): a thin essay is not
+// in the sitemap, so it is not counted.
+const PUBLISHED_ESSAYS = THOUGHTS_META.filter((t) => t.slug && !isThinEssay(t)).length;
 const PUBLISHED_GUIDES = GUIDES_META.filter((g) => g.slug).length;
 const PUBLISHED_NOTES = NOTES_SEO.filter((n) => n.slug).length;
 const PUBLISHED_SHOWCASE_MODULES = WORKS_SHOWCASE_SUMMARIES.length;
@@ -1240,20 +1245,22 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          '602 tests pass in CI across 7 public repositories: notary 159, reprise 105, orion-skills 98, schemafit 90, mcp-context-budget 56, standing-questions 55, fork-around-find-out 39, read 2026-09-29.',
-        // Extracts the per-repo pass counts from each run log rather than only
+          '721 tests pass in CI across 7 public repositories: orion-skills 210, notary 159, reprise 105, schemafit 91, mcp-context-budget 56, standing-questions 55, fork-around-find-out 45, read 2026-12-21.',
+        // Names the test workflow, because the newest green run on main can be
+        // GitHub's own dependency-graph job, which runs no tests. Then it
+        // extracts the per-repo pass counts from each run log rather than only
         // listing run ids, so the command establishes the numbers the claim asserts.
         verify:
-          'for r in notary reprise schemafit mcp-context-budget standing-questions fork-around-find-out orion-skills; do id=$(gh run list -R OrionArchitekton/$r --branch main --status success --limit 1 --json databaseId --jq \'.[0].databaseId\'); echo "== $r"; gh run view $id -R OrionArchitekton/$r --log | grep -aE \'[0-9]+ passed|Tests [0-9]+ passed|Ran [0-9]+ test\'; done',
+          '(set -o pipefail; bad=0; for r in notary reprise schemafit mcp-context-budget standing-questions fork-around-find-out orion-skills; do w=ci.yml; [ $r = orion-skills ] && w=tests.yml; if id=$(gh run list -R OrionArchitekton/$r --workflow $w --branch main --status success --limit 1 --json databaseId --jq \'.[0].databaseId // empty\' 2>/dev/null) && [ -n "$id" ] && n=$(gh run view $id -R OrionArchitekton/$r --log 2>/dev/null | grep -aE \'[0-9]+ passed|Tests [0-9]+ passed|Ran [0-9]+ test\'); then echo "== $r"; echo "$n"; else echo "== $r UNKNOWN"; bad=1; fi; done; exit $bad)',
         verifyKind: 'command',
         sources: ['https://github.com/OrionArchitekton?tab=repositories'],
       },
       {
         kind: 'check',
         claim:
-          'failclosed contains exactly 59 test definitions across its 3 test files, matching the 59 tests its CI run executes.',
+          'failclosed defines 154 test functions across its 5 test files, read 2026-12-22.',
         verify:
-          'for f in test_graphql_helpers.py test_parse_codex_output.py test_resolve_bot_threads.py; do gh api repos/OrionArchitekton/failclosed/contents/$f --jq .content | base64 -d | grep -cE \'^[[:space:]]*def test_\'; done',
+          '(bad=0; for f in test_graphql_helpers.py test_parse_codex_output.py test_resolve_bot_threads.py test_run_review_pipeline.py test_three_way_proof.py; do if t=$(gh api -H \'Accept: application/vnd.github.raw\' repos/OrionArchitekton/failclosed/contents/$f 2>/dev/null); then echo "$f $(printf \'%s\' "$t" | grep -cE \'^[[:space:]]*def test_\')"; else echo "$f UNKNOWN"; bad=1; fi; done; exit $bad)',
         verifyKind: 'command',
         sources: ['https://github.com/OrionArchitekton/failclosed'],
       },
@@ -1276,38 +1283,41 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       },
       {
         kind: 'check',
-        // Narrowed deliberately. A reader can see the workflow requests an OIDC
-        // token and references no API-token secret. Nobody outside the org can
-        // enumerate stored Actions secrets, so a stronger "no token is stored"
-        // phrasing would assert more than its own check can establish.
+        // The proof is PyPI's own record for each released file, not the workflow
+        // file on main, which says nothing about a past release. The command reads
+        // the record of every file in the latest release of all six packages, prints
+        // one line per file, and stops with an error when a file has no GitHub record.
         claim:
-          'Both published packages release through PyPI Trusted Publishing. Both release workflows request an OIDC id-token and reference no API-token secret.',
+          'Every file in the latest release of each of my 6 packages on PyPI has a PyPI publishing record that names the GitHub repository and the workflow it came from, read 2026-12-22.',
         verify:
-          'for r in schemafit mcp-context-budget; do echo "== $r"; curl -s https://raw.githubusercontent.com/OrionArchitekton/$r/main/.github/workflows/release.yml | grep -nE \'id-token|secrets\\.\'; done',
+          `python3 -c "import json,urllib.request as u; get=lambda a:json.load(u.urlopen(u.Request('https://pypi.org/'+a,headers={'Accept':'application/vnd.pypi.integrity.v1+json, application/json'}))); names='schemafit mcp-context-budget orion-handoff orion-phone orion-worktree-report orion-browser-oss'.split(); files=[(p,d['info']['version'],f['filename']) for p in names for d in [get('pypi/'+p+'/json')] for f in d['urls']]; assert {f[0] for f in files}==set(names); rows=[(f,[b['publisher'] for b in get('integrity/'+'/'.join(f)+'/provenance')['attestation_bundles'] if b['publisher']['kind']=='GitHub'][0]) for f in files]; [print(f[2],r['repository'],r['workflow']) for f,r in rows]"`,
         verifyKind: 'command',
         sources: [
-          'https://github.com/OrionArchitekton/schemafit/blob/main/.github/workflows/release.yml',
-          'https://github.com/OrionArchitekton/mcp-context-budget/blob/main/.github/workflows/release.yml',
+          'https://pypi.org/project/schemafit/#files',
+          'https://pypi.org/project/mcp-context-budget/#files',
+          'https://pypi.org/project/orion-handoff/#files',
+          'https://pypi.org/project/orion-phone/#files',
+          'https://pypi.org/project/orion-worktree-report/#files',
+          'https://pypi.org/project/orion-browser-oss/#files',
         ],
       },
       {
         kind: 'check',
-        // The strongest form of "the gates are real": a public run where one
-        // FIRED. Green CI has two indistinguishable causes (nothing to catch,
-        // or catching nothing); a red run on main removes the ambiguity.
+        // A red run on main, because a page of green runs alone cannot show
+        // whether CI ever stops anything.
         claim:
-          "The quality gates publicly fire rather than wave work through: reprise's CI history on main includes a push run where the Typecheck step failed the build, on 2026-07-26.",
-        // The run page renders step names client-side only, so the check reads
-        // the public jobs API, which needs no authentication.
+          "reprise's public CI history includes a push run on main that failed on 2026-07-26.",
+        // The public run page and API show the result, not why it failed: the step
+        // list is gone and GitHub deletes old logs, so the claim gives no reason.
         verify:
-          'curl -s https://api.github.com/repos/OrionArchitekton/reprise/actions/runs/30221340528 | python3 -c "import json,sys;r=json.load(sys.stdin);print(r[\'head_branch\'],r[\'event\'],r[\'created_at\'][:10],r[\'conclusion\'])"; curl -s https://api.github.com/repos/OrionArchitekton/reprise/actions/runs/30221340528/jobs | python3 -c "import json,sys;j=json.load(sys.stdin)[\'jobs\'][0];print(j[\'name\'],j[\'conclusion\'],[s[\'name\'] for s in j[\'steps\'] if s[\'conclusion\']==\'failure\'])"',
+          'curl -s https://api.github.com/repos/OrionArchitekton/reprise/actions/runs/30221340528 | python3 -c "import json,sys;r=json.load(sys.stdin);print(r[\'head_branch\'],r[\'event\'],r[\'created_at\'][:10],r[\'conclusion\'])"',
         verifyKind: 'command',
         sources: ['https://github.com/OrionArchitekton/reprise/actions/runs/30221340528'],
       },
       {
         kind: 'check',
         claim:
-          "failclosed's enforcement contract is runnable by any stranger: a fresh clone passes its 59-test suite, which includes tests asserting that unparseable and schema-invalid reviewer output blocks a MERGE_READY verdict, read 2026-09-29.",
+          "failclosed's enforcement contract is runnable by any stranger: a fresh clone passes its suite of 206 tests, which includes tests asserting that unparseable and schema-invalid reviewer output blocks a MERGE_READY verdict, read 2026-12-22.",
         verify:
           "git clone --depth 1 https://github.com/OrionArchitekton/failclosed && cd failclosed && python3 -m venv .venv && .venv/bin/pip install -q pytest && .venv/bin/python -m pytest -o addopts='' -q",
         verifyKind: 'command',
@@ -1347,7 +1357,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
     claims: [
       {
         kind: 'check',
-        // Counted from the corpus the sitemap is built from (seoMeta thoughtPaths
+        // Counted with the rule the sitemap uses (seoMeta indexableThoughtPaths
         // and guidePaths), so the numbers follow every content sync.
         claim:
           `${PUBLISHED_ESSAYS + PUBLISHED_GUIDES} individually addressable articles are self-published on danmercede.com: ${PUBLISHED_ESSAYS} essays under /thoughts and ${PUBLISHED_GUIDES} long-form guides under /guides, each enumerated in the public sitemap, counted when this page was built.`,
@@ -1370,7 +1380,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'A public speaker profile exists on Sessionize, listing speaking topics across AI governance and agentic systems. A self-managed profile, not third-party recognition.',
+          'A public speaker profile exists on Sessionize, listing topics that include AI agents, the Model Context Protocol, knowledge graphs, and human in the loop, read 2026-12-21. A self-managed profile, not third-party recognition.',
         verify: 'https://sessionize.com/dan-mercede/',
         verifyKind: 'url',
         sources: ['https://sessionize.com/dan-mercede/'],
@@ -1413,7 +1423,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'Orion Intelligence Agency, the consulting lane I operate, publishes 23 individually addressable insight articles on its live site, each listed in the public sitemap, read 2026-09-29.',
+          'Orion Intelligence Agency, the consulting lane I operate, publishes 29 individually addressable insight articles on its live site, each listed in the public sitemap, read 2026-12-21.',
         verify:
           "curl -s https://www.orionintelligenceagency.com/sitemap-0.xml | grep -c 'insights/'",
         verifyKind: 'command',
@@ -1424,12 +1434,12 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       },
       {
         kind: 'check',
-        // Re-verified 2026-12-05 against live OIA /sample-diagnostic (which replaced the
-        // retired /case-studies route). Both disclaimer badges reproduce cleanly in text.
+        // Re-verified 2026-12-21 against live OIA /sample-diagnostic (which replaced the
+        // retired /case-studies route). Both labels reproduce cleanly in text.
         claim:
-          "OIA's sample-diagnostic page publishes a synthetic reference walkthrough under explicit disclaimers: FIRST-PARTY DEMONSTRATION SPECIMEN and NOT A CASE STUDY.",
+          "OIA's sample-diagnostic page publishes a synthetic sample report under explicit labels: ILLUSTRATIVE SPECIMEN and NOT A REAL CLIENT, read 2026-12-21.",
         verify:
-          "curl -s https://www.orionintelligenceagency.com/sample-diagnostic | sed 's/<[^>]*>/ /g' | tr -s ' ' | grep -oE 'FIRST-PARTY DEMONSTRATION SPECIMEN|NOT A CASE STUDY' | sort -u",
+          "curl -s https://www.orionintelligenceagency.com/sample-diagnostic | sed 's/<[^>]*>/ /g' | tr -s ' ' | grep -oE 'ILLUSTRATIVE SPECIMEN|NOT A REAL CLIENT' | sort -u",
         verifyKind: 'command',
         sources: ['https://www.orionintelligenceagency.com/sample-diagnostic'],
       },
@@ -1463,11 +1473,11 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          '6 of the 14 tool repositories ship no CI at all: engram, proctor, agent-demo-video, invisible-hand, plainspeak, and whisperways.',
+          '5 of the 14 tool repositories in this check ship no CI at all: engram, proctor, agent-demo-video, invisible-hand, and whisperways, read 2026-12-22.',
         // Iterates the full 14-repo corpus the claim is measured against, so the
         // denominator is established by the command rather than asserted by me.
         verify:
-          'for r in failclosed orion-skills schemafit mcp-context-budget engram notary proctor reprise agent-demo-video invisible-hand plainspeak standing-questions whisperways fork-around-find-out; do printf "%s " "$r"; gh api repos/OrionArchitekton/$r/contents/.github/workflows --jq \'[.[].name]|join(",")\' 2>/dev/null || echo "NO CI"; done',
+          '(bad=0; for r in failclosed orion-skills schemafit mcp-context-budget engram notary proctor reprise agent-demo-video invisible-hand plainspeak standing-questions whisperways fork-around-find-out; do if f=$(gh api "repos/OrionArchitekton/$r/git/trees/HEAD?recursive=1" --jq \'if .truncated then error("cut off") else [.tree[].path|select(startswith(".github/workflows/"))]|join(",") end\' 2>/dev/null); then echo "$r ${f:-NO CI}"; else echo "$r UNKNOWN"; bad=1; fi; done; exit $bad)',
         verifyKind: 'command',
         sources: ['https://github.com/OrionArchitekton?tab=repositories'],
       },
