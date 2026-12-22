@@ -40,6 +40,7 @@ export interface WorkshopPage {
     venue: string;
     attendance: string;
     format: string;
+    passNote: string;
     sessionsUrl: string;
   };
   build: {
@@ -100,6 +101,7 @@ export const OPSWORLD_2027_WORKSHOP: WorkshopPage = {
     venue: 'Santa Clara Convention Center',
     attendance: 'Live, in person',
     format: '50-minute hands-on workshop; attendees follow along on their laptops',
+    passNote: 'Open to PRO and PREMIUM pass holders',
     sessionsUrl: OPSWORLD_TALK.scheduleUrl,
   },
   build: {
@@ -189,7 +191,7 @@ export const OPSWORLD_2027_WORKSHOP: WorkshopPage = {
     organization: 'Orion Intelligence Agency',
     paragraphs: [
       'Operator first, then builder. Dan builds AI workflows with clear ownership: the first working version, then the tools, controls, and handoffs that keep it running.',
-      'From 2021 to 2025 he was General Manager at 24 Hour Fitness in Escondido, California, with full $3M+ annual P&L ownership and a team of about 20. He has built AI systems full time since 2025, and the reusable parts ship as open-source tools, including failclosed (merge admission for AI-written code), schemafit (structured-output schema linting, on PyPI), and mcp-context-budget (MCP tool-surface budget checks, on PyPI).',
+      'At 24 Hour Fitness from 2021 to 2025, Dan moved up from sales to General Manager of the Escondido club, where he owned a $3M+ annual P&L and led a team of about 20. He has built AI systems full time since 2025, and the reusable parts ship as open-source tools, including failclosed (merge admission for AI-written code), schemafit (structured-output schema linting, on PyPI), and mcp-context-budget (MCP tool-surface budget checks, on PyPI).',
     ],
     recognition: [
       "Speaker, NODES 2026 by Neo4j (November 12, 2026): Don't Flatten the Tree: Ingesting Branched Conversations into a Knowledge Graph",

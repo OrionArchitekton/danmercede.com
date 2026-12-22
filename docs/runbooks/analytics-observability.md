@@ -7,6 +7,8 @@ references:
   - components/GateSimulator.tsx
   - analytics/gaConfig.ts
   - analytics/cfBeacon.ts
+  - analytics/privacySignals.ts
+  - analytics/referrerPolicy.ts
   - App.tsx
   - .env.example
   - public/llms.txt
@@ -192,6 +194,32 @@ ingestion immediately, also disable or delete the danmercede.com site in Cloudfl
 Analytics. Verify with a fresh page (no beacon request).
 
 ---
+
+## Privacy signals and referrers
+
+- **Global Privacy Control and Do Not Track** (`analytics/privacySignals.ts`): when either
+  one is there as the page loads, neither Google Analytics nor the Cloudflare beacon
+  loads, and no page view or click is sent. A signal that is switched on during a visit
+  counts from the next page load: a script that is already loaded is not unloaded. (Our
+  own page views and events read the signal again each time.)
+- **Known limit:** the page can only act on a signal the browser shows it (`navigator`).
+  A few unusual setups send `Sec-GPC` or `DNT` only with the request. The pages are static
+  and cached, so those are not recognized.
+- **Checking by hand:** use a browser with both signals off, or the live proof below shows
+  nothing. With a signal on, the Network tab must show no request to
+  `googletagmanager.com`, `google-analytics.com` or `cloudflareinsights.com`.
+- **Referrers** (`analytics/referrerPolicy.ts`): the page context, `cta_click` and the
+  beacon read a referrer with one policy. When the hostname matches a recognized pattern
+  of a phone number or a spelled-out address, when a number is split over the port, the
+  path and the campaign tags, or when the referrer cannot be read, Google Analytics gets `(redacted)`, and
+  the beacon does not load. Unusual spellings that match no pattern still pass. Only web
+  pages and `android-app:` referrers are read; any other scheme is redacted.
+- The field is not left out: Google Analytics fills a missing `page_referrer` from the raw
+  `document.referrer`. Its real script keeps `(redacted)` as written (checked on
+  2026-12-22 in Chrome, with every request blocked).
+- **The cost:** a site whose name reads like a spelled-out address, such as
+  `shop-at-home.example.com`, is redacted too. The beacon stays off for that visit's first
+  page load, so Cloudflare does not count it.
 
 ## Validation (do all — surface checks hide blocking defects)
 - **GA gated-off proof:** on a **Preview** deploy (no env), `view-source` / Network

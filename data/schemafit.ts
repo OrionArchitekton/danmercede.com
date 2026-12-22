@@ -7,9 +7,9 @@ export const showcase: WorkShowcase = {
   "category": "Open Source",
   "classification": "open-source-tool",
   "classificationLabel": "Open-source tool (MIT, non-client)",
-  "tagline": "Lint your LLM structured-output & JSON schemas against OpenAI, Anthropic, Gemini, Mistral, and Cohere: and fail CI before they 400 in production.",
-  "description": "A local-first CLI that lints a JSON Schema, structured-output spec, or tool definition against the constraint surface of each major LLM provider (OpenAI, Anthropic, Gemini, Mistral, Cohere) and fails CI before the schema 400s in production, naming the exact JSON-Pointer path, the violated keyword, and the reason, plus a repair pass that emits a provider-valid variant. Static and offline: no API calls, runs from a fresh clone. v0.5 adds automatic rule-pack drift detection, an opt-in live-verify run that rejects a schema the static pack passed flags the pack as lagging the provider’s docs.",
-  "metaDescription": "schemafit is a local-first, MIT-licensed CLI that lints a JSON Schema, structured-output spec, or tool definition against each provider’s documented constraint surface (OpenAI, Anthropic, Gemini, Mistral, Cohere) and fails CI before the schema 400s in production: naming the exact JSON-Pointer, keyword, and reason, with a repair pass. Static and offline: no API calls, no key.",
+  "tagline": "A static check of your LLM structured-output and JSON schemas against the written rules of OpenAI, Anthropic, Gemini, Mistral, and Cohere. It runs in CI, before you call a provider.",
+  "description": "A local-first CLI that checks a JSON Schema, structured-output spec, or tool definition against its rule pack for each major LLM provider (OpenAI, Anthropic, Gemini, Mistral, Cohere) and can stop CI. It names the exact JSON-Pointer path, the keyword, and the reason, and a repair pass writes a best-effort variant for you to review. The check is static and offline: no API calls, runs from a fresh clone. Version 0.5 adds an opt-in live-verify run: with your API key, it sends one test request with the schema to OpenAI, Anthropic, or Gemini and reports the answer. Without a key, it is only a simulation from the same rules and confirms nothing.",
+  "metaDescription": "schemafit is a local-first, MIT-licensed CLI that runs a static check of a JSON Schema, structured-output spec, or tool definition against its rule packs for OpenAI, Anthropic, Gemini, Mistral, and Cohere. It names the exact JSON-Pointer, keyword, and reason, and can stop CI. Offline: no API calls, no key.",
   "canonical": "https://www.danmercede.com/works/schemafit/",
   "repoUrl": "https://github.com/OrionArchitekton/schemafit",
   "license": "MIT",
@@ -18,13 +18,14 @@ export const showcase: WorkShowcase = {
   "provenanceNote": "Independently built open-source engineering tool by Dan Mercede. Not a commissioned client engagement.",
   "hasRecordedDemo": true,
   "credibility": "Open source (MIT) · Static & offline · Zero runtime dependencies · CI-enforceable.",
+  "notice": "Using 0.5.1, the published version? Avoid schemafit repair for Anthropic. It can remove supported constraints. For OpenAI, Mistral, and Cohere, check that a known valid answer still passes after repair: in some cases, nothing fits the repaired schema any more. The Anthropic, Gemini, and Mistral rules in 0.5.1 are partly wrong, too, so read its findings next to the provider’s docs. Version 0.6.0 is under review (pull request 12 on GitHub) and not released.",
   "problem": {
     "heading": "The problem",
-    "body": "A JSON Schema / tool definition / response_format that works on OpenAI can 400 on Anthropic or Gemini (and vice-versa): nested oneOf, a missing additionalProperties: false, a default in a property, Anthropic-rejected keywords (minLength, format, pattern), Gemini’s lack of anyOf. The API tells you it failed: not which constraint: so teams hand-port schemas and debug by trial-and-error at runtime."
+    "body": "A JSON Schema, tool definition, or response_format that follows one provider’s written rules can break another’s: a missing additionalProperties: false, a recursive $defs, or a minimum, which OpenAI’s docs support and Anthropic’s docs say returns a 400. Other keywords are accepted and then ignored, such as minLength on Anthropic and Gemini. Without a check, teams find out at runtime and hand-port schemas by trial and error."
   },
   "whatItDoes": {
     "heading": "What it does",
-    "body": "schemafit encodes each provider’s documented constraint surface as a versioned, declarative rule pack and lints your schema statically: pointing at the exact JSON-Pointer path, the keyword, and why: with a non-zero exit code so CI fails the PR instead of prod. A repair pass emits a best-effort provider-valid variant. It makes no model calls, needs no API key, and has zero runtime dependencies."
+    "body": "schemafit stores rules for each provider as a versioned, declarative rule pack and checks your schema statically. It points at the exact JSON-Pointer path, the keyword, and why, with a non-zero exit code so CI can stop the PR. A repair pass writes a best-effort variant for you to review. It makes no model calls, needs no API key, and has zero runtime dependencies."
   },
   "cta": {
     "primaryLabel": "View on GitHub",
@@ -48,7 +49,7 @@ export const showcase: WorkShowcase = {
     "blocks": [
       {
         "title": "Install",
-        "note": "Static, offline CLI",
+        "note": "Installs 0.5.1: avoid repair for Anthropic, it can remove supported constraints",
         "command": "pip install schemafit"
       },
       {
@@ -68,7 +69,7 @@ export const showcase: WorkShowcase = {
     },
     {
       "name": "repair",
-      "description": "Emit a best-effort provider-valid variant of a schema: stripping or rewriting the offending keywords while preserving intent."
+      "description": "Write a best-effort variant of a schema for one provider. It can change what the schema accepts, so review every change and check that a known valid answer still passes. Avoid it for Anthropic with 0.5.1."
     },
     {
       "name": "providers",
@@ -82,43 +83,15 @@ export const showcase: WorkShowcase = {
   "commandsHeading": "Commands & interfaces",
   "demo": {
     "heading": "Demo",
-    "intro": "lint statically checks your schema against each provider’s rule pack, names the exact violation, and exits non-zero so CI blocks the PR. repair emits a provider-valid variant. (Illustrative schema; the output format is the tool’s real one.)",
+    "intro": "lint is a static check of your schema against each provider’s rule pack. It names the exact finding and exits non-zero so CI can stop the PR. (The schema is an example. The output is what the published version, 0.5.1, prints.)",
     "lines": [
       {
         "kind": "comment",
-        "text": "# 1. Lint a schema against all three providers"
+        "text": "# 1. An example schema: qty is optional, and the object is open"
       },
       {
         "kind": "command",
-        "text": "schemafit lint order.schema.json --provider openai,anthropic,gemini"
-      },
-      {
-        "kind": "output",
-        "text": "openai     PASS",
-        "tone": "ok"
-      },
-      {
-        "kind": "output",
-        "text": "anthropic  FAIL  /properties/email   keyword: format"
-      },
-      {
-        "kind": "output",
-        "text": "           → Anthropic rejects `format` in tool input schemas",
-        "tone": "muted"
-      },
-      {
-        "kind": "output",
-        "text": "gemini     FAIL  /properties/items   keyword: anyOf"
-      },
-      {
-        "kind": "output",
-        "text": "           → Gemini does not support anyOf / union types",
-        "tone": "muted"
-      },
-      {
-        "kind": "output",
-        "text": "SCHEMAFIT_STATUS=FAIL  (exit 1: build blocked)",
-        "tone": "fail"
+        "text": "echo '{\"type\": \"object\", \"properties\": {\"sku\": {\"type\": \"string\"}, \"qty\": {\"type\": \"integer\"}}, \"required\": [\"sku\"]}' > order.schema.json"
       },
       {
         "kind": "output",
@@ -126,15 +99,68 @@ export const showcase: WorkShowcase = {
       },
       {
         "kind": "comment",
-        "text": "# 2. Auto-repair to a provider-valid variant"
+        "text": "# 2. Check it against the OpenAI strict-mode rules"
       },
       {
         "kind": "command",
-        "text": "schemafit repair order.schema.json --provider anthropic --out fixed.json"
+        "text": "schemafit lint order.schema.json --provider openai"
       },
       {
         "kind": "output",
-        "text": "wrote fixed.json  (1 keyword rewritten, intent preserved)",
+        "text": "[openai] FAIL: 2 error(s), 0 warning(s)",
+        "tone": "fail"
+      },
+      {
+        "kind": "output",
+        "text": "  ERROR   #  (openai-additional-properties-false)"
+      },
+      {
+        "kind": "output",
+        "text": "          OpenAI strict structured outputs require every object schema to set additionalProperties:false.",
+        "tone": "muted"
+      },
+      {
+        "kind": "output",
+        "text": "          ref: https://platform.openai.com/docs/guides/structured-outputs",
+        "tone": "muted"
+      },
+      {
+        "kind": "output",
+        "text": "  ERROR   #/properties/qty  (openai-all-properties-required)"
+      },
+      {
+        "kind": "output",
+        "text": "          OpenAI strict structured outputs require every defined property to appear in 'required' (model optionality via a nullable union instead).",
+        "tone": "muted"
+      },
+      {
+        "kind": "output",
+        "text": "          ref: https://platform.openai.com/docs/guides/structured-outputs",
+        "tone": "muted"
+      },
+      {
+        "kind": "comment",
+        "text": "# exit code 1, so CI can stop the build"
+      },
+      {
+        "kind": "output",
+        "text": ""
+      },
+      {
+        "kind": "comment",
+        "text": "# 3. Close the object and make qty nullable and required, then check again"
+      },
+      {
+        "kind": "command",
+        "text": "echo '{\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"sku\": {\"type\": \"string\"}, \"qty\": {\"type\": [\"integer\", \"null\"]}}, \"required\": [\"sku\", \"qty\"]}' > order.schema.json"
+      },
+      {
+        "kind": "command",
+        "text": "schemafit lint order.schema.json --provider openai"
+      },
+      {
+        "kind": "output",
+        "text": "[openai] PASS: 0 error(s), 0 warning(s)",
         "tone": "ok"
       }
     ]
@@ -144,19 +170,19 @@ export const showcase: WorkShowcase = {
     "points": [
       {
         "title": "Static, pre-ship CI lint",
-        "body": "Instructor, BAML, LiteLLM and the Vercel AI SDK are excellent runtime clients: they normalize or repair at call-time. schemafit fills the gap they leave: a static lint that fails the build before the schema ever reaches a provider, over the raw schemas you already ship, with no DSL or codegen buy-in."
+        "body": "Instructor, BAML, LiteLLM and the Vercel AI SDK are excellent runtime clients: they normalize or repair at call-time. schemafit fills the gap they leave: a static check that can stop the build before you call a provider, over the raw schemas you already ship, with no DSL or codegen buy-in."
       },
       {
         "title": "Zero runtime deps, no API key",
         "body": "It makes no model calls and needs no key: easy to vendor, audit, and trust in a build pipeline. Runs from a fresh clone or a single pip install, fully offline."
       },
       {
-        "title": "Grounded, versioned rule packs: with drift detection",
-        "body": "Every rule is grounded in a real, cited provider issue. Provider constraints are encoded as declarative, versioned rule packs: so the lint stays honest and reviewable as provider APIs change. New in v0.5: automatic rule-pack drift detection: an opt-in --live-verify run that rejects a schema the static pack passed flags the pack as lagging the provider’s docs, so the packs stay honest as the APIs move."
+        "title": "Versioned rule packs with sources, and drift detection",
+        "body": "Provider rules are stored as declarative, versioned rule packs, and every finding prints a link to its source, so you can review a rule as provider APIs change. Version 0.5 adds an opt-in --live-verify run. With your API key, it sends one test request with the schema to OpenAI, Anthropic, or Gemini. If the answer to a schema that the rules passed is a 400, it reports drift. A 400 can have other causes, so read the provider’s message first. A success is not proof either: in 0.5.1 the Anthropic request does not use strict mode. Without a key, the run is only a simulation from the same rules and confirms nothing."
       },
       {
         "title": "CI-enforceable, with SARIF",
-        "body": "A non-zero exit fails the PR; lint --format sarif feeds GitHub code-scanning / the Security tab. An opt-in --live-verify can confirm against a real provider, but it is mock-default and never required in CI."
+        "body": "A non-zero exit fails the PR; lint --format sarif feeds GitHub code-scanning / the Security tab. Leave the opt-in --live-verify out of CI: without a key it is only a simulation from the same rules and confirms nothing."
       }
     ]
   },
@@ -170,6 +196,10 @@ export const showcase: WorkShowcase = {
       "label": "PyPI package",
       "url": "https://pypi.org/project/schemafit/",
       "primary": true
+    },
+    {
+      "label": "Pull request 12: corrected provider rules, in review",
+      "url": "https://github.com/OrionArchitekton/schemafit/pull/12"
     },
     {
       "label": "v0.5.0 release notes",

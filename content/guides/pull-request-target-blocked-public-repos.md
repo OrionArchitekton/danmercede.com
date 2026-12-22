@@ -1,10 +1,10 @@
 ---
-title: "GitHub Now Blocks pull_request_target in Public Repos: How I Fixed a Required Check That Stopped Starting"
+title: "Fix GitHub pull_request_target startup_failure"
 slug: pull-request-target-blocked-public-repos
 date: 2026-12-03
 reviewed: 2026-12-03
 category: Agent Engineering
-description: "Since December 2, 2026, GitHub Actions blocks pull_request_target by default in public repositories. A blocked run shows startup_failure with zero jobs. This guide covers how to confirm the cause, the one-file Actions policy that fixed my site, why that workflow is safe to allow, and how to prove the fix."
+description: "From December 2, 2026, GitHub blocks pull_request_target by default in public repos. Runs end in startup_failure with zero jobs. How to confirm and fix it."
 lead: "My site's trusted verification check went from green on December 2 to startup_failure on every run on December 3, with zero jobs and no useful error. The cause was GitHub's new default block on pull_request_target in public repos, and the fix was a policy scoped to one workflow file."
 ---
 

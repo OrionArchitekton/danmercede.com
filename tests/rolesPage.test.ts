@@ -5,13 +5,16 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
+  ABOUT_BIO,
   AI_RELIABILITY_BRIDGE,
   AI_RELIABILITY_TARGET_URL,
   CONTACT_INTENTS,
   FOOTER_LINKS,
   NAV_ITEMS,
+  RECRUITER_FAST_TRACK,
   contactHref,
 } from '../constants';
+import { SPEAKING_IDENTITY } from '../speakingData';
 import { ROUTE_META, UNLISTED_ROUTE_META, renderSeoBlock, routeMetaFor } from '../seoMeta';
 import { buildSitemapExtraEntries, collectRoutes } from '../scripts/injectRouteMeta';
 
@@ -69,6 +72,7 @@ test('/roles carries the recruiter content verbatim and keeps resume access', ()
     'id="recruiter-fast-track"',
     'HIRING &amp; TECHNICAL SCREENING // DUAL-TRACK',
     '{RECRUITER_FAST_TRACK.heading}',
+    '{RECRUITER_FAST_TRACK.headline}',
     '{RECRUITER_FAST_TRACK.summary}',
     '{RECRUITER_FAST_TRACK.logistics}',
     'RECRUITER_FAST_TRACK.proofPills.map(',
@@ -84,6 +88,26 @@ test('/roles carries the recruiter content verbatim and keeps resume access', ()
   assert.ok(employment, 'the role email keeps its intent');
   assert.match(roles, /contactHref\(EMPLOYMENT_INTENT\)/);
   assert.match(appSrc, /<Route path="\/roles" element=\{<RolesPage \/>\} \/>/);
+});
+
+// Dan's headline and direction (2026-12-22): operator roles first; engineering is the evidence.
+test('/roles leads with the operator headline and opens to matching roles', () => {
+  assert.equal(RECRUITER_FAST_TRACK.headline, 'Operator & Systems Builder | AI Adoption, Implementation & Business Operations');
+  const roles = slice('const RolesPage', 'const LegalPage');
+  assert.ok(roles.indexOf('{RECRUITER_FAST_TRACK.headline}') < roles.indexOf('{RECRUITER_FAST_TRACK.summary}'), 'the headline comes first');
+  assert.match(RECRUITER_FAST_TRACK.summary, /^Open to full-time and contract roles in AI adoption, implementation, and business operations\b/);
+  const composer = fs.readFileSync(path.join(root, 'components', 'ConnectComposer.tsx'), 'utf8');
+  for (const [where, text] of [['/roles', JSON.stringify(RECRUITER_FAST_TRACK)], ['the role intent', JSON.stringify(CONTACT_INTENTS)], ['the contact form', composer]]) {
+    assert.doesNotMatch(text, /Staff ?\/ ?Principal|Forward-Deployed|\bFDE\b|engineering leadership/i, `${where} has no old role target`);
+  }
+});
+
+// The record has gaps (2009 to 2011, 2014 to 2021): the site gives the dates, never a total.
+test('the biographies give the dates of the earlier work, not a total of years', () => {
+  for (const [where, text] of [['/about', JSON.stringify(ABOUT_BIO)], ['the speaker bios', JSON.stringify(SPEAKING_IDENTITY)]]) {
+    assert.doesNotMatch(text, /\bfifteen years\b|\b15\+? years\b/i, `${where} gives no total`);
+    assert.ok(text.includes('2006-2009') && text.includes('2011-2014'), `${where} gives the dates`);
+  }
 });
 
 test('/roles is unlisted: noindex, no canonical, and absent from ROUTE_META, the sitemap, llms.txt, nav and footer', () => {

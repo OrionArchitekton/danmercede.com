@@ -395,8 +395,8 @@ export const ABOUT_BIO = {
     {
       heading: "Operating background",
       paragraphs: [
-        "From 2021 to 2025 I was General Manager at 24 Hour Fitness in Escondido, California, with full $3M+ annual P&L ownership and a team of about 20. I built the KPI dashboards and CRM automation the club ran on, and it finished above target four years in a row. I received Sales and GM of the Year awards in 2022, 2023, and 2024.",
-        "Before that I spent fifteen years in sales and financial operations: representing Apple as a field sales rep with Mosaic Sales Solutions and Diageo via Mosaic (2006-2009), and financial reporting and analysis at Nestl\u00e9 USA (2011-2014). I hold a B.A. in Economics from Queen's University.",
+        "At 24 Hour Fitness from 2021 to 2025, I moved up from sales to General Manager of the Escondido club, where I owned a $3M+ annual P&L and led a team of about 20. I built the KPI dashboards and CRM automation the club ran on. I was named Sales Manager of the Year in 2022 and 2023, and General Manager of the Year in 2024.",
+        "Before that I worked in sales and financial operations: representing Apple as a field sales rep with Mosaic Sales Solutions and Diageo via Mosaic (2006-2009), and financial reporting and analysis at Nestl\u00e9 USA (2011-2014). I hold a B.A. in Economics from Queen's University.",
       ],
     },
     {
@@ -440,12 +440,13 @@ export const RESUME_PDF_PATH = "/assets/Dan_Mercede_Resume.pdf";
 
 export const RECRUITER_FAST_TRACK = {
   heading: "Recruiter & Role-Fit Fast-Track",
+  headline: "Operator & Systems Builder | AI Adoption, Implementation & Business Operations",
   summary:
-    "Open to Staff / Principal AI Systems, Platform, and Forward-Deployed Engineering roles (full-time or contract) alongside scoped consulting through Orion Intelligence Agency.",
+    "Open to full-time and contract roles in AI adoption, implementation, and business operations, alongside scoped consulting through Orion Intelligence Agency.",
   logistics:
-    "US-based, remote-friendly. Available for direct engineering leadership and hands-on architecture discussions. Prior studio architecture contract (April to July 2026) is NDA-protected on client name and terms; public technical proof is runnable at /proof.",
+    "US-based, remote-friendly. Happy to talk about running an operation, rolling out AI, and the engineering behind it. Prior studio architecture contract (April to July 2026) is NDA-protected on client name and terms; public technical proof is runnable at /proof.",
   proofPills: [
-    "$3M+ annual P&L GM (4 yrs)",
+    "$3M+ annual P&L GM",
     "5 merged upstream OSS PRs",
     `${PUBLISHED_PACKAGES.length} PyPI / npm packages`,
     "NODES '26 · OpsWorld '27",
@@ -785,7 +786,7 @@ export const WORKS: Work[] = [
   {
     title: 'schemafit',
     description:
-      'A local-first CLI that lints a JSON Schema, structured-output spec, or tool definition against the constraint surface of each major LLM provider (OpenAI, Anthropic, Gemini, Mistral, Cohere) and fails CI before the schema 400s in production, naming the exact JSON-Pointer path, the violated keyword, and the reason, plus a repair pass that emits a provider-valid variant. Static and offline: no API calls, runs from a fresh clone. v0.5 adds automatic rule-pack drift detection, an opt-in live-verify run that rejects a schema the static pack passed flags the pack as lagging the provider’s docs.',
+      'A local-first CLI that checks a JSON Schema, structured-output spec, or tool definition against its rule pack for each major LLM provider (OpenAI, Anthropic, Gemini, Mistral, Cohere) and can stop CI. It names the exact JSON-Pointer path, the keyword, and the reason, and a repair pass writes a best-effort variant for you to review. The check is static and offline: no API calls, runs from a fresh clone. Version 0.5 adds an opt-in live-verify run: with your API key, it sends one test request with the schema to OpenAI, Anthropic, or Gemini and reports the answer. Without a key, it is only a simulation from the same rules and confirms nothing.',
     category: 'Open Source',
     repo: 'https://github.com/OrionArchitekton/schemafit',
     link: 'https://www.danmercede.com/works/schemafit/',
@@ -1142,7 +1143,7 @@ export const guideMatchesLens = (guide: { slug: string }, lensId: GuideLensId): 
 // outbound rail. Copy is operator-tunable. Consumed by BOTH the React WorksPage
 // and the crawler bake so the visible and baked renders cannot drift.
 export const WORKS_HUB = {
-  availability: 'Available for staff/principal AI-systems roles and speaking.',
+  availability: 'Available for AI adoption, implementation, and operations roles, and for speaking.',
   // Secondary, additive qualifier. Deliberately does NOT replace the roles line:
   // both lanes stay open and a single CTA that tried to serve both would dilute each.
   // Describes a deliverable, never a guaranteed outcome. Routes to the OIA audit
@@ -1517,26 +1518,30 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
 export const PRIVACY_SECTIONS: { heading: string; body: string }[] = [
   {
     heading: '1. General',
-    body: 'We respect your privacy and treat personal data in accordance with applicable data protection regulations.',
+    body: 'This page says what danmercede.com collects, who receives it, how long it is kept, and what you can turn off. Effective December 22, 2026. When I change this page, I change that date and say here what changed.',
   },
   {
     heading: '2. Data Collection',
-    body: 'This site has no user accounts. Optional email newsletter subscriptions (when the hosted Buttondown embed is enabled) post directly to Buttondown rather than storing subscriber data on this site. If you contact us directly (for example by email), we receive what you choose to send. The site also measures how it is used, as described below.',
+    body: 'This site has no user accounts. The email signup form sends your address straight to Buttondown, which runs the list, and this site keeps no copy. The form on the Contact page does not send what you type: it opens a draft in Gmail or your email app, or copies the text. Google Analytics records which of the three buttons you used and which topic was selected, never your text. If you pick Gmail, Google receives the draft. If you email me, I receive what you choose to send, and Google hosts my mailbox. The site also measures how it is used, as described below.',
   },
   {
     heading: '3. Analytics and Cookies',
-    body: 'This site uses Google Analytics 4 to count page views and these interactions: clicking the email link, clicking the LinkedIn link, clicking Contact triage, Speaking inquiry links, or Orion Intelligence Agency Readiness Scan links, running the gate simulator, clicking any link to Contact, Speaking, Orion Intelligence Agency, or email (which records the page section and the link label shown on this site), submitting the email signup form (which records the page section and that the form was sent, never the address you typed), and following links from a guide to another guide, a project, an example, the simulator, the newsletter, Contact, or Orion Intelligence Agency. Guide and interaction click events record only non-personal routing context (such as guide identifier, destination category, path, or intent identifier) without destination query strings, fragments, or personal contact details. They measure clicks and form submissions, not completed subscriptions or inquiries. If a page fails to start cleanly in your browser, it also sends a technical error report that carries only the page address. Google Analytics sets first-party cookies to tell visits apart. IP anonymization is on, and advertising storage, ad personalization, and ad user data are turned off. Page views record the page address and campaign tags only; any other part of the query string of a link is removed before it is sent. This site may also use Cloudflare Web Analytics, which uses no cookies and stores nothing in your browser, to count page views and measure how fast pages load; Cloudflare receives each page address as your browser reports it, including any query string, and the address of the page you came from. We do not use advertising cookies and do not sell or share analytics data for advertising.',
+    body: 'This site uses Google Analytics 4 to count page views and these interactions: clicking the email link, clicking the LinkedIn link, clicking Contact triage, Speaking inquiry links, or Orion Intelligence Agency Readiness Scan links, running the gate simulator (which records the scenario and whether it was a clean run or a failure), clicking any link to Contact, Speaking, Orion Intelligence Agency, or email (which records the page section and the link label shown on this site), choosing Contact in the site search, submitting the email signup form (which records the page section and that the form was sent, never the address you typed), using the buttons of the contact form (which records the button and the topic), and following links from a guide to another guide, a project, an example, the simulator, the newsletter, Contact, or Orion Intelligence Agency. The click events I added record which guide or link you clicked, what kind of page it leads to, its path, and where on this site you clicked. They leave out the link\'s query string and fragment, your email address, and anything you typed into a form. Google\'s own record of a link to another site holds the link\'s address, including its query string. The events I added measure clicks and form submissions, not completed subscriptions or inquiries. Google Analytics also records some actions on its own: scrolling to the bottom of a page, opening a link to another site (with the address of that link), downloading a file, how long a page is in view, and search words when a page address contains them. It also receives information about your browser and device, such as the type of device and the screen size, and an approximate location, such as your city, worked out from your IP address. If a page fails to start cleanly in your browser, it also sends a technical error report that carries only the page address. Google Analytics sets first-party cookies to tell visits apart; they last up to two years unless you delete them. IP anonymization is on, and advertising storage, ad personalization, and ad user data are turned off. Page views record the address and title of the page, campaign tags, and the page you came from; any other part of a page address\'s query string is removed before it is sent. This site also uses Cloudflare Web Analytics, which uses no cookies and stores nothing in your browser, to count page views and measure how fast pages load; Cloudflare receives each page address as your browser reports it, including any query string, and the address of the page you came from. If the name of the site you came from seems to contain a phone number or an email address, Google Analytics gets "(redacted)" instead, and Cloudflare Web Analytics does not load on that page. I do not use advertising cookies, and I do not sell analytics data or share it for advertising. My Google Analytics settings do let Google use the data for technical support. They also let Google mix it with data from many other sites and apps, so that it does not identify you, and use the result to create features and reports about whole industries.',
   },
   {
     heading: '4. Your Choices',
-    body: 'Installing the Google Analytics opt-out add-on (tools.google.com/dlpage/gaoptout) stops Google Analytics. Blocking or deleting cookies in your browser only keeps Google Analytics from recognizing repeat visits; page views are still counted. Blocking analytics does not change how the site works. Questions: contact@danmercede.com.',
+    body: 'If your browser sends a Global Privacy Control or Do Not Track signal when a page loads, this site loads neither Google Analytics nor Cloudflare Web Analytics, and no page view or click is counted. The page can only act on a signal your browser shows it. A few unusual browser setups send it only with the request, and those are not recognized. Installing the Google Analytics opt-out add-on (tools.google.com/dlpage/gaoptout) stops Google Analytics. Blocking or deleting cookies in your browser only keeps Google Analytics from recognizing repeat visits; page views are still counted. Blocking analytics does not change how the site works. Questions: contact@danmercede.com.',
   },
   {
     heading: '5. Embedded Videos',
-    body: "Some guide, case, and speaking pages include a YouTube video. Until you press play, the page loads only a preview image from YouTube's image server (i.ytimg.com); like any image request, that shares your IP address and browser details with Google, but not the page address. Pressing play loads YouTube's player from youtube-nocookie.com, YouTube's privacy-enhanced mode. From then on, YouTube's privacy policy applies, and YouTube may store cookies or similar data in your browser. Pages without a video make no request to YouTube.",
+    body: "Some guide, case, and speaking pages include a YouTube video. Until you press play, the page loads only a preview image from YouTube's image server (i.ytimg.com); like any image request, that shares your IP address and browser details with Google, but not the page address. Pressing play loads YouTube's player from youtube-nocookie.com, YouTube's privacy-enhanced mode. From then on, YouTube's privacy policy applies, and YouTube may store cookies or similar data in your browser. Some project pages have a video too; they load nothing from YouTube until you press play. Pages without a video make no request to YouTube.",
   },
   {
     heading: '6. Email Newsletter and Mailing Address',
-    body: `Email field-notes dispatches use Buttondown as a hosted newsletter service when enabled (this site runs no custom subscriber database). Buttondown handles opt-in confirmation when active and includes a one-click unsubscribe link in every dispatch; contact contact@danmercede.com to request subscriber data export or deletion. Subscriber addresses are never sold or shared for advertising. Public correspondence and CAN-SPAM mailing address: ${PUBLIC_MAILING_ADDRESS}.`,
+    body: `Field notes by email go out through Buttondown, a hosted newsletter service. This site runs no subscriber database of its own. Buttondown asks you to confirm your address before it adds you to the list, and every email to the list has a one-click unsubscribe link. Buttondown says it stores your email address, the IP address you signed up from, and details of the page you came from. To get a copy of your data or have it deleted, write to contact@danmercede.com. I never sell subscriber addresses or share them for advertising. Public correspondence and CAN-SPAM mailing address: ${PUBLIC_MAILING_ADDRESS}.`,
+  },
+  {
+    heading: '7. Hosting, Location, and How Long Data Is Kept',
+    body: 'Vercel hosts this site. Like any web host, it receives your IP address and browser details when a page loads. My Google Analytics settings delete event records after 2 months, and records tied to a visitor after 14 months without a new visit. Google runs that deletion once a month and keeps the totals in its standard reports. Cloudflare keeps full Web Analytics records for 7 days and then a sample of about 10 percent, and it shows me up to six months. Buttondown says it deletes subscriber data as soon as you ask. Google, Cloudflare, Buttondown, and Vercel are US companies, and Buttondown processes subscriber data in the United States.',
   },
 ];
