@@ -321,3 +321,28 @@ test('the sentence about query strings speaks of page addresses only', () => {
     'https://www.danmercede.com/speaking?utm_source=linkedin',
   );
 });
+
+// Every method the contact form can send has its button, so a fourth one cannot ship
+// while the page still says three.
+test('the contact form has exactly the three measured buttons the policy counts', () => {
+  const methods = new Set([...read('components/ConnectComposer.tsx').matchAll(/'(composer_[a-z]+)'/g)].map((m) => m[1]));
+  assert.deepEqual([...methods].sort(), ['composer_copy', 'composer_gmail', 'composer_mailto']);
+  assert.match(policyText(), /which of the three buttons you used/);
+});
+
+// Google's help: answer 11593727 (approximate geolocation, browser and device
+// information) and answer 12017362 (city worked out from the IP address, screen size).
+test('the policy says Google Analytics receives browser, device and approximate location', () => {
+  const analytics = PRIVACY_SECTIONS.find((s) => /Analytics and Cookies/.test(s.heading))!.body;
+  const own = analytics.indexOf('Google Analytics also records some actions on its own:');
+  const device = analytics.indexOf('It also receives information about your browser and device, such as the type of device and the screen size, and an approximate location, such as your city, worked out from your IP address.');
+  assert.ok(own > -1 && device > own, 'it follows the sentence on what Google Analytics records on its own');
+});
+
+// Google's help, answer 1011397: support staff can access the data, and shared data is
+// aggregated with other sites and apps to help create features and publications.
+test('the policy names both uses the data sharing settings allow', () => {
+  assert.ok(policyText().includes(
+    'My Google Analytics settings do let Google use the data for technical support. They also let Google mix it with data from many other sites and apps, so that it does not identify you, and use the result to create features and reports about whole industries.',
+  ));
+});
