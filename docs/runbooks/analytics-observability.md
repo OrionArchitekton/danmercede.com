@@ -206,10 +206,17 @@ Analytics. Verify with a fresh page (no beacon request).
   nothing. With a signal on, the Network tab must show no request to
   `googletagmanager.com`, `google-analytics.com` or `cloudflareinsights.com`.
 - **Referrers** (`analytics/referrerPolicy.ts`): the page context, `cta_click` and the
-  beacon read a referrer with one policy. A hostname with a phone number or a spelled-out
-  address, or one that cannot be read, is sent to Google Analytics as `(redacted)`, and
-  the beacon does not load. It is never left out: Google Analytics fills a missing
-  `page_referrer` from the raw `document.referrer`.
+  beacon read a referrer with one policy. When the hostname matches a recognised pattern
+  of a phone number or a spelled-out address, when a number is split between the port and
+  the path, or when the referrer cannot be read, Google Analytics gets `(redacted)`, and
+  the beacon does not load. Unusual spellings that match no pattern still pass. Only web
+  pages and `android-app:` referrers are read; any other scheme is redacted.
+- The field is not left out: Google Analytics fills a missing `page_referrer` from the raw
+  `document.referrer`. Its real script keeps `(redacted)` as written (checked on
+  2026-12-22 in Chrome, with every request blocked).
+- **The cost:** a site whose name reads like a spelled-out address, such as
+  `shop-at-home.example.com`, is redacted too. The beacon stays off for that visit's first
+  page load, so Cloudflare does not count it.
 
 ## Validation (do all — surface checks hide blocking defects)
 - **GA gated-off proof:** on a **Preview** deploy (no env), `view-source` / Network

@@ -38,6 +38,13 @@ const PERSONAL_HOSTS = [
   'https://alex-doe-at-example-com.referrer.example/',
   'https://alex.at.example.com.referrer.example/',
   'https://alex_doe_at_example_com.referrer.example/',
+  // Any run of characters that are neither letters nor digits can stand around "at".
+  'https://alex(at)example.com.referrer.example/',
+  'https://alex+at+example.com.referrer.example/',
+  'https://alex~at~example.com.referrer.example/',
+  'https://alex.-_at_-.example.com.referrer.example/',
+  // The cost of that rule: a shop whose name reads the same way.
+  'https://shop-at-home.example.com/',
   // An app referrer whose host carries either.
   'android-app://5550100199/',
   'android-app://alex%40example.com/',
@@ -52,6 +59,11 @@ const UNREADABLE = [
   'https://xn--zz.example.com/',
   // No host at all.
   'about:srcdoc',
+  // Only web pages and Android apps have a form this policy knows how to read.
+  'ftp://files.example.com/a',
+  'ios-app://com.example.app/',
+  'chrome-extension://abcdefgh/page.html',
+  'capacitor://localhost/',
 ];
 
 const CLEAN: Array<[string, string, string]> = [
@@ -82,6 +94,27 @@ test('a referrer that cannot be read is replaced, never left out', () => {
     assert.equal(pageContext(referrer), REDACTED_REFERRER, `page context for ${referrer}`);
     assert.equal(ctaReferrer(referrer), REDACTED_REFERRER, `cta_click for ${referrer}`);
   }
+});
+
+// The port and the path are sent side by side, so a number split between them is read
+// as one, as the Cloudflare beacon already does.
+test('a phone number split between the port and the path is replaced', () => {
+  for (const referrer of [
+    'https://news.example:5550/100199',
+    'https://news.example:5550/100/199?utm_source=x',
+    'http://news.example:555/item-010-0199',
+  ]) {
+    assert.equal(isCfBeaconSafeReferrer(referrer), false, `the beacon stays off for ${referrer}`);
+  }
+  for (const referrer of ['https://news.example:5550/100199', 'https://news.example:5550/100/199?utm_source=x']) {
+    assert.equal(pageContext(referrer), REDACTED_REFERRER, `page context for ${referrer}`);
+  }
+  // cta_click sends the origin only, so there is no path to join.
+  assert.equal(ctaReferrer('https://news.example:5550/100199'), 'https://news.example:5550/');
+  // Clean ones stay: no port, a short path, or words between the digits.
+  assert.equal(pageContext('https://news.example/100199'), 'https://news.example/100199');
+  assert.equal(pageContext('https://news.example:8443/a'), 'https://news.example:8443/a');
+  assert.equal(pageContext('https://news.example:8443/item/2024'), 'https://news.example:8443/item/2024');
 });
 
 test('no referrer stays no referrer', () => {

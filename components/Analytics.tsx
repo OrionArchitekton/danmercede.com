@@ -83,6 +83,7 @@ const GoogleAnalytics = () => {
     // title here. requestAnimationFrame fires after the commit's effects flush,
     // once usePageMeta has set the new title — so page_path and page_title agree.
     const raf = requestAnimationFrame(() => {
+      if (visitorOptedOut(window)) return;
       window.gtag?.('event', 'page_view', {
         page_path: analyticsPath,
         page_location: redactUrlForAnalytics(window.location.href),
