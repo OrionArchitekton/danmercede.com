@@ -31,7 +31,7 @@ const PLACEHOLDER = /<[a-z][a-z0-9_-]*>/i;
 // Re-pinned 2026-12-18 after deriving the /proof showcase/works (24 of 25) and
 // /notes (146) counts from data and removing the hardcoded 24 in the showcase verifier.
 const EXPECTED_COMMAND_CONTRACT_DIGEST =
-  '49798d523a65a3eeb3b422bfa29b7224bbaaa2c74daa819c659cc4af24fc9132';
+  '9ff17f5c2ec66c70f4ba007bb4b4d8332013bfb8a1e7387720db048fe982d96c';
 // The published-article, showcase/works, and notes claims carry counts derived
 // from the corpus, which change with content syncs; the pin covers wording, not numbers.
 const DERIVED_ARTICLE_COUNTS = /^\d+ (individually addressable articles [^:]*: )\d+ (essays under \/thoughts and )\d+ (long-form guides under \/guides)/;

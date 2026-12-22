@@ -18,6 +18,7 @@ export const showcase: WorkShowcase = {
   "provenanceNote": "Independently built open-source engineering tool by Dan Mercede. Not a commissioned client engagement.",
   "hasRecordedDemo": true,
   "credibility": "Open source (MIT) · Static & offline · Zero runtime dependencies · CI-enforceable.",
+  "notice": "Since December 23, 2026 you get version 0.6.0, with corrected rules. Version 0.5.1 and older had wrong Anthropic and Gemini rules, and a repair that could break a schema. Update with pip install --upgrade schemafit.",
   "problem": {
     "heading": "The problem",
     "body": "A JSON Schema, tool definition, or response_format that follows one provider’s written rules can break another’s: a missing additionalProperties: false, a recursive $defs, or a minimum, which OpenAI’s docs support and Anthropic’s docs say returns a 400. Other keywords are accepted and then ignored, such as minLength on Anthropic and Gemini. Without a check, teams find out at runtime and hand-port schemas by trial and error."
@@ -157,6 +158,11 @@ export const showcase: WorkShowcase = {
       {
         "kind": "output",
         "text": "repair: auto_fixed=1 lossy=1 manual_required=0"
+      },
+      {
+        "kind": "output",
+        "text": "  LOSSY anthropic-no-minimum @ #/properties/qty/minimum: a value that only 'minimum' ruled out now fits",
+        "tone": "muted"
       },
       {
         "kind": "comment",

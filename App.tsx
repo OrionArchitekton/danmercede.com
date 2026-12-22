@@ -589,7 +589,7 @@ const OPERATING_MILESTONES = [
   {
     period: 'Operations & Field',
     role: 'General Manager, 24 Hour Fitness (Escondido) & Field Operations (Mosaic, Nestlé USA)',
-    detail: 'General Manager at 24 Hour Fitness in Escondido (2021-2025) with full $3M+ annual commercial P&L scope, staffing, KPI dashboards, and CRM automation; earlier field sales representing Apple and Diageo via Mosaic Sales Solutions (2006-2009) and financial reporting and analysis at Nestlé USA (2011-2014).',
+    detail: 'At 24 Hour Fitness from 2021 to 2025, moved up from sales to General Manager of the Escondido club, with full $3M+ annual commercial P&L scope, staffing, KPI dashboards, and CRM automation; earlier field sales representing Apple and Diageo via Mosaic Sales Solutions (2006-2009) and financial reporting and analysis at Nestlé USA (2011-2014).',
   },
   {
     period: 'Infrastructure & Systems',

@@ -14,9 +14,9 @@ I built a small tool that checks JSON Schemas against each LLM provider's writte
 
 It was. **In a static check against five providers' written strict-mode rules, 45 of the 50 schemas break a rule for at least one provider, and 5 pass all five checks. No schema was sent to any provider.** The biggest cause is one field almost nobody sets by hand.
 
-**Corrected on December 23, 2026.** This guide first said that 44 of the 50 would be rejected and only 3 passed, from a run in June. Several of the rules behind that run were wrong, and I had not sent any schema to a provider, so "rejected" was too strong. I have corrected the rules against the providers' own docs and rerun the same 50 schemas.
+**Corrected on December 23, 2026.** This guide first said that 44 of the 50 would be rejected and only 3 passed, from a run in June. Several of the rules behind that run were wrong, and I had not sent any schema to a provider, so "rejected" was too strong. I have corrected the rules against the providers' own docs and run the static check again on the same 50 schemas.
 
-The corrected rules are in [schemafit 0.6.0](https://github.com/OrionArchitekton/schemafit/releases/tag/v0.6.0). If you have 0.5.1 or older, upgrade first. **Do not run `schemafit repair` for Anthropic with 0.5.1.** It removes keywords that Anthropic's docs list as supported, such as `pattern` and `format`.
+**The version you get since December 23, 2026 has the corrected rules.** It is [schemafit 0.6.0](https://github.com/OrionArchitekton/schemafit/releases/tag/v0.6.0). Version 0.5.1 and older had wrong Anthropic and Gemini rules, and a `repair` that could break a schema: for Anthropic it removed keywords that the docs list as supported, such as `pattern` and `format`, and for OpenAI and Mistral it could write a schema that no answer fits. Update with `pip install --upgrade schemafit`.
 
 This guide shows what the static check finds, why you often see the problem late, the shape of the fix, and how to run a check like this in CI. The numbers come from a static check with version 0.6.0, and you can repeat it on your own schemas (link at the end).
 
@@ -75,7 +75,7 @@ Two properties. It passes the static checks for Gemini and Cohere. The check aga
 - no `additionalProperties: false` on the object,
 - `limit` is optional (not in `required`).
 
-This is not a contrived edge case. It is the *default shape* of a hand-written tool schema, and the default output of most Pydantic models (`additionalProperties` simply isn't emitted, and optional fields stay out of `required`). In most of the 50 schemas at least one object leaves `additionalProperties: false` out. That one field gave **67 findings** in the OpenAI check and the same count in the Anthropic check.
+This is not a contrived edge case. It is the *default shape* of a hand-written tool schema, and the default output of most Pydantic models (`additionalProperties` simply isn't emitted, and optional fields stay out of `required`). In most of the 50 schemas at least one object leaves `additionalProperties: false` out. In the static check, that one field gave **67 findings** against OpenAI's written rules and the same count against Anthropic's.
 
 ---
 
