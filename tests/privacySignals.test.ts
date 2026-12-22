@@ -29,6 +29,18 @@ test('Global Privacy Control and Do Not Track are read as an opt-out', () => {
   assert.equal(visitorOptedOut({ navigator: {}, doNotTrack: '1' }), true, 'older Safari sets it on the window');
 });
 
+// Browsers and extensions write "on" in different ways.
+test('1, "1" and true are "on" for both signals', () => {
+  for (const on of [1, '1', true]) {
+    assert.equal(visitorOptedOut({ navigator: { globalPrivacyControl: on } }), true, `GPC ${JSON.stringify(on)}`);
+    assert.equal(visitorOptedOut({ navigator: { doNotTrack: on } }), true, `DNT ${JSON.stringify(on)}`);
+    assert.equal(visitorOptedOut({ navigator: {}, doNotTrack: on }), true, `DNT on the window ${JSON.stringify(on)}`);
+  }
+  for (const off of [0, '0', false, '']) {
+    assert.equal(visitorOptedOut({ navigator: { globalPrivacyControl: off, doNotTrack: off } }), false, JSON.stringify(off));
+  }
+});
+
 test('no signal, or a signal that is off, is not an opt-out', () => {
   for (const navigator of [
     {},
@@ -97,6 +109,8 @@ test('every analytics effect in the component checks the signal first', () => {
   for (const effect of effects.filter((e) => !e.includes('ensureCfBeacon'))) {
     assert.match(effect, /^useEffect\(\(\) => \{\n    if \(!gaConfig \|\| (?:!pathname\.startsWith\('\/guides\/'\) \|\| )?visitorOptedOut\(window\)\) return;/, effect.slice(0, 120));
   }
+  // The page view is sent one frame later, so the signal is read again right there.
+  assert.match(src, /requestAnimationFrame\(\(\) => \{\n\s+if \(visitorOptedOut\(window\)\) return;\n\s+window\.gtag\?\.\('event', 'page_view'/);
   // Nothing else in the site may load the script or call gtag past trackEvent.
   assert.equal((src.match(/googletagmanager\.com/g) ?? []).length, 1);
 });

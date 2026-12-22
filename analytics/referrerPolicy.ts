@@ -1,21 +1,25 @@
 // One referrer policy for every analytics payload: GA's page context (gaConfig),
 // cta_click (ctaClick) and the Cloudflare beacon (cfBeacon). Issue 322: a browser that
 // sends an origin-only referrer still sends the hostname, so a phone number or an
-// address in a subdomain has to be caught in the hostname itself.
+// address in a subdomain has to be caught in the hostname itself. It catches recognised
+// patterns: a number or an address in an unusual spelling still passes.
 
 import { normalizeForDetection, textCarriesPersonalData } from './personalData';
 import { hostnameAsUnicode } from './punycode';
 
-// Sent in place of a referrer that carries personal data or cannot be read. Never
-// "no referrer": GA fills a missing page_referrer from the raw document.referrer.
+// Sent in place of a referrer that matches a pattern or cannot be read. Not left out:
+// GA fills a missing page_referrer from the raw document.referrer (checked with
+// Google's real script on 2026-12-22, which keeps this text as it is).
 export const REDACTED_REFERRER = '(redacted)';
 
 // A hostname cannot hold an at sign, so an address in one is spelled out:
-// name-at-example-com, name.at.example.com. "at" has to stand alone between other
-// words with at least two words after it, so at.linkedin.com, orf.at and
-// data-platform.example.com are not addresses. It errs toward redacting: a site
-// named meet-at-the-park.com loses its referrer, nothing more.
-const SPELLED_ADDRESS = /[\p{L}\p{N}][-_.]+at(?:[-_.]+[\p{L}\p{N}]+){2,}/iu;
+// name-at-example-com, name.at.example.com, name(at)example.com. Anything that is
+// neither a letter nor a digit separates two words. "at" has to stand alone between
+// other words with at least two words after it, so at.linkedin.com, orf.at and
+// data-platform.example.com are not addresses. It errs toward redacting, and that has a
+// cost: a visitor from a site like shop-at-home.example.com loses the referrer, and the
+// Cloudflare beacon stays off, so that first page load is not counted there.
+const SPELLED_ADDRESS = /[\p{L}\p{N}][^\p{L}\p{N}]+at(?:[^\p{L}\p{N}]+[\p{L}\p{N}]+){2,}/iu;
 
 // The host as the checks read it (issue 300): the URL parser writes a hostname with
 // non-ASCII characters as Punycode (xn--...), which would hide digits written in
@@ -40,7 +44,7 @@ export type ReadReferrer =
   | { kind: 'redacted' }
   // A page on the web: each payload decides how much of its path it keeps.
   | { kind: 'web'; url: URL }
-  // Anything else with a host, such as an app: only its scheme and host are sent.
+  // An Android app: only its scheme and host are sent.
   | { kind: 'app'; origin: string };
 
 export function readReferrer(referrer: string | null | undefined): ReadReferrer {
@@ -50,5 +54,7 @@ export function readReferrer(referrer: string | null | undefined): ReadReferrer 
   try { url = new URL(raw); } catch { return { kind: 'redacted' }; }
   if (!url.host || hostCarriesPersonalData(url)) return { kind: 'redacted' };
   if (url.protocol === 'https:' || url.protocol === 'http:') return { kind: 'web', url };
+  // Any other scheme has no form this policy knows how to read.
+  if (url.protocol !== 'android-app:') return { kind: 'redacted' };
   return { kind: 'app', origin: `${url.protocol}//${url.host}/` };
 }

@@ -64,8 +64,9 @@ GA enable/no-op decision cannot drift from what is tested.
    (lockfile in sync); `npm run build` succeeds.
 8. When the browser sends Global Privacy Control or Do Not Track, neither GA4 nor the
    Cloudflare beacon loads and no page view or event is sent. The site works the same.
-9. A referrer whose hostname carries a phone number or an address, or that cannot be read,
-   never reaches a payload: GA4 receives `(redacted)` and the beacon stays off.
+9. A referrer that matches a recognised pattern of a phone number or an address in its
+   hostname, or that cannot be read, is not sent: GA4 receives `(redacted)` and the beacon
+   stays off. Unusual spellings that match no pattern still pass.
 
 ## Test seams
 - **Unit (node `tsx --test`):** `resolveGaConfig` (gating + consent shape) and `llms.txt`

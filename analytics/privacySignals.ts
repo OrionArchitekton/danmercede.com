@@ -10,15 +10,15 @@ export interface PrivacySignalTarget {
   doNotTrack?: unknown;
 }
 
-const asksNotToBeTracked = (value: unknown): boolean => value === '1' || value === 'yes';
+// The same reading for both signals: browsers and extensions write "on" as true, 1, "1"
+// or (older ones) "yes".
+const isOn = (value: unknown): boolean => value === true || value === 1 || value === '1' || value === 'yes';
 
 export function visitorOptedOut(target: object | null | undefined): boolean {
   if (!target) return true;
   try {
     const { navigator, doNotTrack } = target as PrivacySignalTarget;
-    return navigator?.globalPrivacyControl === true
-      || asksNotToBeTracked(navigator?.doNotTrack)
-      || asksNotToBeTracked(doNotTrack);
+    return isOn(navigator?.globalPrivacyControl) || isOn(navigator?.doNotTrack) || isOn(doNotTrack);
   } catch {
     return true;
   }

@@ -14,9 +14,9 @@ import { WORKSHOP_PAGES } from '../workshopData';
 // destination path (no query, no fragment; email is just "mailto"), the page region,
 // the site's own link label, the source page as a known route (no query string;
 // an unknown path is bucketed; the trailing slash matches page_view), and a cleaned referrer (a known route for this site,
-// the origin only for any other site, a fixed value when the hostname carries personal
-// data or cannot be read, none when there is no referrer). It never carries an email
-// address.
+// the origin only for any other site, a fixed value when the hostname matches a
+// recognised pattern of personal data or cannot be read, none when there is no
+// referrer). An email address the shared detector recognises is not sent.
 
 export type CtaKind = 'connect' | 'speaking' | 'oia' | 'oia_reference' | 'email' | 'newsletter';
 export interface CtaDestination { kind: CtaKind; destination: string }
@@ -67,8 +67,8 @@ export function classifyCtaHref(href: string, pageHref: string = SITE_ORIGIN): C
 function cleanLabel(raw: string | null | undefined, kind: CtaKind): string {
   const text = (raw ?? '').replace(/\s+/g, ' ').trim();
   // A label that is (or decodes to) an email address, such as the /connect direct
-  // email link, or a phone number is never sent (the shared detector). The label as
-  // sent is checked too, like a URL path: an escape can swallow the separator
+  // email link, or a phone number is not sent when the shared detector recognises it.
+  // The label as sent is checked too, like a URL path: an escape can swallow the separator
   // between digit groups (415%555%0132 decodes to 415U5\x0132, but is sent as written).
   const sent = text.slice(0, MAX_LABEL);
   if (carriesPersonalData(text) || looksLikePhone(emittedForCheck(sent))) return kind === 'email' ? 'email address' : kind;

@@ -8,9 +8,9 @@
 // preview, and any deploy where VITE_GA_MEASUREMENT_ID is not set emit nothing.
 
 import { DIAGRAMS_META, NOTES_SEO, THOUGHTS_META } from '../constants.meta.generated';
-import { carriesPersonalData, emittedForCheck, looksLikePhone, MAX_CHECKED_LENGTH, normalizeForDetection } from './personalData';
+import { carriesPersonalData, emittedForCheck, looksLikePhone, MAX_CHECKED_LENGTH, normalizeForDetection, textCarriesPersonalData } from './personalData';
 import { visitorOptedOut } from './privacySignals';
-import { readReferrer, REDACTED_REFERRER } from './referrerPolicy';
+import { hostAsChecked, readReferrer, REDACTED_REFERRER } from './referrerPolicy';
 
 export interface GaConsentDefaults {
   ad_storage: 'denied';
@@ -321,7 +321,13 @@ function redactReferrerForAnalytics(referrer: string): string | undefined {
   const read = readReferrer(referrer);
   if (read.kind === 'none') return undefined;
   if (read.kind === 'redacted') return REDACTED_REFERRER;
-  return read.kind === 'app' ? read.origin : redactUrlForAnalytics(read.url.href);
+  if (read.kind === 'app') return read.origin;
+  const cleaned = redactUrlForAnalytics(read.url.href);
+  // The port and the path are sent side by side, so they are read together too, as the
+  // beacon does: a number split between them (:5550/100199) is still a number.
+  const { host, pathname } = new URL(cleaned);
+  return [host, hostAsChecked(read.url)].some((h) => textCarriesPersonalData(`${h} ${pathAsChecked(pathname)}`))
+    ? REDACTED_REFERRER : cleaned;
 }
 
 export function analyticsPageContext(win: PageContextSource, previousHref?: string | null): AnalyticsPageContext {
