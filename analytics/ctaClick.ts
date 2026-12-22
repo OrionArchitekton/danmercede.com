@@ -1,6 +1,7 @@
 import { SITE_ORIGIN } from '../siteOrigin';
-import { analyticsReferrer, emittedForCheck, trackEvent, type GaDebugTarget } from './gaConfig';
-import { carriesPersonalData, looksLikePhone } from './personalData';
+import { analyticsReferrer, trackEvent, type GaDebugTarget } from './gaConfig';
+import { carriesPersonalData, emittedForCheck, looksLikePhone } from './personalData';
+import { readReferrer, REDACTED_REFERRER } from './referrerPolicy';
 import { CASE_STUDIES } from '../constants';
 import { DIAGRAMS_META, GUIDES_META, NOTES_SEO, THOUGHTS_META } from '../constants.meta.generated';
 import { findWorkShowcaseSummary } from '../worksShowcaseIndex';
@@ -13,8 +14,9 @@ import { WORKSHOP_PAGES } from '../workshopData';
 // destination path (no query, no fragment; email is just "mailto"), the page region,
 // the site's own link label, the source page as a known route (no query string;
 // an unknown path is bucketed; the trailing slash matches page_view), and a cleaned referrer (a known route for this site,
-// the origin only for any other site, none when there is no referrer). It never
-// carries an email address.
+// the origin only for any other site, a fixed value when the hostname carries personal
+// data or cannot be read, none when there is no referrer). It never carries an email
+// address.
 
 export type CtaKind = 'connect' | 'speaking' | 'oia' | 'oia_reference' | 'email' | 'newsletter';
 export interface CtaDestination { kind: CtaKind; destination: string }
@@ -131,13 +133,13 @@ function safePageLocation(pageHref: string): string {
 
 // GA4 fills page_referrer from document.referrer, which can hold a same-site URL
 // with a visitor-typed path or query. This site becomes a known route; any other
-// site becomes its origin only; no (or an unusable) referrer sends none.
+// site becomes its origin only; the shared policy (referrerPolicy) decides the rest.
 function safeReferrer(referrer: string | null | undefined): string | undefined {
-  const raw = (referrer ?? '').trim();
-  if (!raw) return undefined;
-  let url: URL;
-  try { url = new URL(raw); } catch { return undefined; }
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') return undefined;
+  const read = readReferrer(referrer);
+  if (read.kind === 'none') return undefined;
+  if (read.kind === 'redacted') return REDACTED_REFERRER;
+  if (read.kind === 'app') return read.origin;
+  const { url } = read;
   if (hostIs(url.hostname.toLowerCase(), SITE_HOST)) return `${SITE_ORIGIN}${routeForAnalytics(url.pathname)}`;
   return `${url.origin}/`;
 }

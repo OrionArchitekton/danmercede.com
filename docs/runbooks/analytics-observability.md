@@ -7,6 +7,8 @@ references:
   - components/GateSimulator.tsx
   - analytics/gaConfig.ts
   - analytics/cfBeacon.ts
+  - analytics/privacySignals.ts
+  - analytics/referrerPolicy.ts
   - App.tsx
   - .env.example
   - public/llms.txt
@@ -192,6 +194,22 @@ ingestion immediately, also disable or delete the danmercede.com site in Cloudfl
 Analytics. Verify with a fresh page (no beacon request).
 
 ---
+
+## Privacy signals and referrers
+
+- **Global Privacy Control and Do Not Track** (`analytics/privacySignals.ts`): when the
+  browser sends either one, neither Google Analytics nor the Cloudflare beacon loads, and
+  no page view or click is sent. The signal is read when the page loads and again before
+  every page view and event of ours. A script that is already loaded is not unloaded when
+  a visitor turns the signal on in the middle of a visit; the next page load follows it.
+- **Checking by hand:** use a browser with both signals off, or the live proof below shows
+  nothing. With a signal on, the Network tab must show no request to
+  `googletagmanager.com`, `google-analytics.com` or `cloudflareinsights.com`.
+- **Referrers** (`analytics/referrerPolicy.ts`): the page context, `cta_click` and the
+  beacon read a referrer with one policy. A hostname with a phone number or a spelled-out
+  address, or one that cannot be read, is sent to Google Analytics as `(redacted)`, and
+  the beacon does not load. It is never left out: Google Analytics fills a missing
+  `page_referrer` from the raw `document.referrer`.
 
 ## Validation (do all — surface checks hide blocking defects)
 - **GA gated-off proof:** on a **Preview** deploy (no env), `view-source` / Network
