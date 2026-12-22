@@ -173,7 +173,7 @@ export const NOTES: Note[] = [
       "whyItMatters": "Every number I compute about my own work against a limit has the same bias: when it's wrong, it's wrong in my favor. So when I report a number about my own work against a threshold, I call the enforcing tool's own function instead of reimplementing it, I paste the recipe next to the number so anyone can re-run it, and I measure the shipped artifact, not the parameter that was supposed to produce it.",
       "plainTermsNote": "schema validation means enforcing required structured fields at parse time so malformed inputs fail before execution.",
       "guideUrl": "https://www.danmercede.com/guides/why-llm-schemas-get-rejected",
-      "guideLabel": "Guide: Why LLM Output Schemas Get Rejected on danmercede.com"
+      "guideLabel": "Guide: \"What 44 of 50 Public LLM Schemas Left Out\" on danmercede.com"
     },
     "body": ""
   },
@@ -1039,7 +1039,7 @@ export const NOTES: Note[] = [
       "whyItMatters": "When an org-wide style gate collides with a verbatim external artifact, the gate wins: normalize the repo copy, annotate the transformation, and keep the pristine original outside the repo as the evidence witness. Print your override as humans-only in the gate's block message; that one line is what makes an autonomous agent negotiate with the gate instead of silently bypassing it.",
       "plainTermsNote": "gate means a deterministic pre-execution check required before code or publishes advance; hook means an automated script triggered before a tool call, commit, or push completes; schema validation means enforcing required structured fields at parse time so malformed inputs fail before execution.",
       "guideUrl": "https://www.danmercede.com/guides/why-llm-schemas-get-rejected",
-      "guideLabel": "Guide: Why LLM Output Schemas Get Rejected on danmercede.com"
+      "guideLabel": "Guide: \"What 44 of 50 Public LLM Schemas Left Out\" on danmercede.com"
     },
     "body": "We ban long dashes in everything we publish, enforced by a pre-commit scanner that blocks any commit introducing one. Today I relocated two operator deep-research exports into a gated repo and the scanner fired: 107 lines of em and en dashes, all new to that repo. The override is labeled humans-only, so the agent doing the relocation could not just force it through.\n\nTwo of our own rules were colliding. The dash ban says no long dashes, anywhere, ever. The verbatim-evidence rule says captured artifacts ship untouched, because their exact bytes are the proof. Which wins?\n\nThe resolution is realizing what verbatim protection is actually for: terminal captures, screenshots, filmed output. Artifacts where fidelity IS the evidence. Relocated prose is not that. Nobody audits an imported research doc's dashes for authenticity.\n\nSo the pattern: normalize the styled characters in the repo copy. Annotate the transformation in the file's frontmatter so the copy stops claiming verbatim status. Keep the pristine original outside the repo as the evidence witness, and record where it lives.\n\nOne design detail did the heavy lifting. The scanner's block message prints its override with a humans-only label. An agent that hits a gate with no sanctioned exit will eventually find an unsanctioned one. A gate that names who may override it gives the agent an honest route: comply, transform, or escalate to the human. Ours chose transform, and the human got a note instead of a bypass."
   },
@@ -1131,7 +1131,7 @@ export const NOTES: Note[] = [
       "whyItMatters": "My review pipeline flagged an optional-field weakness in a consumer service's event validation. Before applying a review fix to a PR that mirrors a sibling repo's contract (a closed vocabulary, a schema twin, a duplicated sanitizer), diff the twin definitions against the partner's live main and check for partner commits dated after the PR was authored.",
       "plainTermsNote": "schema validation means enforcing required structured fields at parse time so malformed inputs fail before execution.",
       "guideUrl": "https://www.danmercede.com/guides/why-llm-schemas-get-rejected",
-      "guideLabel": "Guide: Why LLM Output Schemas Get Rejected on danmercede.com"
+      "guideLabel": "Guide: \"What 44 of 50 Public LLM Schemas Left Out\" on danmercede.com"
     },
     "body": ""
   },
@@ -1685,7 +1685,7 @@ export const NOTES: Note[] = [
       "whyItMatters": "On a prerendered SPA, a copy reframe has to land on two independent surfaces, not one. Reword the page and skip the structured data and you ship a split identity: humans read the new positioning, crawlers read the old one.",
       "plainTermsNote": "schema validation means enforcing required structured fields at parse time so malformed inputs fail before execution; CI runner means the automated build machine running tests and checks before changes merge.",
       "guideUrl": "https://www.danmercede.com/guides/why-llm-schemas-get-rejected",
-      "guideLabel": "Guide: Why LLM Output Schemas Get Rejected on danmercede.com"
+      "guideLabel": "Guide: \"What 44 of 50 Public LLM Schemas Left Out\" on danmercede.com"
     },
     "body": "A reframe of a small site network looked done. Visible copy updated everywhere, tests green, CI passing. Then review caught a stale line no test asserted: the JSON-LD `WebPage.name` in the page head still carried the old title, while every rendered surface had moved on.\n\nThat is the trap of a prerendered SPA. Your React components render twice. Once into the DOM a human hydrates, and once into a static body baked into the HTML so crawlers see content without running your JavaScript. Edit the component and both move together. The document head is a different animal. The title, the Open Graph tags, the JSON-LD entity graph: all hand-maintained, and nothing about editing your visible copy touches them.\n\nSo a copy change has two surfaces. Miss the second one and you publish a contradiction. The page a person reads says one thing; the structured data a search engine or an answer engine ingests says another. Answer engines lean on that structured data precisely because it is explicit and needs no JavaScript to parse. A stale `name` field there is not a cosmetic miss. It is a split identity signal you are feeding, on purpose, to the machines that summarize you.\n\nThree independent reviewers flagged the same line before it merged. The guard suite flagged none of it, because the identity test asserted the backlink was present, not that the title was current. Structural tests check shape. They do not check that your prose and your schema agree.\n\nThe fix was one line. The habit is cheaper than the fix: when you reframe copy, grep the schema too. Diff the head JSON-LD, not just the page. The rendered view is the surface you look at. The structured data is the surface the machines look at, and it is the one you will forget."
   },
@@ -2419,7 +2419,7 @@ export const NOTES: Note[] = [
       "whyItMatters": "A context optimization that saves tokens but drops the file, test, or citation that mattered is not optimization. The useful pattern is measurement first: count tool-schema cost, select the smallest tool surface that can still do the job, and keep a quality gate beside the token gate.",
       "plainTermsNote": "gate means a deterministic pre-execution check required before code or publishes advance; schema validation means enforcing required structured fields at parse time so malformed inputs fail before execution.",
       "guideUrl": "https://www.danmercede.com/guides/why-llm-schemas-get-rejected",
-      "guideLabel": "Guide: Why LLM Output Schemas Get Rejected on danmercede.com"
+      "guideLabel": "Guide: \"What 44 of 50 Public LLM Schemas Left Out\" on danmercede.com"
     },
     "body": "A context optimization that saves tokens but drops the file, test, or citation that mattered is not optimization. The useful pattern is measurement first: count tool-schema cost, select the smallest tool surface that can still do the job, and keep a quality gate beside the token gate. For coding work, that means the agent still finds the right files and preserves source truth. For governance or memory work, it means recall stays advisory until current sources verify it. The next useful move is not a broader cache or another retriever. It is making the measurement repeatable enough that every proposed context cut has to prove it did not make the work worse."
   },
@@ -2504,7 +2504,7 @@ export const NOTES: Note[] = [
       "whyItMatters": "A JSON Schema or tool definition that follows one LLM provider's written rules can break another's. In strict mode, OpenAI's docs want additionalProperties:false on every object and every property in required. Anthropic's docs say minimum, maximum, oneOf and recursive $defs return a 400 in structured outputs. Gemini's docs say it ignores allOf and length limits. Without a check, you find out only when you call the provider.",
       "plainTermsNote": "schema validation means enforcing required structured fields at parse time so malformed inputs fail before execution; CI runner means the automated build machine running tests and checks before changes merge.",
       "guideUrl": "https://www.danmercede.com/guides/why-llm-schemas-get-rejected",
-      "guideLabel": "Guide: A Static Check of 50 Public LLM Schemas on danmercede.com"
+      "guideLabel": "Guide: \"What 44 of 50 Public LLM Schemas Left Out\" on danmercede.com"
     },
     "body": "A JSON Schema or tool definition that follows one LLM provider's written rules can break another's. In strict mode, OpenAI's docs want additionalProperties:false on every object and every property in required. Anthropic's docs say minimum, maximum, oneOf and recursive $defs return a 400 in structured outputs. Gemini's docs say it ignores allOf and length limits. Without a check, you find out only when you call the provider. The durable fix is a static, provider-aware check in CI. It stops the PR and names the JSON-Pointer path, the keyword, and why, before the schema ships. The rules are documented, so check them before you ship instead of meeting them at runtime. A static check reads the written rules. It does not prove that a provider accepts the schema."
   },

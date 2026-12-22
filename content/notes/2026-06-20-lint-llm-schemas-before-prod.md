@@ -13,5 +13,5 @@ externalContext:
   whyItMatters: 'A JSON Schema or tool definition that follows one LLM provider''s written rules can break another''s. In strict mode, OpenAI''s docs want additionalProperties:false on every object and every property in required. Anthropic''s docs say minimum, maximum, oneOf and recursive $defs return a 400 in structured outputs. Gemini''s docs say it ignores allOf and length limits. Without a check, you find out only when you call the provider.'
   plainTermsNote: schema validation means enforcing required structured fields at parse time so malformed inputs fail before execution; CI runner means the automated build machine running tests and checks before changes merge.
   guideUrl: https://www.danmercede.com/guides/why-llm-schemas-get-rejected
-  guideLabel: 'Guide: A Static Check of 50 Public LLM Schemas on danmercede.com'
+  guideLabel: 'Guide: "What 44 of 50 Public LLM Schemas Left Out" on danmercede.com'
 ---

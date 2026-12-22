@@ -8,7 +8,7 @@ export const showcase: WorkShowcase = {
   "classification": "open-source-tool",
   "classificationLabel": "Open-source tool (MIT, non-client)",
   "tagline": "A static check of your LLM structured-output and JSON schemas against the written rules of OpenAI, Anthropic, Gemini, Mistral, and Cohere. It runs in CI, before you call a provider.",
-  "description": "A local-first CLI that checks a JSON Schema, structured-output spec, or tool definition against its rule pack for each major LLM provider (OpenAI, Anthropic, Gemini, Mistral, Cohere) and can stop CI. It names the exact JSON-Pointer path, the keyword, and the reason, and a repair pass writes a best-effort variant for you to review. The check is static and offline: no API calls, runs from a fresh clone. Version 0.5 adds an opt-in live-verify run: if a provider refuses a schema that the static pack passed, it flags the pack as out of date.",
+  "description": "A local-first CLI that checks a JSON Schema, structured-output spec, or tool definition against its rule pack for each major LLM provider (OpenAI, Anthropic, Gemini, Mistral, Cohere) and can stop CI. It names the exact JSON-Pointer path, the keyword, and the reason, and a repair pass writes a best-effort variant for you to review. The check is static and offline: no API calls, runs from a fresh clone. Version 0.5 adds an opt-in live-verify run: with your API key, it sends one test request with the schema to OpenAI, Anthropic, or Gemini and reports the answer. Without a key, it is only a simulation from the same rules and confirms nothing.",
   "metaDescription": "schemafit is a local-first, MIT-licensed CLI that runs a static check of a JSON Schema, structured-output spec, or tool definition against its rule packs for OpenAI, Anthropic, Gemini, Mistral, and Cohere. It names the exact JSON-Pointer, keyword, and reason, and can stop CI. Offline: no API calls, no key.",
   "canonical": "https://www.danmercede.com/works/schemafit/",
   "repoUrl": "https://github.com/OrionArchitekton/schemafit",
@@ -18,7 +18,7 @@ export const showcase: WorkShowcase = {
   "provenanceNote": "Independently built open-source engineering tool by Dan Mercede. Not a commissioned client engagement.",
   "hasRecordedDemo": true,
   "credibility": "Open source (MIT) · Static & offline · Zero runtime dependencies · CI-enforceable.",
-  "notice": "The published version is 0.5.1, and its Anthropic and Gemini rules are partly wrong. In a static check of 50 public schemas it still prints the June result: an error for 44 and a clean pass for 3. Do not run repair for Anthropic with 0.5.1, because it removes keywords that Anthropic’s docs list as supported. For any other provider, check the repaired schema with one answer you know is valid: in some cases, nothing fits it any more. A corrected version is in public review (pull request 12 on GitHub). It is not released.",
+  "notice": "Using 0.5.1, the published version? Avoid schemafit repair for Anthropic. It can remove supported constraints. For OpenAI, Mistral, and Cohere, check that a known valid answer still passes after repair: in some cases, nothing fits the repaired schema any more. The Anthropic and Gemini rules in 0.5.1 are partly wrong, too, so read its findings next to the provider’s docs. Version 0.6.0 is under review (pull request 12 on GitHub) and not released.",
   "problem": {
     "heading": "The problem",
     "body": "A JSON Schema, tool definition, or response_format that follows one provider’s written rules can break another’s: a missing additionalProperties: false, a recursive $defs, or a minimum, which OpenAI’s docs support and Anthropic’s docs say returns a 400. Other keywords are accepted and then ignored, such as minLength on Anthropic and Gemini. Without a check, teams find out at runtime and hand-port schemas by trial and error."
@@ -49,7 +49,7 @@ export const showcase: WorkShowcase = {
     "blocks": [
       {
         "title": "Install",
-        "note": "Static, offline CLI",
+        "note": "Installs 0.5.1: avoid repair for Anthropic, it can remove supported constraints",
         "command": "pip install schemafit"
       },
       {
@@ -69,7 +69,7 @@ export const showcase: WorkShowcase = {
     },
     {
       "name": "repair",
-      "description": "Write a best-effort variant of a schema for one provider. It can change what the schema accepts, so review every change before you use the result. Do not run it for Anthropic with 0.5.1."
+      "description": "Write a best-effort variant of a schema for one provider. It can change what the schema accepts, so review every change and check that a known valid answer still passes. Avoid it for Anthropic with 0.5.1."
     },
     {
       "name": "providers",
@@ -178,11 +178,11 @@ export const showcase: WorkShowcase = {
       },
       {
         "title": "Versioned rule packs with sources, and drift detection",
-        "body": "Provider rules are stored as declarative, versioned rule packs, and every finding prints a link to its source, so you can review a rule as provider APIs change. Version 0.5 adds an opt-in --live-verify run: if a real provider refuses a schema that the static pack passed, it flags the pack as out of date."
+        "body": "Provider rules are stored as declarative, versioned rule packs, and every finding prints a link to its source, so you can review a rule as provider APIs change. Version 0.5 adds an opt-in --live-verify run. With your API key, it sends one test request with the schema to OpenAI, Anthropic, or Gemini. If the answer to a schema that the rules passed is a 400, it reports drift. A 400 can have other causes, so read the provider’s message first. Without a key, the run is only a simulation from the same rules and confirms nothing."
       },
       {
         "title": "CI-enforceable, with SARIF",
-        "body": "A non-zero exit fails the PR; lint --format sarif feeds GitHub code-scanning / the Security tab. An opt-in --live-verify can confirm against a real provider, but it is mock-default and never required in CI."
+        "body": "A non-zero exit fails the PR; lint --format sarif feeds GitHub code-scanning / the Security tab. Leave the opt-in --live-verify out of CI: without a key it is only a simulation from the same rules and confirms nothing."
       }
     ]
   },

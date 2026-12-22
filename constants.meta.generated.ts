@@ -901,14 +901,14 @@ export const GUIDES_META: GuideMeta[] = [
     ]
   },
   {
-    "title": "A Static Check of 50 Public LLM Schemas: Most Leave Out the Same Field",
+    "title": "What 44 of 50 Public LLM Schemas Left Out",
     "slug": "why-llm-schemas-get-rejected",
     "date": "2026-06-28",
     "modified": "2026-12-23",
     "reviewed": "2026-09-29",
     "category": "Agent Engineering",
-    "description": "I ran a static check on 50 public LLM tool and output schemas against five providers' written strict-mode rules. Most leave out one field: additionalProperties: false. No schema was sent to a provider. Here is the shape of the fix, and how to run the same check in CI.",
-    "lead": "I checked 50 public schemas against the written strict-mode rules of five providers. This was a static check: no schema was sent to any provider. Most break at least one rule, and one missing field is behind most of the errors.",
+    "description": "In 44 of 50 public LLM schemas, at least one object lacked additionalProperties: false. This was a static check against five providers' published strict-mode rules, and I sent no schema to a provider. Here is the shape of the fix, and how to run a check like this in CI.",
+    "lead": "In 44 of the 50 schemas I checked, at least one object lacked additionalProperties: false. Across five providers' published strict-mode rules, my corrected checker flagged 45 schemas with errors. Five had no findings. I chose the sample by hand, and many examples were written for ordinary tools. I sent none to a provider.",
     "readingMinutes": 8,
     "formatLabels": [
       "Code"
