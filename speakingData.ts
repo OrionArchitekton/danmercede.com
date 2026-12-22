@@ -134,7 +134,7 @@ export const SIGNATURE_TALKS: readonly SignatureTalk[] = [
     summary:
       'Why green unit tests and advisory LLM code-review verdicts quietly admit broken changes, and how to build a merge-admission gate that treats reviewer output as untrusted.',
     liveDemoMechanism:
-      'Synthetic PR fixture where an LLM reviewer emits contradictory or truncated JSON; failclosed halts MERGE_READY fail-closed and writes a verifiable receipt.',
+      'Synthetic PR fixture where an LLM reviewer emits contradictory or truncated JSON; failclosed halts MERGE_READY fail-closed and reports FINDINGS_REMAIN.',
     proofLinks: [
       { label: 'failclosed on GitHub', href: 'https://github.com/OrionArchitekton/failclosed' },
       { label: '/works/failclosed/', href: '/works/failclosed/' },
