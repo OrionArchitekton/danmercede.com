@@ -904,7 +904,7 @@ export const GUIDES_META: GuideMeta[] = [
     "title": "Why 90% of 50 Public LLM Schemas Fail a Strict-Mode Check (and the `additionalProperties` Trap Behind It)",
     "slug": "why-llm-schemas-get-rejected",
     "date": "2026-06-28",
-    "modified": "2026-12-21",
+    "modified": "2026-12-23",
     "reviewed": "2026-09-29",
     "category": "Agent Engineering",
     "description": "I ran a JSON-Schema linter across 50 real LLM tool and structured-output schemas from the OpenAI/Anthropic cookbooks, popular agent frameworks, and official MCP servers. 90% break a strict-mode rule for at least one provider. Here's the one field behind most of it, and how to catch it in CI instead of production.",

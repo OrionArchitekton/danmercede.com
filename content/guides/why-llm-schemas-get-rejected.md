@@ -2,7 +2,7 @@
 title: "Why 90% of 50 Public LLM Schemas Fail a Strict-Mode Check (and the `additionalProperties` Trap Behind It)"
 slug: why-llm-schemas-get-rejected
 date: 2026-06-28
-modified: 2026-12-21
+modified: 2026-12-23
 reviewed: 2026-09-29
 category: Agent Engineering
 description: "I ran a JSON-Schema linter across 50 real LLM tool and structured-output schemas from the OpenAI/Anthropic cookbooks, popular agent frameworks, and official MCP servers. 90% break a strict-mode rule for at least one provider. Here's the one field behind most of it, and how to catch it in CI instead of production."
@@ -14,7 +14,7 @@ I shipped a small tool that lints JSON Schemas against each LLM provider's struc
 
 It was real. **45 of the 50 (90%) break a strict-mode rule for at least one provider. Only 5 pass all five.** And the single biggest cause is one field almost nobody sets by hand.
 
-**Corrected on December 21, 2026.** This guide first said 44 and 3, from a run in June. Several of the rules behind that run were wrong. I have corrected them against the providers' own docs and rerun the same 50 schemas.
+**Corrected on December 23, 2026.** This guide first said that 44 of the 50 would be rejected and only 3 passed, from a run in June. Several of the rules behind that run were wrong, and I had not sent any schema to a provider, so "rejected" was too strong. I have corrected the rules against the providers' own docs and rerun the same 50 schemas.
 
 This guide walks through what breaks, why it's invisible until production, the one-line shape of the fix, and how to make it a CI check instead of a runtime surprise. Every number here comes from a reproducible run you can repeat on your own schemas (link at the end).
 

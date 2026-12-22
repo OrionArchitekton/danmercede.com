@@ -29,8 +29,8 @@ export const showcase: WorkShowcase = {
   "cta": {
     "primaryLabel": "View on GitHub",
     "primaryUrl": "https://github.com/OrionArchitekton/schemafit",
-    "secondaryLabel": "Read the v0.5.0 release notes",
-    "secondaryUrl": "https://github.com/OrionArchitekton/schemafit/releases/tag/v0.5.0"
+    "secondaryLabel": "Read the v0.6.0 release notes",
+    "secondaryUrl": "https://github.com/OrionArchitekton/schemafit/releases/tag/v0.6.0"
   },
   "recordedDemo": {
     "slug": "schemafit",
@@ -197,8 +197,8 @@ export const showcase: WorkShowcase = {
       "primary": true
     },
     {
-      "label": "v0.5.0 release notes",
-      "url": "https://github.com/OrionArchitekton/schemafit/releases/tag/v0.5.0"
+      "label": "v0.6.0 release notes",
+      "url": "https://github.com/OrionArchitekton/schemafit/releases/tag/v0.6.0"
     },
     {
       "label": "All builds on /works",
