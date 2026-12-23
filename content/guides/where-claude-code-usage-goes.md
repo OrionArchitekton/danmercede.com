@@ -222,7 +222,7 @@ Long tool calls matter less than I assumed. 42 subagent breaks came after the su
 
 72 of my main-session cache breaks came after more than an hour idle, and they cost about $307 at list price, 12% of my week. 57 of them were me coming back to a session, after a median gap of 11 hours, with a median rewrite of 489,000 tokens. Typing "continue" after the cache has expired can write most or all of that context again as a 1-hour write, at twice the base input price. Sometimes part of it can still be read from the cache, and then the return costs less.
 
-The math is blunt. A session that has grown to 500,000 tokens of context costs about $4 in cache writes the moment you resume it the next morning, before the model does anything new. Do that across several open sessions and it adds up, while every individual turn still looks cheap.
+The math is blunt. A session that has grown to 500,000 tokens of context can cost about $4 in cache writes the moment you resume it the next morning, before the model does anything new. Do that across several open sessions and it adds up, while every individual turn still looks cheap.
 
 The other 15 weren't a person coming back. 9 followed a foreground command that ran for more than an hour, so the session's own cache expired while it waited, and 6 followed a background task notification that woke an idle session.
 
