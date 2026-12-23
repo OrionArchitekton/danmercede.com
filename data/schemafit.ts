@@ -8,7 +8,7 @@ export const showcase: WorkShowcase = {
   "classification": "open-source-tool",
   "classificationLabel": "Open-source tool (MIT, non-client)",
   "tagline": "A static check of your LLM structured-output and JSON schemas against the written rules of OpenAI, Anthropic, Gemini, Mistral, and Cohere. It runs in CI, before you call a provider.",
-  "description": "A local-first CLI that checks a JSON Schema, structured-output spec, or tool definition against its rule pack for each major LLM provider (OpenAI, Anthropic, Gemini, Mistral, Cohere) and can stop CI. It names the exact JSON-Pointer path, the keyword, and the reason, and a repair pass writes a best-effort variant for you to review. The check is static and offline: no API calls, runs from a fresh clone. Version 0.5 adds an opt-in live-verify run: with your API key, it sends one test request with the schema to OpenAI, Anthropic, or Gemini and reports the answer. Without a key, it sends nothing and confirms nothing.",
+  "description": "A local-first CLI that checks a JSON Schema, structured-output spec, or tool definition against its rule pack for each major LLM provider (OpenAI, Anthropic, Gemini, Mistral, Cohere) and can stop CI. It names the exact JSON-Pointer path, the keyword, and the reason, and a repair pass writes a best-effort variant for you to review. The check is static and offline: no API calls, runs from a fresh clone. There is also an opt-in live-verify run: with your API key, it sends one test request with the schema to OpenAI, Anthropic, or Gemini and reports the answer. Without a key, it sends nothing and confirms nothing.",
   "metaDescription": "schemafit is a local-first, MIT-licensed CLI that runs a static check of a JSON Schema, structured-output spec, or tool definition against its rule packs for OpenAI, Anthropic, Gemini, Mistral, and Cohere. It names the exact JSON-Pointer, keyword, and reason, and can stop CI. Offline: no API calls, no key.",
   "canonical": "https://www.danmercede.com/works/schemafit/",
   "repoUrl": "https://github.com/OrionArchitekton/schemafit",
@@ -30,8 +30,8 @@ export const showcase: WorkShowcase = {
   "cta": {
     "primaryLabel": "View on GitHub",
     "primaryUrl": "https://github.com/OrionArchitekton/schemafit",
-    "secondaryLabel": "Read the v0.5.0 release notes",
-    "secondaryUrl": "https://github.com/OrionArchitekton/schemafit/releases/tag/v0.5.0"
+    "secondaryLabel": "Read the v0.6.0 release notes",
+    "secondaryUrl": "https://github.com/OrionArchitekton/schemafit/releases/tag/v0.6.0"
   },
   "recordedDemo": {
     "slug": "schemafit",
@@ -178,7 +178,7 @@ export const showcase: WorkShowcase = {
       },
       {
         "title": "Versioned rule packs with sources, and drift detection",
-        "body": "Provider rules are stored as declarative, versioned rule packs, and every finding prints a link to its source, so you can review a rule as provider APIs change. Version 0.5 adds an opt-in --live-verify run. With your API key, it sends one test request with the schema to OpenAI, Anthropic, or Gemini. If OpenAI or Gemini refuses a schema that the rules passed, it reports drift. In 0.6.0, a 400 counts as a refusal only if the answer names the schema. For any other 400, read the provider’s message. A success is not proof either: it covers one request to one model. Without a key, it sends nothing and confirms nothing. So far it is tested with simulated answers only, not with a real call to a provider."
+        "body": "Provider rules are stored as declarative, versioned rule packs, and every finding prints a link to its source, so you can review a rule as provider APIs change. There is also an opt-in --live-verify run. With your API key, it sends one test request with the schema to OpenAI, Anthropic, or Gemini. If OpenAI or Gemini refuses a schema that the rules passed, it reports drift. In 0.6.0, a 400 counts as a refusal only if the answer names the schema. For any other 400, read the provider’s message. A success is not proof either: it covers one request to one model. Without a key, it sends nothing and confirms nothing. So far it is tested with simulated answers only, not with a real call to a provider."
       },
       {
         "title": "CI-enforceable, with SARIF",
@@ -202,8 +202,8 @@ export const showcase: WorkShowcase = {
       "url": "https://github.com/OrionArchitekton/schemafit/pull/12"
     },
     {
-      "label": "v0.5.0 release notes",
-      "url": "https://github.com/OrionArchitekton/schemafit/releases/tag/v0.5.0"
+      "label": "v0.6.0 release notes",
+      "url": "https://github.com/OrionArchitekton/schemafit/releases/tag/v0.6.0"
     },
     {
       "label": "All builds on /works",

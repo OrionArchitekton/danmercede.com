@@ -784,7 +784,7 @@ export const WORKS: Work[] = [
   {
     title: 'schemafit',
     description:
-      'A local-first CLI that checks a JSON Schema, structured-output spec, or tool definition against its rule pack for each major LLM provider (OpenAI, Anthropic, Gemini, Mistral, Cohere) and can stop CI. It names the exact JSON-Pointer path, the keyword, and the reason, and a repair pass writes a best-effort variant for you to review. The check is static and offline: no API calls, runs from a fresh clone. Version 0.5 adds an opt-in live-verify run: with your API key, it sends one test request with the schema to OpenAI, Anthropic, or Gemini and reports the answer. Without a key, it sends nothing and confirms nothing.',
+      'A local-first CLI that checks a JSON Schema, structured-output spec, or tool definition against its rule pack for each major LLM provider (OpenAI, Anthropic, Gemini, Mistral, Cohere) and can stop CI. It names the exact JSON-Pointer path, the keyword, and the reason, and a repair pass writes a best-effort variant for you to review. The check is static and offline: no API calls, runs from a fresh clone. There is also an opt-in live-verify run: with your API key, it sends one test request with the schema to OpenAI, Anthropic, or Gemini and reports the answer. Without a key, it sends nothing and confirms nothing.',
     category: 'Open Source',
     repo: 'https://github.com/OrionArchitekton/schemafit',
     link: 'https://www.danmercede.com/works/schemafit/',
@@ -1243,7 +1243,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          '721 tests pass in CI across 7 public repositories: orion-skills 210, notary 159, reprise 105, schemafit 91, mcp-context-budget 56, standing-questions 55, fork-around-find-out 45, read 2026-12-21.',
+          '1,410 tests pass in CI across 7 public repositories: schemafit 780, orion-skills 210, notary 159, reprise 105, mcp-context-budget 56, standing-questions 55, fork-around-find-out 45, read 2026-12-23.',
         // Names the test workflow, because the newest green run on main can be
         // GitHub's own dependency-graph job, which runs no tests. Then it
         // extracts the per-repo pass counts from each run log rather than only
@@ -1286,7 +1286,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
         // the record of every file in the latest release of all six packages, prints
         // one line per file, and stops with an error when a file has no GitHub record.
         claim:
-          'Every file in the latest release of each of my 6 packages on PyPI has a PyPI publishing record that names the GitHub repository and the workflow it came from, read 2026-12-22.',
+          'Every file in the latest release of each of my 6 packages on PyPI has a PyPI publishing record that names the GitHub repository and the workflow it came from, read 2026-12-23.',
         verify:
           `python3 -c "import json,urllib.request as u; get=lambda a:json.load(u.urlopen(u.Request('https://pypi.org/'+a,headers={'Accept':'application/vnd.pypi.integrity.v1+json, application/json'}))); names='schemafit mcp-context-budget orion-handoff orion-phone orion-worktree-report orion-browser-oss'.split(); files=[(p,d['info']['version'],f['filename']) for p in names for d in [get('pypi/'+p+'/json')] for f in d['urls']]; assert {f[0] for f in files}==set(names); rows=[(f,[b['publisher'] for b in get('integrity/'+'/'.join(f)+'/provenance')['attestation_bundles'] if b['publisher']['kind']=='GitHub'][0]) for f in files]; [print(f[2],r['repository'],r['workflow']) for f,r in rows]"`,
         verifyKind: 'command',

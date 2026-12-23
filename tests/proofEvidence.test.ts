@@ -31,9 +31,10 @@ const commandClaims = checks.filter((c) => c.verifyKind === 'command');
 // the specific shape that slipped through the first version of this test.
 const PLACEHOLDER = /<[a-z][a-z0-9_-]*>/i;
 // Re-pinned 2026-12-22 after running every command on /proof and correcting the
-// claims and commands whose printed result no longer matched the text.
+// claims and commands whose printed result no longer matched the text. Re-pinned
+// 2026-12-23 after the schemafit 0.6.0 release: its test count and two dates changed.
 const EXPECTED_COMMAND_CONTRACT_DIGEST =
-  '934d02313bb8a3247a3eaefaed4b7ea2bf8a8375c175291e29dde04f0e513046';
+  'ccac5b8f5513b2463392f429ff19ace017f2e9347f380eab2752bee1baa1c9e3';
 // The published-article, showcase/works, and notes claims carry counts derived
 // from the corpus, which change with content syncs; the pin covers wording, not numbers.
 const DERIVED_ARTICLE_COUNTS = /^\d+ (individually addressable articles [^:]*: )\d+ (essays under \/thoughts and )\d+ (long-form guides under \/guides)/;
@@ -353,4 +354,12 @@ test('the /proof showcase and notes counts derive from live catalog and notes da
     commandContractDigest(commandClaims),
     'adding a showcase, work, or note keeps the command contract pin stable',
   );
+});
+
+test('the total of the CI tests is the sum of the repositories named beside it', () => {
+  const claim = commandClaims.find((c) => /tests pass in CI across/.test(c.claim))!.claim;
+  const [, total, repos, list] = claim.match(/^([\d,]+) tests pass in CI across (\d+) public repositories: (.*), read \d{4}-\d{2}-\d{2}\.$/)!;
+  const counts = list.split(', ').map((part) => Number(part.match(/^[a-z0-9-]+ (\d+)$/)![1]));
+  assert.equal(counts.length, Number(repos), 'every repository has a count');
+  assert.equal(counts.reduce((a, b) => a + b, 0), Number(total.replace(',', '')), 'the counts add up to the total');
 });
