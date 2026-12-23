@@ -605,7 +605,7 @@ export const GUIDES_META: GuideMeta[] = [
     "title": "Claude Code Cache Usage: What 471 Sessions Reveal About Token Cost",
     "slug": "where-claude-code-usage-goes",
     "date": "2026-10-23",
-    "modified": "2026-11-17",
+    "modified": "2026-12-23",
     "reviewed": "2026-11-17",
     "youtube": "i-tnDWoZUP4",
     "image": "/assets/guides/claude-code-usage/token-vs-cost-share.webp",
@@ -613,7 +613,7 @@ export const GUIDES_META: GuideMeta[] = [
     "category": "Agent Engineering",
     "description": "Measure Claude Code cache reads, cache writes, and subagent usage. A 471-session case study, a local Python counter, and the limits of API-price estimates.",
     "lead": "A high cache hit rate does not mean a low token cost. In my seven-day Claude Code sample, cache reads were 97% of tokens and 46% of API list-price cost; cache writes were about 3% of tokens and 38% of that cost. Measure the token mix and price each bucket before changing how you use agents.",
-    "readingMinutes": 14,
+    "readingMinutes": 15,
     "formatLabels": [
       "Video",
       "Code + Diagrams"

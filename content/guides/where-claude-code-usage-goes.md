@@ -3,7 +3,7 @@ title: "Claude Code Cache Usage: What 471 Sessions Reveal About Token Cost"
 slug: where-claude-code-usage-goes
 date: 2026-10-23
 reviewed: 2026-11-17
-modified: 2026-11-17
+modified: 2026-12-23
 youtube: i-tnDWoZUP4
 image: /assets/guides/claude-code-usage/token-vs-cost-share.webp
 image_alt: "One week of Claude Code usage: cache reads are 97 percent of tokens but 46 percent of API list-price cost, while cache writes are about 3 percent of tokens and 38 percent of cost."
@@ -44,12 +44,13 @@ The plugin is listed in [Anthropic's official marketplace](https://claude.com/ma
 
 ```
 /plugin install session-report@claude-plugins-official
+/reload-plugins
 /session-report
 ```
 
 It writes an HTML report you can sort and expand. The [published analyzer source](https://github.com/anthropics/claude-plugins-official/blob/fd30cee3ecd5a8ee772733c5d20c0f2bae2da2f0/plugins/session-report/skills/session-report/analyze-sessions.mjs) supports `--json --since 7d`. A streamed response can have several records for one request, and a resumed session can replay history into a new file. The analyzer deduplicates usage and retains the largest output-token count for a request within a file. If you write your own counter, account for both cases before trusting the totals.
 
-Keep the report private until you inspect it: prompts and project names can appear in the output. For comparisons, save the report, the analysis time, the selected window, the Claude Code version, and the price table you used.
+Keep the report to yourself: it lists up to 100 of your most expensive prompts with their text (long ones are cut short), and your project names. The data behind it stays in a second file, `/tmp/session-report.json`, until you delete it. For comparisons, save the report, the analysis time, the selected window, the Claude Code version, and the price table you used.
 
 My week, from the plugin's JSON:
 
@@ -82,25 +83,31 @@ A 1-hour cache write costs 40 times what a cache read costs. So a session holdin
 
 So I priced every request in the week by its own model and token types. The session-report plugin counts tokens, not money, so I wrote a small script to weigh them. It keeps one usage record per request ID and splits cache writes by their time-to-live, using the [API's cache-creation fields](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#1-hour-cache-duration).
 
-Save the following as `weigh.py`. Its price rows are the historical analysis inputs, not an automatically maintained price catalog. It skips unknown models and warns about their excluded tokens. Records without a request ID are excluded, and missing usage fields count as zero. Treat the result as a partial estimate if your transcripts do not have the expected fields. This script estimates token charges only; tool fees, provider-specific prices, discounts, and subscription metering are outside it.
+Save the following as `weigh.py`. Its price rows are dated: those from October 23, 2026 are the historical analysis inputs, and those for Opus 5.6, Sonnet 5.6, and Fable 5.2 are from December 23, 2026. It is not an automatically maintained price catalog. It matches the full model ID, with or without an eight-digit date at the end, so it skips unknown models and warns about their excluded tokens. If you copied this script before it had a row for Claude Opus 5.6, copy it again: the earlier version priced that model at the older Opus 5 rates. In a test with made-up usage, that gave $95 instead of $56. Records without a request ID are excluded, and missing usage fields count as zero. Treat the result as a partial estimate if your transcripts do not have the expected fields. This script estimates token charges only; tool fees, provider-specific prices, discounts, and subscription metering are outside it.
 
 ```python
 #!/usr/bin/env python3
 """Weigh Claude Code token usage by API list price (not plan quota)."""
-import glob, json, os, sys
+import glob, json, os, re, sys
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 # USD per million tokens: (input, output, cache read), from Anthropic's pricing
-# page on 2026-10-23. Longer model IDs first: matching is by prefix.
+# page on the date above each group. A model needs its own row: the full ID must
+# match, apart from an optional 8-digit date at the end.
 PRICES = {
+    # 2026-12-23
+    "claude-opus-5-6": (4.00, 20.00, 0.20),
+    "claude-sonnet-5-6": (2.00, 10.00, 0.10),
+    "claude-fable-5-2": (8.00, 40.00, 0.20),
+    # 2026-10-23
     "claude-opus-5-5": (4.00, 20.00, 0.20),
     "claude-sonnet-5-5": (2.00, 10.00, 0.10),
     "claude-haiku-5-5": (0.10, 0.50, 0.01),  # prompts up to 100K tokens
     "claude-fable-5-1": (10.00, 50.00, 0.25),
     "claude-opus-5": (5.00, 25.00, 0.50),
 }
-HAIKU_LONG = (0.50, 2.50, 0.05)  # Haiku 5.5 prompts over 100K tokens
+HAIKU_LONG = (0.50, 2.50, 0.05)  # Haiku 5.5 prompts over 100K tokens, 2026-10-23
 days = float(sys.argv[1]) if len(sys.argv) > 1 else 7
 since = datetime.now(timezone.utc) - timedelta(days=days)
 
@@ -144,12 +151,13 @@ for model, u in best.values():
         "read": n(u, "cache_read_input_tokens"),
         "output": n(u, "output_tokens"),
     }
-    price = next((p for k, p in PRICES.items() if model.startswith(k)), None)
+    base = re.sub(r"-[0-9]{8}$", "", model)  # claude-opus-5-20261001 -> claude-opus-5
+    price = PRICES.get(base)
     if price is None:
         unpriced[model] += sum(parts.values())
         continue
     prompt = sum(n(u, k) for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
-    if model.startswith("claude-haiku-5-5") and prompt > 100_000:
+    if base == "claude-haiku-5-5" and prompt > 100_000:
         price = HAIKU_LONG
     # fast mode doubles every rate; US-only routing adds 10%
     mult = (2 if u.get("speed") == "fast" else 1) * (1.1 if u.get("inference_geo") == "us" else 1)
@@ -171,9 +179,9 @@ for kind in tokens:
     print(f"{kind:9} {100 * tokens[kind] / t:5.1f}% of tokens  {100 * cost[kind] / c:5.1f}% of cost")
 ```
 
-Run it with `python3 weigh.py 7` for the last seven days. In the original analysis it matched the plugin to within 0.1% on request count and total tokens, and put the week at roughly $2,500 at API list price. That agreement is a reported result from October, not a new verification of the private dataset.
+Run it with `python3 weigh.py 7` for the last seven days. In the original analysis, the October version matched the plugin to within 0.1% on request count and total tokens, and put the week at roughly $2,500 at API list price. That agreement is a reported result from October, not a new verification of the private dataset.
 
-The dated table uses standard long-context rates for Opus 5.5 and Sonnet 5.5, the higher Haiku 5.5 tier above 100,000 prompt tokens, and modifiers for supported fast-mode and US-only requests. None of those modifiers showed up in my week: every request ran at standard speed on global routing. Check the current provider and model prices before applying this script to different traffic; do not assume its modifier rules cover a new model.
+The dated table uses standard long-context rates for the Opus, Sonnet, and Fable rows, the higher Haiku 5.5 tier above 100,000 prompt tokens, and modifiers for supported fast-mode and US-only requests. None of those modifiers showed up in my week: every request ran at standard speed on global routing. Check the current provider and model prices before applying this script to different traffic; do not assume its modifier rules cover a new model.
 
 ![Two stacked bars comparing one week of Claude Code usage. By tokens, cache reads fill 97% of the bar. By list price, cache reads are 46%, cache writes 38% and output 16%.](/assets/guides/claude-code-usage/token-vs-cost-share.webp "Same week, two maps: cache writes are 3% of the tokens and 38% of the list-price cost.")
 
@@ -212,7 +220,7 @@ Long tool calls matter less than I assumed. 42 subagent breaks came after the su
 
 ## What does walking away from a long session cost?
 
-72 of my main-session cache breaks came after more than an hour idle, and they cost about $307 at list price, 12% of my week. 57 of them were me coming back to a session, after a median gap of 11 hours, with a median rewrite of 489,000 tokens. Typing "continue" sends the whole context again as a 1-hour write, at twice the base input price.
+72 of my main-session cache breaks came after more than an hour idle, and they cost about $307 at list price, 12% of my week. 57 of them were me coming back to a session, after a median gap of 11 hours, with a median rewrite of 489,000 tokens. Typing "continue" after the cache has expired can write most or all of that context again as a 1-hour write, at twice the base input price. Sometimes part of it can still be read from the cache, and then the return costs less.
 
 The math is blunt. A session that has grown to 500,000 tokens of context costs about $4 in cache writes the moment you resume it the next morning, before the model does anything new. Do that across several open sessions and it adds up, while every individual turn still looks cheap.
 
