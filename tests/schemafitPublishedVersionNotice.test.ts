@@ -75,3 +75,12 @@ test('each text about --live-verify says what a run without a key is, and does n
   assert.match(all, /A success is not proof either/, 'a success is not proof');
   assert.match(all, /tested with simulated answers only, not with a real call to a provider/, 'the page says how it was tested');
 });
+
+test('the page links the notes of the release it describes, and gives --live-verify no wrong first version', () => {
+  const urls = [showcase.cta.secondaryUrl, ...showcase.links.map((l) => l.url)].filter((u) => u?.includes('/releases/tag/'));
+  assert.deepEqual(urls, [RELEASE, RELEASE], 'the button and the link list lead to the current release');
+  assert.equal(showcase.cta.secondaryLabel, 'Read the v0.6.0 release notes');
+  // --live-verify came with 0.2.0.
+  const description = WORKS.find((w) => w.slug === 'schemafit')!.description;
+  assert.doesNotMatch(JSON.stringify(showcase) + description, /Version 0\.\d adds/, 'no version is named as the first one');
+});
