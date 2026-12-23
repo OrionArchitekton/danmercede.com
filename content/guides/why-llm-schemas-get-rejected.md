@@ -2,16 +2,16 @@
 title: "What 44 of 50 Public LLM Schemas Left Out"
 slug: why-llm-schemas-get-rejected
 date: 2026-06-28
-modified: 2026-12-22
+modified: 2026-12-23
 reviewed: 2026-09-29
 category: Agent Engineering
 description: "In 44 of 50 public LLM schemas, at least one object lacked additionalProperties: false. This was a static check against five providers' published strict-mode rules, and I sent no schema to a provider. Here is the shape of the fix, and how to run a check like this in CI."
 lead: "In 44 of the 50 schemas I checked, at least one object lacked additionalProperties: false. Across five providers' published strict-mode rules, my corrected checker flagged 45 schemas with errors. Five had no findings. I chose the sample by hand, and many examples were written for ordinary tools. I sent none to a provider."
 ---
 
-**Corrected December 22, 2026.** I previously said providers would reject 44 schemas. My rules had errors, and I hadn't tested provider responses. The corrected count comes from the code under review in [PR 12](https://github.com/OrionArchitekton/schemafit/pull/12).
+**Corrected December 22, 2026.** I previously said providers would reject 44 schemas. My rules had errors, and I hadn't tested provider responses. The corrected count comes from the rules in [schemafit 0.6.0](https://github.com/OrionArchitekton/schemafit/releases/tag/v0.6.0).
 
-**Using schemafit 0.5.1?** Avoid `schemafit repair` for Anthropic. It can remove supported constraints. For OpenAI, Mistral, and Cohere, check that a known valid answer still passes after repair. Version 0.6.0 is under review and not released.
+**Using schemafit 0.5.1 or older?** Update with `pip install --upgrade schemafit`. The old versions have the old rules, and their `repair` can remove constraints that Anthropic supports or leave a schema that nothing fits.
 
 I built [schemafit](https://github.com/OrionArchitekton/schemafit), a small tool that compares a JSON Schema with each provider's written rules for structured output. The check does not call the provider.
 
@@ -71,7 +71,7 @@ The corpus was 50 schemas, each traceable to a public source:
 - **17** from popular agent frameworks, Instructor, LangChain, Pydantic-AI, CrewAI, Guidance, LlamaIndex, and lm-format-enforcer.
 - **18** tool `inputSchema`s from official Model Context Protocol servers.
 
-I checked each one against the written strict-mode rules of OpenAI, Anthropic, Gemini, Mistral, and Cohere, with the corrected rules in [PR 12](https://github.com/OrionArchitekton/schemafit/pull/12). The static check found:
+I checked each one against the written strict-mode rules of OpenAI, Anthropic, Gemini, Mistral, and Cohere, with the corrected rules in schemafit 0.6.0. The static check found:
 
 | Provider | Schemas with an error in the static check | Notes |
 |---|---|---|
@@ -136,11 +136,11 @@ pip install schemafit
 schemafit lint my-schema.json --provider openai,anthropic,gemini,mistral,cohere
 ```
 
-This installs 0.5.1, which still has the old rules.
+This installs 0.6.0, which has the corrected rules. `schemafit repair` can still change what a schema accepts, so read every change it lists, and check that a known valid answer still passes.
 
-**Using schemafit 0.5.1?** Avoid `schemafit repair` for Anthropic. It can remove supported constraints. For OpenAI, Mistral, and Cohere, check that a known valid answer still passes after repair. Version 0.6.0 is under review and not released.
+**Using schemafit 0.5.1 or older?** Update with `pip install --upgrade schemafit`. The old versions have the old rules, and their `repair` can remove constraints that Anthropic supports or leave a schema that nothing fits.
 
-In some cases, nothing fits the repaired schema any more, so do not skip that check. `lint` in 0.5.1 is off, too. On the same 50 schemas it still prints the June result: an error for 44 and a clean pass for 3. In the Anthropic check it reports errors for `pattern`, `format` and `minLength`, which Anthropic's docs accept, and it does not report a missing `additionalProperties: false`. In the Mistral check it reports errors that rest on one example. Read its findings next to the provider's docs.
+`lint` in 0.5.1 is off, too. On the same 50 schemas it still prints the June result: an error for 44 and a clean pass for 3. In the Anthropic check it reports errors for `pattern`, `format` and `minLength`, which Anthropic's docs accept, and it does not report a missing `additionalProperties: false`. In the Mistral check it reports errors that rest on one example. Read its findings next to the provider's docs.
 
 It ships a GitHub Action and a pre-commit hook, and emits SARIF for GitHub code-scanning. But the tool is incidental to the lesson: **treat provider schema rules as a CI concern, the way you treat types or lint.** Whether you adopt a linter, a test, or a checklist, the point is to see the problem *before* you call a provider.
 
@@ -155,7 +155,7 @@ It ships a GitHub Action and a pre-commit hook, and emits SARIF for GitHub code-
 - **Gemini's findings are warnings, not errors.** Recursion is a real risk, but I'm not claiming a guaranteed 400.
 - **The corpus is provider-mixed by design.** Cookbook examples skew already-strict; framework and MCP schemas skew permissive. The sample is hand-picked, so do not read the result as an estimate for all schemas.
 
-The source URL of every schema, the June breakdown, and the script are in the repo's [`benchmarks/`](https://github.com/OrionArchitekton/schemafit/tree/main/benchmarks). The corrected rules and their breakdown are in [PR 12](https://github.com/OrionArchitekton/schemafit/pull/12). The README and the June files there still show the old claim. They change with PR 12.
+The source URL of every schema, the June breakdown, and the script are in the repo's [`benchmarks/`](https://github.com/OrionArchitekton/schemafit/tree/main/benchmarks). The corrected breakdown is there, too. The June file keeps the old claim, with a note above it.
 
 ---
 

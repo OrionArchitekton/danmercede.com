@@ -8,7 +8,7 @@ export const showcase: WorkShowcase = {
   "classification": "open-source-tool",
   "classificationLabel": "Open-source tool (MIT, non-client)",
   "tagline": "A static check of your LLM structured-output and JSON schemas against the written rules of OpenAI, Anthropic, Gemini, Mistral, and Cohere. It runs in CI, before you call a provider.",
-  "description": "A local-first CLI that checks a JSON Schema, structured-output spec, or tool definition against its rule pack for each major LLM provider (OpenAI, Anthropic, Gemini, Mistral, Cohere) and can stop CI. It names the exact JSON-Pointer path, the keyword, and the reason, and a repair pass writes a best-effort variant for you to review. The check is static and offline: no API calls, runs from a fresh clone. Version 0.5 adds an opt-in live-verify run: with your API key, it sends one test request with the schema to OpenAI, Anthropic, or Gemini and reports the answer. Without a key, it is only a simulation from the same rules and confirms nothing.",
+  "description": "A local-first CLI that checks a JSON Schema, structured-output spec, or tool definition against its rule pack for each major LLM provider (OpenAI, Anthropic, Gemini, Mistral, Cohere) and can stop CI. It names the exact JSON-Pointer path, the keyword, and the reason, and a repair pass writes a best-effort variant for you to review. The check is static and offline: no API calls, runs from a fresh clone. Version 0.5 adds an opt-in live-verify run: with your API key, it sends one test request with the schema to OpenAI, Anthropic, or Gemini and reports the answer. Without a key, it sends nothing and confirms nothing.",
   "metaDescription": "schemafit is a local-first, MIT-licensed CLI that runs a static check of a JSON Schema, structured-output spec, or tool definition against its rule packs for OpenAI, Anthropic, Gemini, Mistral, and Cohere. It names the exact JSON-Pointer, keyword, and reason, and can stop CI. Offline: no API calls, no key.",
   "canonical": "https://www.danmercede.com/works/schemafit/",
   "repoUrl": "https://github.com/OrionArchitekton/schemafit",
@@ -18,7 +18,7 @@ export const showcase: WorkShowcase = {
   "provenanceNote": "Independently built open-source engineering tool by Dan Mercede. Not a commissioned client engagement.",
   "hasRecordedDemo": true,
   "credibility": "Open source (MIT) · Static & offline · Zero runtime dependencies · CI-enforceable.",
-  "notice": "Using 0.5.1, the published version? Avoid schemafit repair for Anthropic. It can remove supported constraints. For OpenAI, Mistral, and Cohere, check that a known valid answer still passes after repair: in some cases, nothing fits the repaired schema any more. The Anthropic, Gemini, and Mistral rules in 0.5.1 are partly wrong, too, so read its findings next to the provider’s docs. Version 0.6.0 is under review (pull request 12 on GitHub) and not released.",
+  "notice": "Using 0.5.1 or older? Update with pip install --upgrade schemafit. The Anthropic, Gemini, and Mistral rules in the old versions are partly wrong, and their repair can remove constraints that Anthropic supports or leave a schema that nothing fits. Version 0.6.0 has the corrected rules. Its repair can still change what a schema accepts, so read every change, and check that a known valid answer still passes.",
   "problem": {
     "heading": "The problem",
     "body": "A JSON Schema, tool definition, or response_format that follows one provider’s written rules can break another’s: a missing additionalProperties: false, a recursive $defs, or a minimum, which OpenAI’s docs support and Anthropic’s docs say returns a 400. Other keywords are accepted and then ignored, such as minLength on Anthropic and Gemini. Without a check, teams find out at runtime and hand-port schemas by trial and error."
@@ -49,7 +49,7 @@ export const showcase: WorkShowcase = {
     "blocks": [
       {
         "title": "Install",
-        "note": "Installs 0.5.1: avoid repair for Anthropic, it can remove supported constraints",
+        "note": "Installs 0.6.0. If you have 0.5.1 or older: pip install --upgrade schemafit",
         "command": "pip install schemafit"
       },
       {
@@ -69,7 +69,7 @@ export const showcase: WorkShowcase = {
     },
     {
       "name": "repair",
-      "description": "Write a best-effort variant of a schema for one provider. It can change what the schema accepts, so review every change and check that a known valid answer still passes. Avoid it for Anthropic with 0.5.1."
+      "description": "Write a best-effort variant of a schema for one provider. It can change what the schema accepts, so review every change and check that a known valid answer still passes. In 0.5.1 and older it can break a schema, so update first."
     },
     {
       "name": "providers",
@@ -83,7 +83,7 @@ export const showcase: WorkShowcase = {
   "commandsHeading": "Commands & interfaces",
   "demo": {
     "heading": "Demo",
-    "intro": "lint is a static check of your schema against each provider’s rule pack. It names the exact finding and exits non-zero so CI can stop the PR. (The schema is an example. The output is what the published version, 0.5.1, prints.)",
+    "intro": "lint is a static check of your schema against each provider’s rule pack. It names the exact finding and exits non-zero so CI can stop the PR. (The schema is an example. The output is what version 0.6.0 prints.)",
     "lines": [
       {
         "kind": "comment",
@@ -121,7 +121,7 @@ export const showcase: WorkShowcase = {
       },
       {
         "kind": "output",
-        "text": "          ref: https://platform.openai.com/docs/guides/structured-outputs",
+        "text": "          ref: https://developers.openai.com/api/docs/guides/structured-outputs#supported-schemas",
         "tone": "muted"
       },
       {
@@ -135,7 +135,7 @@ export const showcase: WorkShowcase = {
       },
       {
         "kind": "output",
-        "text": "          ref: https://platform.openai.com/docs/guides/structured-outputs",
+        "text": "          ref: https://developers.openai.com/api/docs/guides/structured-outputs#supported-schemas",
         "tone": "muted"
       },
       {
@@ -178,11 +178,11 @@ export const showcase: WorkShowcase = {
       },
       {
         "title": "Versioned rule packs with sources, and drift detection",
-        "body": "Provider rules are stored as declarative, versioned rule packs, and every finding prints a link to its source, so you can review a rule as provider APIs change. Version 0.5 adds an opt-in --live-verify run. With your API key, it sends one test request with the schema to OpenAI, Anthropic, or Gemini. If the answer to a schema that the rules passed is a 400, it reports drift. A 400 can have other causes, so read the provider’s message first. A success is not proof either: in 0.5.1 the Anthropic request does not use strict mode. Without a key, the run is only a simulation from the same rules and confirms nothing."
+        "body": "Provider rules are stored as declarative, versioned rule packs, and every finding prints a link to its source, so you can review a rule as provider APIs change. Version 0.5 adds an opt-in --live-verify run. With your API key, it sends one test request with the schema to OpenAI, Anthropic, or Gemini. If OpenAI or Gemini refuses a schema that the rules passed, it reports drift. In 0.6.0, a 400 counts as a refusal only if the answer names the schema. For any other 400, read the provider’s message. A success is not proof either: it covers one request to one model. Without a key, it sends nothing and confirms nothing. So far it is tested with simulated answers only, not with a real call to a provider."
       },
       {
         "title": "CI-enforceable, with SARIF",
-        "body": "A non-zero exit fails the PR; lint --format sarif feeds GitHub code-scanning / the Security tab. Leave the opt-in --live-verify out of CI: without a key it is only a simulation from the same rules and confirms nothing."
+        "body": "A non-zero exit fails the PR; lint --format sarif feeds GitHub code-scanning / the Security tab. Leave the opt-in --live-verify out of CI: without a key it sends nothing and confirms nothing."
       }
     ]
   },
@@ -198,7 +198,7 @@ export const showcase: WorkShowcase = {
       "primary": true
     },
     {
-      "label": "Pull request 12: corrected provider rules, in review",
+      "label": "Pull request 12: corrected provider rules",
       "url": "https://github.com/OrionArchitekton/schemafit/pull/12"
     },
     {

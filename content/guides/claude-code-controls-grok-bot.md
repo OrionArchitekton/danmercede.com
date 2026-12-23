@@ -288,7 +288,7 @@ For the next failure-oriented exercise, [regression-test an agent after a prompt
 
 - [The fail-closed harness](/guides/the-fail-closed-harness): why gate decisions fail closed when a reviewer or bridge times out.
 - [failclosed (GitHub)](https://github.com/OrionArchitekton/failclosed) and [`/works/failclosed/`](/works/failclosed/): local-first MIT review gate (`0.2.0`) that refuses ambiguous merges.
-- [schemafit (PyPI v0.5.1)](https://pypi.org/project/schemafit/) and [`/works/schemafit/`](/works/schemafit/): static LLM schema compatibility checks across OpenAI, Anthropic, and Gemini.
+- [schemafit (PyPI v0.6.0)](https://pypi.org/project/schemafit/) and [`/works/schemafit/`](/works/schemafit/): static LLM schema compatibility checks across OpenAI, Anthropic, and Gemini.
 - [mcp-context-budget (PyPI v0.4.0)](https://pypi.org/project/mcp-context-budget/) and [`/works/mcp-context-budget/`](/works/mcp-context-budget/): static CI guardrails for MCP tool schema bloat.
 
 Need fail-closed gates and handoff contracts wired into your engineering pipeline? Scope one workflow through [Orion Intelligence Agency Readiness Scan](https://www.orionintelligenceagency.com/readiness-scan?utm_source=danmercede.com&utm_medium=guide_cta&utm_campaign=claude_code_controls_grok_bot) or [start on /connect](/connect).
