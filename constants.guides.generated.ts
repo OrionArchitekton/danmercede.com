@@ -86,7 +86,7 @@ export const GUIDES: Guide[] = [
     "title": "Claude Code Cache Usage: What 471 Sessions Reveal About Token Cost",
     "slug": "where-claude-code-usage-goes",
     "date": "2026-10-23",
-    "modified": "2026-12-23",
+    "modified": "2026-12-24",
     "reviewed": "2026-11-17",
     "youtube": "i-tnDWoZUP4",
     "image": "/assets/guides/claude-code-usage/token-vs-cost-share.webp",
