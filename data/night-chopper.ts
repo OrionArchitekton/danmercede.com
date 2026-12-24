@@ -74,11 +74,11 @@ export const showcase: WorkShowcase = {
   },
   "quickstart": {
     "heading": "Run it on your computer",
-    "intro": "You need Node.js 22.12 or newer. The first command downloads the game, about 220 MB, and the last one starts it. Installed, it takes about 460 MB on disk. Then open http://localhost:3000 in a browser.",
+    "intro": "You need Node.js 22.12 or newer. The first command downloads the game, about 220 MB, and the last one starts it, on your computer only. Installed, it takes about 460 MB on disk. Then open http://127.0.0.1:3000 in a browser.",
     "blocks": [
       {
         "title": "Download and start",
-        "command": "git clone https://github.com/OrionArchitekton/night-chopper.git\ncd night-chopper\nnpm ci\nnpm run dev"
+        "command": "git clone https://github.com/OrionArchitekton/night-chopper.git\ncd night-chopper\nnpm ci\nnpm run build\nnpx vite preview --host 127.0.0.1 --port 3000"
       }
     ]
   },

@@ -230,3 +230,15 @@ test('anchors that render the offer label may wrap (no whitespace-nowrap)', () =
     assert.doesNotMatch(tag, /whitespace-nowrap/, loc);
   }
 });
+
+// A filter or a search hides whole sections of /works. The jump links to those sections
+// must show everything first, or a click leads nowhere.
+test('every /works jump link to a filtered section shows all builds first', () => {
+  const app = fs.readFileSync(path.join(root, 'App.tsx'), 'utf8');
+  const page = app.slice(app.indexOf('const WorksPage = '), app.indexOf('id="open-source"'));
+  assert.match(page, /const showAllBuilds = \(\) => \{\s*setCategoryFilter\('all'\);\s*setWorkQuery\(''\);\s*\};/);
+  for (const id of ['open-source', 'agent-projects', 'personal-projects']) {
+    assert.ok(app.includes(`id="${id}"`), `${id}: the section exists`);
+    assert.ok(page.includes(`<a href="#${id}" onClick={showAllBuilds}`), `${id}: the link resets the filters`);
+  }
+});

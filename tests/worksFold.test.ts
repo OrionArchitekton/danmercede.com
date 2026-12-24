@@ -290,6 +290,9 @@ test('the night-chopper page is labelled a personal project and leaves out the p
   assert.doesNotMatch(markup, /Recorded CLI Run|Scope reliability work|heading-commands|heading-terminal-demo/);
   assert.doesNotMatch(markup, /\b(?:agent project|client project|hackathon|production-grade)\b/i);
   assert.doesNotMatch(markup, /chatgpt\.site/i);
+  // The game's own dev server listens on the whole network: the page serves the finished build on this computer only.
+  assert.doesNotMatch(markup, /npm run dev/);
+  assert.match(markup, /vite preview --host 127\.0\.0\.1/);
 });
 
 test('every showcase picture exists, has alt text and real dimensions, and loads without layout shift', () => {

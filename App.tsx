@@ -1946,6 +1946,12 @@ const WorksPage = () => {
   const personalWorks = worksByPriority('Personal Project');
   const normalizedWorkQuery = workQuery.trim().toLowerCase();
 
+  // A filter or a search can hide the section a jump link points to: show everything first.
+  const showAllBuilds = () => {
+    setCategoryFilter('all');
+    setWorkQuery('');
+  };
+
   const matchesWork = (w: Work) =>
     !normalizedWorkQuery ||
     `${w.title} ${w.description} ${w.category}`.toLowerCase().includes(normalizedWorkQuery);
@@ -1988,13 +1994,13 @@ const WorksPage = () => {
                 </div>
               </dl>
               <div className="flex flex-wrap items-center gap-2">
-                <a href="#open-source" className="inline-flex min-h-[44px] items-center px-3.5 py-2 rounded-sm border border-white/15 bg-navy-midnight/80 text-xs font-mono text-slate-200 hover:border-copper-500/50 hover:text-white transition-colors">
+                <a href="#open-source" onClick={showAllBuilds} className="inline-flex min-h-[44px] items-center px-3.5 py-2 rounded-sm border border-white/15 bg-navy-midnight/80 text-xs font-mono text-slate-200 hover:border-copper-500/50 hover:text-white transition-colors">
                   Open source
                 </a>
-                <a href="#agent-projects" className="inline-flex min-h-[44px] items-center px-3.5 py-2 rounded-sm border border-white/15 bg-navy-midnight/80 text-xs font-mono text-slate-200 hover:border-copper-500/50 hover:text-white transition-colors">
+                <a href="#agent-projects" onClick={showAllBuilds} className="inline-flex min-h-[44px] items-center px-3.5 py-2 rounded-sm border border-white/15 bg-navy-midnight/80 text-xs font-mono text-slate-200 hover:border-copper-500/50 hover:text-white transition-colors">
                   Agent projects
                 </a>
-                <a href="#personal-projects" className="inline-flex min-h-[44px] items-center px-3.5 py-2 rounded-sm border border-white/15 bg-navy-midnight/80 text-xs font-mono text-slate-200 hover:border-copper-500/50 hover:text-white transition-colors">
+                <a href="#personal-projects" onClick={showAllBuilds} className="inline-flex min-h-[44px] items-center px-3.5 py-2 rounded-sm border border-white/15 bg-navy-midnight/80 text-xs font-mono text-slate-200 hover:border-copper-500/50 hover:text-white transition-colors">
                   Personal project
                 </a>
                 <a href="#reference-architectures" className="inline-flex min-h-[44px] items-center px-3.5 py-2 rounded-sm border border-white/15 bg-navy-midnight/80 text-xs font-mono text-slate-200 hover:border-copper-500/50 hover:text-white transition-colors">
