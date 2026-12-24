@@ -2084,7 +2084,7 @@ const WorksPage = () => {
 
         {/* Build, open source & tooling */}
         {showsSection('Open Source') && (
-          <div id="open-source">
+          <div id="open-source" className="scroll-mt-24">
             <h2 className="text-2xl font-medium text-white mb-6">Build: Open Source &amp; Tooling</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {visibleOpenSource.map((work: Work, idx: number) => (
@@ -2101,7 +2101,7 @@ const WorksPage = () => {
 
         {/* Build, applied agent projects */}
         {showsSection('Agent Project') && (
-          <div id="agent-projects">
+          <div id="agent-projects" className="scroll-mt-24">
             <h2 className="text-2xl font-medium text-white mb-6 mt-16">Build: Applied Agent Projects</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {visibleAgentProjects.map((work: Work, idx: number) => (
@@ -2118,7 +2118,7 @@ const WorksPage = () => {
 
         {/* Personal projects: last, and outside the client and agent work above */}
         {visiblePersonal.length > 0 && (
-          <div id="personal-projects">
+          <div id="personal-projects" className="scroll-mt-24">
             <h2 className="text-2xl font-medium text-white mb-6 mt-16">Personal project</h2>
             <div className="grid grid-cols-1 gap-6">
               {visiblePersonal.map((work: Work) => (
