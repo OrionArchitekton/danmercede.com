@@ -23,6 +23,7 @@ import s20 from './data/quorum';
 import s21 from './data/reprise';
 import s22 from './data/standing-questions';
 import s23 from './data/plainspeak';
+import s24 from './data/night-chopper';
 
 export const WORKS_SHOWCASE_BY_SLUG: Record<string, WorkShowcase> = {
   'failclosed': s0,
@@ -49,6 +50,7 @@ export const WORKS_SHOWCASE_BY_SLUG: Record<string, WorkShowcase> = {
   'reprise': s21,
   'standing-questions': s22,
   'plainspeak': s23,
+  'night-chopper': s24,
 };
 
 export function getWorkShowcaseSsr(slug: string | undefined): WorkShowcase | undefined {

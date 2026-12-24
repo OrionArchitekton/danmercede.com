@@ -239,7 +239,7 @@ export function caseStudyPaths(): string[] {
   return CASE_STUDIES.filter((cs) => cs.slug).map((cs) => `/case-studies/${cs.slug}`);
 }
 
-// The 24 native project showcase pages served under /works/<slug>/.
+// The native project showcase pages served under /works/<slug>/.
 export function worksMicrositePaths(): string[] {
   return workShowcasePaths();
 }

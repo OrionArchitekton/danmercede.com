@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import React from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom';
+import { imageSize } from 'image-size';
 
 import {
   RETIRED_WORKS_REDIRECTS,
@@ -43,10 +44,15 @@ function walkFiles(dir: string, exts: string[]): string[] {
   return out.sort();
 }
 
-test('exactly 24 surviving showcases and 2 off-thesis retirements reconcile all 26 *-site repos', () => {
-  assert.equal(WORKS_SHOWCASE_SUMMARIES.length, 24);
-  assert.equal(Object.keys(WORK_SHOWCASE_LOADERS).length, 24);
-  assert.equal(Object.keys(WORKS_SHOWCASE_BY_SLUG).length, 24);
+// Showcases that never had a *-site repo: written here first.
+const NATIVE_SHOWCASES = ['night-chopper'];
+
+test('exactly 24 folded showcases and 2 off-thesis retirements reconcile all 26 *-site repos', () => {
+  const total = 24 + NATIVE_SHOWCASES.length;
+  for (const slug of NATIVE_SHOWCASES) assert.ok(findWorkShowcaseSummary(slug), `${slug}: present`);
+  assert.equal(WORKS_SHOWCASE_SUMMARIES.length, total);
+  assert.equal(Object.keys(WORK_SHOWCASE_LOADERS).length, total);
+  assert.equal(Object.keys(WORKS_SHOWCASE_BY_SLUG).length, total);
   assert.equal(RETIRED_WORKS_REDIRECTS.length, 2);
   assert.deepEqual(
     RETIRED_WORKS_REDIRECTS.map((r) => r.slug).sort(),
@@ -57,7 +63,7 @@ test('exactly 24 surviving showcases and 2 off-thesis retirements reconcile all 
     assert.equal(r.permanent, true);
     assert.equal(findWorkShowcaseSummary(r.slug), undefined);
   }
-  assert.equal(workShowcasePaths().length, 24);
+  assert.equal(workShowcasePaths().length, total);
 });
 
 test('every showcase explicitly declares non-client provenance and classification', () => {
@@ -66,10 +72,11 @@ test('every showcase explicitly declares non-client provenance and classificatio
     'internal-system',
     'prototype',
     'hackathon-prototype',
+    'personal-project',
   ]);
   for (const summary of WORKS_SHOWCASE_SUMMARIES) {
     assert.ok(allowed.has(summary.classification), `${summary.slug}: valid classification`);
-    assert.match(summary.classificationLabel, /non-client|Open-source tool|Hackathon prototype/i);
+    assert.match(summary.classificationLabel, /non-client|Open-source tool|Hackathon prototype|^Personal project$/i);
     const full = getWorkShowcaseSsr(summary.slug);
     assert.ok(full, `${summary.slug}: present in SSR map`);
     assert.match(
@@ -145,7 +152,7 @@ test('every staged recorded media poster exists and obeys the 250 KB .jpg image 
   }
 });
 
-test('all 24 surviving /works/<slug>/ routes render deterministically via SSR with valid heading hierarchy, contrast rules, and tight lead budget', () => {
+test('every /works/<slug>/ route renders deterministically via SSR with valid heading hierarchy, contrast rules, and tight lead budget', () => {
   for (const summary of WORKS_SHOWCASE_SUMMARIES) {
     const full = getWorkShowcaseSsr(summary.slug)!;
     const renderRoute = (url: string) =>
@@ -182,10 +189,16 @@ test('all 24 surviving /works/<slug>/ routes render deterministically via SSR wi
       decoded.includes(full.tagline),
       `${summary.slug}: tagline rendered in SSR HTML`,
     );
-    assert.ok(
-      decoded.includes(full.trackBBridge.heading),
-      `${summary.slug}: Track B bridge rendered`,
+    // A personal project carries no commercial bridge; every other work must.
+    assert.equal(Boolean(full.trackBBridge), summary.classification !== 'personal-project', `${summary.slug}: Track B bridge data`);
+    assert.equal(
+      htmlSlash.includes('aria-labelledby="heading-track-b"'),
+      Boolean(full.trackBBridge),
+      `${summary.slug}: Track B bridge rendered only when it has data`,
     );
+    if (full.trackBBridge) {
+      assert.ok(decoded.includes(full.trackBBridge.heading), `${summary.slug}: Track B bridge rendered`);
+    }
     for (const pat of INTERNAL_LEAK_PATTERNS) {
       assert.doesNotMatch(
         decoded,
@@ -250,4 +263,72 @@ test('the orion-skills Agent Skills link points at a host that resolves', () => 
   const link = WORKS_SHOWCASE_BY_SLUG['orion-skills'].links.find((l) => /agent skills/i.test(l.label));
   assert.ok(link, 'the orion-skills showcase links to the Agent Skills overview');
   assert.equal(link.url, 'https://agentskills.io/');
+});
+
+// Night Chopper is a side project, not agent work and not client work. The page says so,
+// sells nothing, and shows the two pilots only by their call signs.
+test('the night-chopper page is labelled a personal project and leaves out the parts that do not fit a game', () => {
+  const full = getWorkShowcaseSsr('night-chopper')!;
+  assert.equal(full.category, 'Personal Project');
+  assert.equal(full.classificationLabel, 'Personal project');
+  assert.equal(full.commands.length, 0);
+  assert.equal(full.demo, undefined);
+  assert.equal(full.hasRecordedDemo, Boolean(full.recordedDemo), 'the flag and the clip change together');
+  assert.equal(findWorkShowcaseSummary('night-chopper')!.hasRecordedDemo, full.hasRecordedDemo);
+  const markup = renderToStaticMarkup(
+    React.createElement(
+      StaticRouter,
+      { location: '/works/night-chopper/' },
+      React.createElement(WorkShowcaseProvider, { initialShowcase: full }, React.createElement(WorkShowcasePage, { slugOverride: 'night-chopper' })),
+    ),
+  );
+  assert.match(markup, /for my nephews/);
+  // One clear classification: the badge. No provenance line, and no license for the site's own code.
+  assert.equal(markup.match(/Personal project/g)?.length, 1);
+  assert.doesNotMatch(markup, /Provenance:|non-client/);
+  assert.match(markup, /Recorded flight/);
+  assert.ok(markup.indexOf('id="recorded-demo"') < markup.indexOf('id="gallery"'), 'the clip comes before the pictures');
+  assert.match(markup, /<video[^>]*preload="none"/, 'the clip loads only when a visitor starts it');
+  assert.doesNotMatch(markup, /autoplay/i);
+  assert.doesNotMatch(markup, /Recorded CLI Run|Scope reliability work|heading-commands|heading-terminal-demo/);
+  assert.doesNotMatch(markup, /\b(?:agent project|client project|hackathon|production-grade)\b/i);
+  assert.doesNotMatch(markup, /chatgpt\.site/i);
+  // The game's own dev server listens on the whole network: the page serves the finished build on this computer only.
+  assert.doesNotMatch(markup, /npm run dev/);
+  assert.match(markup, /vite preview --host 127\.0\.0\.1/);
+});
+
+test('every showcase picture exists, has alt text and real dimensions, and loads without layout shift', () => {
+  const withPictures = WORKS_SHOWCASE_SUMMARIES.map((s) => getWorkShowcaseSsr(s.slug)!).filter((s) => s.gallery);
+  assert.ok(withPictures.some((s) => s.slug === 'night-chopper'), 'guards against a vacuous pass');
+  for (const work of withPictures) {
+    for (const image of work.gallery!.images) {
+      const file = path.join(stagingRoot, 'public', image.src);
+      assert.ok(fs.existsSync(file), `${work.slug}: ${image.src} exists`);
+      assert.ok(fs.statSync(file).size <= 250 * 1024, `${work.slug}: ${image.src} is at most 250 KB`);
+      const size = imageSize(fs.readFileSync(file));
+      assert.deepEqual([size.width, size.height], [image.width, image.height], `${work.slug}: ${image.src} dimensions`);
+      assert.ok(image.alt.length > 20, `${work.slug}: ${image.src} alt text`);
+    }
+  }
+});
+
+test('a showcase share image exists at 1200x630 and reaches the route meta', () => {
+  const summary = findWorkShowcaseSummary('night-chopper')!;
+  assert.ok(summary.ogImage && summary.ogImageAlt);
+  const size = imageSize(fs.readFileSync(path.join(stagingRoot, 'public', summary.ogImage!)));
+  assert.deepEqual([size.width, size.height], [1200, 630]);
+  const meta = workShowcaseMeta('night-chopper');
+  assert.equal(meta.ogImage, summary.ogImage);
+  assert.equal(meta.ogImageAlt, summary.ogImageAlt);
+  assert.equal(workShowcaseMeta('failclosed').ogImage, undefined, 'the other works keep the site card');
+});
+
+// The site's own repository reserves all rights (README, License). A work's footer names
+// the license of the work, never one for this site.
+test('no works page claims an open-source license for the site itself', () => {
+  assert.ok(WORKS_SHOWCASE_SUMMARIES.length > 20, 'guards against a vacuous pass');
+  for (const summary of WORKS_SHOWCASE_SUMMARIES) {
+    assert.doesNotMatch(getWorkShowcaseSsr(summary.slug)!.footerNote, /site code/i, `${summary.slug}: footer`);
+  }
 });
