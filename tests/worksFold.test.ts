@@ -76,7 +76,7 @@ test('every showcase explicitly declares non-client provenance and classificatio
   ]);
   for (const summary of WORKS_SHOWCASE_SUMMARIES) {
     assert.ok(allowed.has(summary.classification), `${summary.slug}: valid classification`);
-    assert.match(summary.classificationLabel, /non-client|Open-source tool|Hackathon prototype/i);
+    assert.match(summary.classificationLabel, /non-client|Open-source tool|Hackathon prototype|^Personal project$/i);
     const full = getWorkShowcaseSsr(summary.slug);
     assert.ok(full, `${summary.slug}: present in SSR map`);
     assert.match(
@@ -270,7 +270,7 @@ test('the orion-skills Agent Skills link points at a host that resolves', () => 
 test('the night-chopper page is labelled a personal project and leaves out the parts that do not fit a game', () => {
   const full = getWorkShowcaseSsr('night-chopper')!;
   assert.equal(full.category, 'Personal Project');
-  assert.equal(full.classificationLabel, 'Personal project (non-client)');
+  assert.equal(full.classificationLabel, 'Personal project');
   assert.equal(full.commands.length, 0);
   assert.equal(full.demo, undefined);
   assert.equal(full.hasRecordedDemo, Boolean(full.recordedDemo), 'the flag and the clip change together');
@@ -282,7 +282,10 @@ test('the night-chopper page is labelled a personal project and leaves out the p
       React.createElement(WorkShowcaseProvider, { initialShowcase: full }, React.createElement(WorkShowcasePage, { slugOverride: 'night-chopper' })),
     ),
   );
-  assert.match(markup, /side project for my nephews/);
+  assert.match(markup, /for my nephews/);
+  // One clear classification: the badge. No provenance line, and no license for the site's own code.
+  assert.equal(markup.match(/Personal project/g)?.length, 1);
+  assert.doesNotMatch(markup, /Provenance:|non-client/);
   assert.match(markup, /Recorded flight/);
   assert.ok(markup.indexOf('id="recorded-demo"') < markup.indexOf('id="gallery"'), 'the clip comes before the pictures');
   assert.match(markup, /<video[^>]*preload="none"/, 'the clip loads only when a visitor starts it');
@@ -319,4 +322,13 @@ test('a showcase share image exists at 1200x630 and reaches the route meta', () 
   assert.equal(meta.ogImage, summary.ogImage);
   assert.equal(meta.ogImageAlt, summary.ogImageAlt);
   assert.equal(workShowcaseMeta('failclosed').ogImage, undefined, 'the other works keep the site card');
+});
+
+// The site's own repository reserves all rights (README, License). A work's footer names
+// the license of the work, never one for this site.
+test('no works page claims an open-source license for the site itself', () => {
+  assert.ok(WORKS_SHOWCASE_SUMMARIES.length > 20, 'guards against a vacuous pass');
+  for (const summary of WORKS_SHOWCASE_SUMMARIES) {
+    assert.doesNotMatch(getWorkShowcaseSsr(summary.slug)!.footerNote, /site code/i, `${summary.slug}: footer`);
+  }
 });

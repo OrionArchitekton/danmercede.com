@@ -677,9 +677,12 @@ export const WorkShowcasePage: React.FC<WorkShowcasePageProps> = ({ slugOverride
           <p className="mt-3 text-sm text-slate-300">{showcase.originNote}</p>
         )}
 
-        <p className="mt-3 text-xs text-slate-400">
-          Provenance: {showcase.provenanceNote}
-        </p>
+        {/* A personal project says so once, in the badge above. */}
+        {showcase.classification !== 'personal-project' && (
+          <p className="mt-3 text-xs text-slate-400">
+            Provenance: {showcase.provenanceNote}
+          </p>
+        )}
 
         {showcase.notice && (
           <div

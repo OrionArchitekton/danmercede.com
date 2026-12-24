@@ -341,7 +341,7 @@ export const WORKS_SHOWCASE_SUMMARIES: readonly WorkShowcaseSummary[] = [
     "title": "Night Chopper",
     "category": "Personal Project",
     "classification": "personal-project",
-    "classificationLabel": "Personal project (non-client)",
+    "classificationLabel": "Personal project",
     "metaDescription": "Night Chopper is a 3D rescue flying game for the browser: ten missions, a helicopter or an airplane, one or two players. A side project for my nephews, open source (MIT).",
     "canonical": "https://www.danmercede.com/works/night-chopper/",
     "repoUrl": "https://github.com/OrionArchitekton/night-chopper",

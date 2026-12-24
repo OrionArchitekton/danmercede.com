@@ -2119,8 +2119,7 @@ const WorksPage = () => {
         {/* Personal projects: last, and outside the client and agent work above */}
         {visiblePersonal.length > 0 && (
           <div id="personal-projects">
-            <h2 className="text-2xl font-medium text-white mb-2 mt-16">Personal project</h2>
-            <p className="mb-6 text-sm text-slate-300">A side project, separate from the work above.</p>
+            <h2 className="text-2xl font-medium text-white mb-6 mt-16">Personal project</h2>
             <div className="grid grid-cols-1 gap-6">
               {visiblePersonal.map((work: Work) => (
                 <WorkCard key={work.slug} work={work} />

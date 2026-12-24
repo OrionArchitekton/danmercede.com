@@ -939,7 +939,7 @@ export const WORKS: Work[] = [
   {
     title: 'Night Chopper',
     description:
-      'A 3D rescue flying game for the browser, and a side project for my nephews. Fly a helicopter or an airplane through ten missions, lift people off rooftops and bring them home, alone or with a second player on the same computer.',
+      'A 3D rescue flying game for the browser, and a side project for my nephews. Ten missions by helicopter or airplane, alone or with a second player on the same computer.',
     category: 'Personal Project',
     repo: 'https://github.com/OrionArchitekton/night-chopper',
     link: 'https://www.danmercede.com/works/night-chopper/',

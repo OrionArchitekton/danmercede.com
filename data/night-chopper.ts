@@ -6,8 +6,8 @@ export const showcase: WorkShowcase = {
   "title": "Night Chopper",
   "category": "Personal Project",
   "classification": "personal-project",
-  "classificationLabel": "Personal project (non-client)",
-  "tagline": "A rescue flying game for the browser, and a side project for my nephews.",
+  "classificationLabel": "Personal project",
+  "tagline": "I built a 3D rescue flying game for my nephews. Somewhere along the way, it became ten missions, two aircraft and a game they could play together.",
   "description": "Night Chopper is a 3D game that runs in the browser. You fly a helicopter or an airplane through ten places, find the people who need a lift, and bring them home. Two people can play together on one computer.",
   "metaDescription": "Night Chopper is a 3D rescue flying game for the browser: ten missions, a helicopter or an airplane, one or two players. A side project for my nephews, open source (MIT).",
   "canonical": "https://www.danmercede.com/works/night-chopper/",
@@ -22,7 +22,7 @@ export const showcase: WorkShowcase = {
   "credibility": "Browser game · JavaScript and Three.js · One or two players · Open source (MIT).",
   "problem": {
     "heading": "Why I made it",
-    "body": "Most of what I build is careful and a little serious. This one is a side project for my nephews. You fly out, find the people who need a lift, and bring them home."
+    "body": "Most of what I build is careful and a little serious. This one is for fun. You fly out, find the people who need a lift, and bring them home."
   },
   "whatItDoes": {
     "heading": "How it plays",
@@ -123,7 +123,7 @@ export const showcase: WorkShowcase = {
       "url": "/works"
     }
   ],
-  "footerNote": "Game and site code: MIT. Built by Dan Mercede."
+  "footerNote": "Game code released under MIT. Built by Dan Mercede."
 };
 
 export default showcase;
