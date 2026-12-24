@@ -32,8 +32,10 @@ export const showcase: WorkShowcase = {
     ]
   },
   "cta": {
-    "primaryLabel": "View the code on GitHub",
-    "primaryUrl": "https://github.com/OrionArchitekton/night-chopper"
+    "primaryLabel": "Play it in your browser",
+    "primaryUrl": "https://night-chopper.pages.dev/",
+    "secondaryLabel": "View the code on GitHub",
+    "secondaryUrl": "https://github.com/OrionArchitekton/night-chopper"
   },
   "recordedDemo": {
     "slug": "night-chopper",
@@ -74,13 +76,19 @@ export const showcase: WorkShowcase = {
   },
   "quickstart": {
     "heading": "Run it on your computer",
-    "intro": "You need Node.js 22.12 or newer. The first command downloads the game, about 220 MB, and the last one starts it, on your computer only. Installed, it takes about 460 MB on disk. Then open http://127.0.0.1:3000 in a browser.",
+    "intro": "You need Node.js 22.12 or newer. The first command downloads the game, about 220 MB, and the last one starts it, on your computer only. Installed, it takes about 460 MB on disk. On Windows, use the Command Prompt and run the lines one at a time, without the && at the end; go on only when a line ends without an error. Then open http://127.0.0.1:3000 in a browser.",
     "blocks": [
       {
-        "title": "Download and start",
-        "command": "git clone https://github.com/OrionArchitekton/night-chopper.git\ncd night-chopper\nnpm ci\nnpm run build\nnpx vite preview --host 127.0.0.1 --port 3000"
+        "title": "Download, build and start",
+        "command": "git clone https://github.com/OrionArchitekton/night-chopper.git &&\ncd night-chopper &&\nnpm ci &&\nnpm run build &&\nnpx vite preview --host 127.0.0.1 --port 3000 --strictPort"
+      },
+      {
+        "title": "Start it again later",
+        "note": "in the night-chopper folder",
+        "command": "npx vite preview --host 127.0.0.1 --port 3000 --strictPort"
       }
-    ]
+    ],
+    "outro": "If it says that port 3000 is in use, close the other program, or use another number in the command and in the browser address."
   },
   "commands": [],
   "differentiators": {
