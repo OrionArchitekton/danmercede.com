@@ -76,13 +76,18 @@ export const showcase: WorkShowcase = {
   },
   "quickstart": {
     "heading": "Run it on your computer",
-    "intro": "You need Node.js 22.12 or newer. The first command downloads the game, about 220 MB, and the last one starts it, on your computer only. Installed, it takes about 460 MB on disk. Then open http://127.0.0.1:3000 in a browser. If it says that port 3000 is in use, close the other program or change the number in both places.",
+    "intro": "You need Node.js 22.12 or newer. The first command downloads the game, about 220 MB, and the last one starts it, on your computer only. Installed, it takes about 460 MB on disk. On Windows, use the Command Prompt and run the lines one at a time, without the && at the end; go on only when a line ends without an error. Then open http://127.0.0.1:3000 in a browser.",
     "blocks": [
       {
-        "title": "Download and start",
-        "command": "git clone https://github.com/OrionArchitekton/night-chopper.git &&\ncd night-chopper &&\nnpm ci &&\nnpm run build &&\nnpx vite preview --host 127.0.0.1 --port 3000 --strictPort"
+        "title": "Download and build",
+        "command": "git clone https://github.com/OrionArchitekton/night-chopper.git &&\ncd night-chopper &&\nnpm ci &&\nnpm run build"
+      },
+      {
+        "title": "Start",
+        "command": "npx vite preview --host 127.0.0.1 --port 3000 --strictPort"
       }
-    ]
+    ],
+    "outro": "If it says that port 3000 is in use, close the other program or change the number in both places. Next time, the start command in the night-chopper folder is all you need."
   },
   "commands": [],
   "differentiators": {

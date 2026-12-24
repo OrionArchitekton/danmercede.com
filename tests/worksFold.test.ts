@@ -296,6 +296,12 @@ test('the night-chopper page is labelled a personal project and leaves out the p
   // The game's own dev server listens on the whole network: the page serves the finished build on this computer only.
   assert.doesNotMatch(markup, /npm run dev/);
   assert.match(markup, /vite preview --host 127\.0\.0\.1/);
+  // The chained lines stop at the first failure, but Windows PowerShell 5.1 rejects "&&": Windows readers get another way.
+  const { intro, blocks } = full.quickstart;
+  assert.ok(blocks.some((b) => b.command.includes('&&')), 'guards against a vacuous pass');
+  assert.match(intro, /On Windows, use the Command Prompt and run the lines one at a time, without the &&/);
+  // Starting is its own box, so it can be run again after a busy port, and the next time.
+  assert.equal(blocks.at(-1)!.command, 'npx vite preview --host 127.0.0.1 --port 3000 --strictPort');
 });
 
 test('every showcase picture exists, has alt text and real dimensions, and loads without layout shift', () => {
