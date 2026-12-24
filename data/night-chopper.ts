@@ -88,7 +88,7 @@ export const showcase: WorkShowcase = {
         "command": "npx vite preview --host 127.0.0.1 --port 3000 --strictPort"
       }
     ],
-    "outro": "If it says that port 3000 is in use, close the other program or change the number in both places."
+    "outro": "If it says that port 3000 is in use, close the other program, or use another number in the command and in the browser address."
   },
   "commands": [],
   "differentiators": {
