@@ -206,13 +206,14 @@ export type GuideMeta = Omit<Guide, 'body'> & { readingMinutes?: number; formatL
 export type NoteMeta = Pick<Note, 'title' | 'slug' | 'date' | 'type' | 'context' | 'tags' | 'claim' | 'implication'>;
 export type NoteSeo = Pick<Note, 'slug' | 'title' | 'date' | 'claim'>;
 
-export type WorkCategory = 'Open Source' | 'Agent Project';
+export type WorkCategory = 'Open Source' | 'Agent Project' | 'Personal Project';
 
 export type WorkClassification =
   | 'open-source-tool'
   | 'internal-system'
   | 'prototype'
-  | 'hackathon-prototype';
+  | 'hackathon-prototype'
+  | 'personal-project';
 
 export interface ShowcaseLink {
   label: string;
@@ -257,9 +258,23 @@ export interface ShowcaseRecordedDemo {
   posterSrc: string;
   videoSrc: string;
   captionsSrc: string;
+  badge?: string;          // default: "Recorded CLI Run"
   disclosure: string;
   transcript: string;
   publishedVideo?: string | null;
+}
+
+export interface ShowcaseGalleryImage {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  caption?: string;
+}
+
+export interface ShowcaseGallery {
+  heading: string;
+  images: ShowcaseGalleryImage[];
 }
 
 export interface ShowcaseEpisodeVideo {
@@ -322,6 +337,8 @@ export interface WorkShowcaseSummary {
   license?: string;
   date?: string;
   hasRecordedDemo: boolean;
+  ogImage?: string;        // 1200x630 share image; defaults to the site card
+  ogImageAlt?: string;
 }
 
 export interface WorkShowcase extends WorkShowcaseSummary {
@@ -351,6 +368,7 @@ export interface WorkShowcase extends WorkShowcaseSummary {
     secondaryUrl?: string;
   };
   recordedDemo?: ShowcaseRecordedDemo;
+  gallery?: ShowcaseGallery;
   episode?: ShowcaseEpisodeVideo;
   video?: ShowcaseYouTubeVideo;
   walkthrough?: ShowcaseWalkthroughSummary;
@@ -391,7 +409,7 @@ export interface WorkShowcase extends WorkShowcaseSummary {
   };
   links: ShowcaseLink[];
   footerNote: string;
-  trackBBridge: {
+  trackBBridge?: {         // left out for personal projects, which sell nothing
     heading: string;
     body: string;
     ctaLabel: string;

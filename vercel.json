@@ -239,6 +239,11 @@
       "permanent": true
     },
     {
+      "source": "/works/night-chopper",
+      "destination": "/works/night-chopper/",
+      "permanent": true
+    },
+    {
       "source": "/works/whisperways",
       "destination": "/works",
       "permanent": true

@@ -934,6 +934,19 @@ export const WORKS: Work[] = [
     date: '2026-07-24',
     slug: 'invisible-hand',
   },
+  // --- Personal Projects, side projects that are neither client nor agent work.
+  // They get their own, last /works section. ---
+  {
+    title: 'Night Chopper',
+    description:
+      'A 3D rescue flying game for the browser, and a side project for my nephews. Fly a helicopter or an airplane through ten missions, lift people off rooftops and bring them home, alone or with a second player on the same computer.',
+    category: 'Personal Project',
+    repo: 'https://github.com/OrionArchitekton/night-chopper',
+    link: 'https://www.danmercede.com/works/night-chopper/',
+    license: 'MIT',
+    date: '2026-11-07',
+    slug: 'night-chopper',
+  },
 ];
 
 // /works display order, most important first: value to a visitor and fit with the
@@ -968,11 +981,13 @@ export const WORKS_PRIORITY: readonly string[] = [
   'reprise',
   'standing-questions',
   'plainspeak',
+  // Personal Projects
+  'night-chopper',
 ];
 
 // The /works sections, in page order. Every WORKS category must be one of these
 // (tests/worksHub.test.ts), or the work would render in no section at all.
-export const WORKS_SECTIONS = ['Open Source', 'Agent Project'] as const;
+export const WORKS_SECTIONS = ['Open Source', 'Agent Project', 'Personal Project'] as const;
 
 // The works in one /works section, in WORKS_PRIORITY order. Fail-loud: an unknown
 // section, or a work missing from the priority list, throws instead of rendering in an

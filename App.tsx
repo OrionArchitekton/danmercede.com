@@ -30,7 +30,7 @@ import { NotesPage, NoteDetailView } from './components/NotesViews';
 import { useCorpus } from './corpusContext';
 import { estimateReadingMinutes, ReadingProgressBar, ShareStrip, RelatedContentShelf } from './components/ArticleEngagement';
 import { trackEvent } from './analytics/gaConfig';
-import { NAV_ITEMS, IDENTITY_LINE, UPCOMING_SPEAKING, BELIEFS, VENTURES, PRIMARY_VENTURES, READINESS_SCAN, AI_RELIABILITY_BRIDGE, THOUGHT_LANES, FOOTER_DATA, getImageMeta, RESOURCES, CASE_STUDIES, WORKS, worksByPriority, featuredEssays, WORKS_HUB, WORKS_START_HERE, GUIDE_LENSES, guideMatchesLens, GuideLensId, PROOF_EVIDENCE, PRIVACY_SECTIONS, REFERENCE_ARCHITECTURE_NOTICE, ABOUT_BIO, CONTACT_INTENTS, CONTACT_EMAIL, EMPLOYMENT_INTENT, RESUME_PDF_PATH, RECRUITER_FAST_TRACK, SELECTED_WORK, PROCTOR_FINALIST, UPSTREAM_PROOF_PRS, PUBLISHED_PACKAGES, FOOTER_LINKS, START_HERE, proofGroupFor, contactHref, NEWSLETTER } from './constants';
+import { NAV_ITEMS, IDENTITY_LINE, UPCOMING_SPEAKING, BELIEFS, VENTURES, PRIMARY_VENTURES, READINESS_SCAN, AI_RELIABILITY_BRIDGE, THOUGHT_LANES, FOOTER_DATA, getImageMeta, RESOURCES, CASE_STUDIES, WORKS, WORKS_SECTIONS, worksByPriority, featuredEssays, WORKS_HUB, WORKS_START_HERE, GUIDE_LENSES, guideMatchesLens, GuideLensId, PROOF_EVIDENCE, PRIVACY_SECTIONS, REFERENCE_ARCHITECTURE_NOTICE, ABOUT_BIO, CONTACT_INTENTS, CONTACT_EMAIL, EMPLOYMENT_INTENT, RESUME_PDF_PATH, RECRUITER_FAST_TRACK, SELECTED_WORK, PROCTOR_FINALIST, UPSTREAM_PROOF_PRS, PUBLISHED_PACKAGES, FOOTER_LINKS, START_HERE, proofGroupFor, contactHref, NEWSLETTER } from './constants';
 import { THOUGHTS_META as THOUGHTS, GUIDES_META as GUIDES, DIAGRAMS_META as DIAGRAMS, NOTES_SEO } from './constants.meta.generated';
 import { selectThoughts, selectLatestThoughts, isLaneGroupedThoughtsView } from './thoughtsIndex';
 import { guideReviewStamp } from './guideStamp';
@@ -1938,19 +1938,22 @@ const ProofCasePage = () => {
 const WorksPage = () => {
   usePageMeta();
   const featured = featuredEssays();
-  const [categoryFilter, setCategoryFilter] = useState<'all' | 'Open Source' | 'Agent Project'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | (typeof WORKS_SECTIONS)[number]>('all');
   const [workQuery, setWorkQuery] = useState('');
 
   const openSourceWorks = worksByPriority('Open Source');
   const agentProjectWorks = worksByPriority('Agent Project');
+  const personalWorks = worksByPriority('Personal Project');
   const normalizedWorkQuery = workQuery.trim().toLowerCase();
 
   const matchesWork = (w: Work) =>
     !normalizedWorkQuery ||
     `${w.title} ${w.description} ${w.category}`.toLowerCase().includes(normalizedWorkQuery);
 
-  const visibleOpenSource = categoryFilter === 'Agent Project' ? [] : openSourceWorks.filter(matchesWork);
-  const visibleAgentProjects = categoryFilter === 'Open Source' ? [] : agentProjectWorks.filter(matchesWork);
+  const showsSection = (section: (typeof WORKS_SECTIONS)[number]) => categoryFilter === 'all' || categoryFilter === section;
+  const visibleOpenSource = showsSection('Open Source') ? openSourceWorks.filter(matchesWork) : [];
+  const visibleAgentProjects = showsSection('Agent Project') ? agentProjectWorks.filter(matchesWork) : [];
+  const visiblePersonal = showsSection('Personal Project') ? personalWorks.filter(matchesWork) : [];
 
   return (
     <div className="pt-20">
@@ -1990,6 +1993,9 @@ const WorksPage = () => {
                 </a>
                 <a href="#agent-projects" className="inline-flex min-h-[44px] items-center px-3.5 py-2 rounded-sm border border-white/15 bg-navy-midnight/80 text-xs font-mono text-slate-200 hover:border-copper-500/50 hover:text-white transition-colors">
                   Agent projects
+                </a>
+                <a href="#personal-projects" className="inline-flex min-h-[44px] items-center px-3.5 py-2 rounded-sm border border-white/15 bg-navy-midnight/80 text-xs font-mono text-slate-200 hover:border-copper-500/50 hover:text-white transition-colors">
+                  Personal project
                 </a>
                 <a href="#reference-architectures" className="inline-flex min-h-[44px] items-center px-3.5 py-2 rounded-sm border border-white/15 bg-navy-midnight/80 text-xs font-mono text-slate-200 hover:border-copper-500/50 hover:text-white transition-colors">
                   Reference architectures
@@ -2040,7 +2046,7 @@ const WorksPage = () => {
         {/* Filter toolbar for builds */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-y border-white/10 py-4 mb-10">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Browse projects by category">
-            {(['all', 'Open Source', 'Agent Project'] as const).map((cat) => (
+            {(['all', ...WORKS_SECTIONS] as const).map((cat) => (
               <button
                 key={cat}
                 type="button"
@@ -2052,7 +2058,7 @@ const WorksPage = () => {
                     : 'border-white/15 text-slate-200 hover:border-copper-500/50 hover:text-white'
                 }`}
               >
-                {cat === 'all' ? 'All builds' : cat === 'Open Source' ? 'Open Source' : 'Agent Projects'}
+                {cat === 'all' ? 'All builds' : cat === 'Agent Project' ? 'Agent Projects' : cat}
               </button>
             ))}
           </div>
@@ -2071,7 +2077,7 @@ const WorksPage = () => {
         </div>
 
         {/* Build, open source & tooling */}
-        {categoryFilter !== 'Agent Project' && (
+        {showsSection('Open Source') && (
           <div id="open-source">
             <h2 className="text-2xl font-medium text-white mb-6">Build: Open Source &amp; Tooling</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -2088,7 +2094,7 @@ const WorksPage = () => {
         )}
 
         {/* Build, applied agent projects */}
-        {categoryFilter !== 'Open Source' && (
+        {showsSection('Agent Project') && (
           <div id="agent-projects">
             <h2 className="text-2xl font-medium text-white mb-6 mt-16">Build: Applied Agent Projects</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -2104,7 +2110,20 @@ const WorksPage = () => {
           </div>
         )}
 
-        {visibleOpenSource.length === 0 && visibleAgentProjects.length === 0 && (
+        {/* Personal projects: last, and outside the client and agent work above */}
+        {visiblePersonal.length > 0 && (
+          <div id="personal-projects">
+            <h2 className="text-2xl font-medium text-white mb-2 mt-16">Personal project</h2>
+            <p className="mb-6 text-sm text-slate-300">A side project, separate from the work above.</p>
+            <div className="grid grid-cols-1 gap-6">
+              {visiblePersonal.map((work: Work) => (
+                <WorkCard key={work.slug} work={work} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {visibleOpenSource.length + visibleAgentProjects.length + visiblePersonal.length === 0 && (
           <div className="py-10 border-b border-white/10">
             <p className="text-slate-300 mb-3">No builds match "{workQuery.trim()}".</p>
             <button

@@ -5,6 +5,7 @@ import type {
   ShowcaseDemoLine,
   ShowcaseDossierLine,
   ShowcaseEpisodeVideo,
+  ShowcaseGallery,
   ShowcaseRecordedDemo,
   ShowcaseSkillCatalog,
   ShowcaseYouTubeVideo,
@@ -136,7 +137,7 @@ const RecordedDemoSection: React.FC<{ demo: ShowcaseRecordedDemo }> = ({ demo })
         {demo.title}
       </h2>
       <span className="rounded-xs border border-copper-500/35 bg-copper-500/12 px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider text-copper-300">
-        Recorded CLI Run
+        {demo.badge ?? 'Recorded CLI Run'}
       </span>
     </div>
 
@@ -189,6 +190,33 @@ const RecordedDemoSection: React.FC<{ demo: ShowcaseRecordedDemo }> = ({ demo })
         <p className="mt-3">{demo.transcript}</p>
       </details>
     )}
+  </section>
+);
+
+// A plain row of pictures from the work itself.
+const GallerySection: React.FC<{ gallery: ShowcaseGallery }> = ({ gallery }) => (
+  <section id="gallery" aria-labelledby="heading-gallery" className="meridian-plate rounded-lg p-6">
+    <h2 id="heading-gallery" className="mb-4 text-2xl font-medium text-white">
+      {gallery.heading}
+    </h2>
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {gallery.images.map((image) => (
+        <figure key={image.src}>
+          <img
+            src={image.src}
+            alt={image.alt}
+            width={image.width}
+            height={image.height}
+            loading="lazy"
+            decoding="async"
+            className="h-auto w-full rounded-sm border border-white/10 bg-navy-midnight"
+          />
+          {image.caption && (
+            <figcaption className="mt-2 text-sm leading-relaxed text-slate-300">{image.caption}</figcaption>
+          )}
+        </figure>
+      ))}
+    </div>
   </section>
 );
 
@@ -715,6 +743,7 @@ export const WorkShowcasePage: React.FC<WorkShowcasePageProps> = ({ slugOverride
 
       {/* Media / Interactive Demonstration */}
       {showcase.recordedDemo && <RecordedDemoSection demo={showcase.recordedDemo} />}
+      {showcase.gallery && <GallerySection gallery={showcase.gallery} />}
       {showcase.episode && <EpisodeVideoSection episode={showcase.episode} />}
       {showcase.video && <YouTubeVideoSection video={showcase.video} />}
       {showcase.supportsWorktreeObservationDemo && <WorktreeObservationDemo />}
@@ -991,45 +1020,47 @@ export const WorkShowcasePage: React.FC<WorkShowcasePageProps> = ({ slugOverride
         <p className="font-mono text-xs text-slate-400">{showcase.footerNote}</p>
       </section>
 
-      {/* Compact OIA Track B Footer Bridge */}
-      <aside
-        aria-labelledby="heading-track-b"
-        className="meridian-plate-accent rounded-lg p-6 md:p-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
-      >
-        <div className="max-w-[58ch]">
-          <h2 id="heading-track-b" className="text-xl font-semibold text-white">
-            {showcase.trackBBridge.heading}
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-300">
-            {showcase.trackBBridge.body}
-          </p>
-        </div>
-        <div data-cta-location="works_fold" className="flex flex-wrap items-center gap-3 shrink-0">
-          <Link
-            to={showcase.trackBBridge.fallbackHref}
-            className="inline-flex min-h-[44px] items-center rounded-sm bg-copper-500 px-5 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-copper-400"
-          >
-            Scope reliability work
-            <ArrowRight className="ml-1.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <a
-            href={
-              OIA_TRACK_B_LIVE
-                ? showcase.trackBBridge.ctaHref
-                : showcase.trackBBridge.ctaHref.replace(
-                    'https://www.orionintelligenceagency.com/ai-reliability',
-                    'https://www.orionintelligenceagency.com/readiness-scan',
-                  )
-            }
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] items-center rounded-sm border border-white/15 bg-navy-midnight px-4 py-2.5 text-xs font-mono text-copper-300 transition-colors hover:border-copper-500/60 hover:text-white"
-          >
-            {showcase.trackBBridge.ctaLabel}
-            <ExternalLink className="ml-1.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          </a>
-        </div>
-      </aside>
+      {/* Compact OIA Track B Footer Bridge (personal projects have none) */}
+      {showcase.trackBBridge && (
+        <aside
+          aria-labelledby="heading-track-b"
+          className="meridian-plate-accent rounded-lg p-6 md:p-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
+        >
+          <div className="max-w-[58ch]">
+            <h2 id="heading-track-b" className="text-xl font-semibold text-white">
+              {showcase.trackBBridge.heading}
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-300">
+              {showcase.trackBBridge.body}
+            </p>
+          </div>
+          <div data-cta-location="works_fold" className="flex flex-wrap items-center gap-3 shrink-0">
+            <Link
+              to={showcase.trackBBridge.fallbackHref}
+              className="inline-flex min-h-[44px] items-center rounded-sm bg-copper-500 px-5 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-copper-400"
+            >
+              Scope reliability work
+              <ArrowRight className="ml-1.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            </Link>
+            <a
+              href={
+                OIA_TRACK_B_LIVE
+                  ? showcase.trackBBridge.ctaHref
+                  : showcase.trackBBridge.ctaHref.replace(
+                      'https://www.orionintelligenceagency.com/ai-reliability',
+                      'https://www.orionintelligenceagency.com/readiness-scan',
+                    )
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center rounded-sm border border-white/15 bg-navy-midnight px-4 py-2.5 text-xs font-mono text-copper-300 transition-colors hover:border-copper-500/60 hover:text-white"
+            >
+              {showcase.trackBBridge.ctaLabel}
+              <ExternalLink className="ml-1.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </a>
+          </div>
+        </aside>
+      )}
     </div>
   );
 };
