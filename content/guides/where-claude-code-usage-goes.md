@@ -42,7 +42,7 @@ On October 23, 2026, I ran Anthropic's `session-report` plugin over seven days o
 
 The plugin is listed in [Anthropic's official marketplace](https://claude.com/marketplace/plugins/session-report).
 
-Keep the report to yourself: it lists up to 100 prompts, the ones that used the most tokens, with their text (long ones are cut short), and your project names. The report is saved in the current folder, so run the plugin in a folder that is not a repository and not shared. The data behind it stays in a second file, `/tmp/session-report.json`, until you delete it. On a computer that several people use, others may be able to read that file. Claude reads this data to write the report, so text from your older prompts goes to your model provider again. If you only want the totals, the `weigh.py` script further down runs without a model.
+Keep the report to yourself. It covers all your projects in the time window, not only the current one, and names them. It quotes the start of your prompts, and in a busy week that can be hundreds: the ones that used the most tokens, the messages around them, and the messages around cache breaks. The report is saved in the current folder, so run the plugin in a folder that is not a repository and not shared. The data behind it stays in a second file, `/tmp/session-report.json`, until you delete it. On a computer that several people use, others may be able to read that file. Claude reads this data to write the report, so that text goes to your model provider again. If you only want the totals, the `weigh.py` script further down runs without a model.
 
 In Claude Code:
 
