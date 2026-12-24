@@ -3,8 +3,11 @@ import assert from 'node:assert/strict';
 import { GUIDES } from '../constants.guides.generated';
 import { compileGuides } from '../scripts/compileGuides.mjs';
 import { compileCases } from '../scripts/compileCases.mjs';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import os from 'node:os';
+import path from 'node:path';
 
 test('PM tutorial is bound to its installed-artifact walkthrough receipt', () => {
   const guide = readFileSync(new URL('../content/guides/coordinate-local-agents-with-orion-pm.md', import.meta.url));
@@ -244,4 +247,56 @@ test('the guide page renders the stamp through guideReviewStamp, not a hard-code
   const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
   assert.match(app, /guideReviewStamp\(guideMetaEntry\)/);
   assert.doesNotMatch(app, />Reviewed \{/, 'the reviewed label must come from guideReviewStamp');
+});
+
+// ---------------------------------------------------------------------------
+// The usage guide's script prices a model by its own row, never by a shorter name
+// ---------------------------------------------------------------------------
+// The script is taken out of the guide text and run on made-up usage in a temporary
+// home folder. It needs python3 (preinstalled on ubuntu-latest). Without python3 the
+// test fails: a skipped check would look like a passed one.
+
+test('weigh.py from the usage guide prices a model by its full ID and leaves an unknown one out', (t) => {
+  const guide = readFileSync(new URL('../content/guides/where-claude-code-usage-goes.md', import.meta.url), 'utf8');
+  const scripts = [...guide.matchAll(/```python\n([\s\S]*?)```/g)].map((m) => m[1]).filter((s) => s.includes('PRICES = {'));
+  assert.equal(scripts.length, 1, 'the guide carries exactly one script with a price table');
+
+  const home = mkdtempSync(path.join(os.tmpdir(), 'weigh-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const script = path.join(home, 'weigh.py');
+  const logs = path.join(home, '.claude', 'projects', 'demo');
+  writeFileSync(script, scripts[0]);
+  mkdirSync(logs, { recursive: true });
+
+  const weigh = (model: string): string => {
+    // Made-up usage: 1M uncached, 3M one-hour writes, 100M cache reads, 0.4M output.
+    const usage = {
+      input_tokens: 1_000_000,
+      cache_creation_input_tokens: 3_000_000,
+      cache_creation: { ephemeral_1h_input_tokens: 3_000_000 },
+      cache_read_input_tokens: 100_000_000,
+      output_tokens: 400_000,
+    };
+    const record = { requestId: 'r1', timestamp: new Date().toISOString(), message: { model, usage } };
+    writeFileSync(path.join(logs, 'demo.jsonl'), `${JSON.stringify(record)}\n`);
+    const run = spawnSync('python3', ['-I', script, '7'], { encoding: 'utf8', env: { ...process.env, HOME: home } });
+    assert.ok(!run.error, `python3 is needed to run the script from the guide: ${run.error?.message}`);
+    return `${run.stdout}${run.stderr}`.trim();
+  };
+
+  const priced: Array<[string, string]> = [
+    ['claude-opus-5-6', '$56'], // 1 x $4 + 3 x $8 + 100 x $0.20 + 0.4 x $20
+    ['claude-opus-5-6-20261215', '$56'],
+    ['claude-opus-5-20261001', '$95'], // 1 x $5 + 3 x $10 + 100 x $0.50 + 0.4 x $25
+  ];
+  for (const [model, usd] of priced) {
+    const out = weigh(model);
+    assert.ok(out.includes(`, ${usd} at list price`), `${model} costs ${usd}, got: ${out}`);
+  }
+  const unknown = weigh('claude-opus-5-9');
+  assert.ok(
+    unknown.includes('no price row for claude-opus-5-9: 104.4M tokens left out'),
+    `an unknown model is named and left out, got: ${unknown}`,
+  );
+  assert.doesNotMatch(unknown, /at list price/, 'an unknown model gets no price');
 });

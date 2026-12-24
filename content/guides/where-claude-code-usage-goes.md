@@ -40,7 +40,11 @@ For example, at the Opus 5.5 rates used here, reading 500,000 cached tokens cost
 
 On October 23, 2026, I ran Anthropic's `session-report` plugin over seven days of local transcripts and got 471 sessions, 21,449 API calls and 6.15 billion tokens. The plugin reads saved transcripts under `~/.claude/projects`, including subagent transcripts. Your available history depends on what remains on that machine.
 
-The plugin is listed in [Anthropic's official marketplace](https://claude.com/marketplace/plugins/session-report). In Claude Code:
+The plugin is listed in [Anthropic's official marketplace](https://claude.com/marketplace/plugins/session-report).
+
+Keep the report to yourself: it lists up to 100 prompts, the ones that used the most tokens, with their text (long ones are cut short), and your project names. The report is saved in the current folder, so run the plugin in a folder that is not a repository and not shared. The data behind it stays in a second file, `/tmp/session-report.json`, until you delete it. On a computer that several people use, others may be able to read that file.
+
+In Claude Code:
 
 ```
 /plugin install session-report@claude-plugins-official
@@ -50,7 +54,7 @@ The plugin is listed in [Anthropic's official marketplace](https://claude.com/ma
 
 It writes an HTML report you can sort and expand. The [published analyzer source](https://github.com/anthropics/claude-plugins-official/blob/fd30cee3ecd5a8ee772733c5d20c0f2bae2da2f0/plugins/session-report/skills/session-report/analyze-sessions.mjs) supports `--json --since 7d`. A streamed response can have several records for one request, and a resumed session can replay history into a new file. The analyzer deduplicates usage and retains the largest output-token count for a request within a file. If you write your own counter, account for both cases before trusting the totals.
 
-Keep the report to yourself: it lists up to 100 of your most expensive prompts with their text (long ones are cut short), and your project names. The data behind it stays in a second file, `/tmp/session-report.json`, until you delete it. For comparisons, save the report, the analysis time, the selected window, the Claude Code version, and the price table you used.
+For comparisons, save the report, the analysis time, the selected window, the Claude Code version, and the price table you used.
 
 My week, from the plugin's JSON:
 
