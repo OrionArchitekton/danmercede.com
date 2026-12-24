@@ -279,7 +279,10 @@ test('weigh.py from the usage guide prices a model by its full ID and leaves an 
     };
     const record = { requestId: 'r1', timestamp: new Date().toISOString(), message: { model, usage } };
     writeFileSync(path.join(logs, 'demo.jsonl'), `${JSON.stringify(record)}\n`);
-    const run = spawnSync('python3', ['-I', script, '7'], { encoding: 'utf8', env: { ...process.env, HOME: home } });
+    // Python finds the home folder by HOME, on Windows by USERPROFILE. Set both, so the
+    // script never reads the real transcripts of the person who runs the tests.
+    const env = { ...process.env, HOME: home, USERPROFILE: home };
+    const run = spawnSync('python3', ['-I', script, '7'], { encoding: 'utf8', env });
     assert.ok(!run.error, `python3 is needed to run the script from the guide: ${run.error?.message}`);
     return `${run.stdout}${run.stderr}`.trim();
   };
