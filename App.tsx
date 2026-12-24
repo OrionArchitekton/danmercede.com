@@ -838,7 +838,7 @@ const EcosystemPage = () => {
       <Section>
         <SectionHeader as="h1" title="Operator Stack" subtitle="Core Systems" />
         <p className="text-slate-300 mb-10 max-w-[62ch] -mt-10 leading-relaxed">
-          The platform and the consulting arm. Cosmocrat is the Governed AI Operating System. Orion Intelligence Agency is SMB AI strategy consulting that builds and deploys with operators, not just advises.
+          The platform and the consulting arm. Cosmocrat is the Governed AI Operating System. Orion Intelligence Agency offers AI strategy consulting to small and mid-sized businesses, and the offer covers building and deploying, not just advice.
         </p>
 
         <EcosystemMap selectedSlug={expandedSlug} onSelect={toggleExpand} />

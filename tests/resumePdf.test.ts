@@ -33,6 +33,11 @@ const FORBIDDEN_PATTERNS: Array<{ label: string; re: RegExp }> = [
   // Give the dates of the earlier work, never a total.
   { label: 'total of years in sales and finance', re: /\bfifteen\s+years\b|\b15\+?\s+years\b|\byears\s+prior\b/i },
   { label: 'engineering-only role targets', re: /Forward-Deployed/i },
+  // The service is an offer: "designed and offer", never "deliver", in any one sentence.
+  {
+    label: 'service described as delivered work',
+    re: /\bdeliver(?:s|ed)?\b[^.!?]*\b(?:engagements?|Readiness\s+Scans?|implementation\s+sprints?)\b/i,
+  },
   // A version number goes out of date with the next release; names and counts are enough.
   { label: 'package version number', re: /\bv?\d+\.\d+\.\d+\b/ },
   { label: 'Unicode long dash (U+2013/2014/2015)', re: /[\u2013\u2014\u2015]/ },
