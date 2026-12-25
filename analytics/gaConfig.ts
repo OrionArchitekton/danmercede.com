@@ -280,23 +280,40 @@ export function pathAsChecked(pathname: string): string {
   return segs.map((_, i) => withoutDeclaredDate(segs, i)).join('/');
 }
 
+interface CampaignTag { key: string; value: string; sent: string }
+
+// The path and the campaign tags, each cleaned on its own.
+function cleanUrlParts(url: URL): { path: string; tags: CampaignTag[] } {
+  const tags: CampaignTag[] = [];
+  for (const [key, value] of strictQueryPairs(url.search)) {
+    // Campaign values are free text; one carrying personal data is dropped too, judged
+    // both decoded and as it will be sent.
+    if (!CAMPAIGN_PARAMS.has(key) || value === null) continue;
+    const sent = new URLSearchParams([[key, value]]).toString().slice(key.length + 1);
+    if (!campaignValueCarriesPersonalData(key, value, sent)) tags.push({ key, value, sent });
+  }
+  return { path: redactPath(url.pathname), tags };
+}
+
+// The cleaned parts are sent as one address, so they are read together too, as the
+// beacon does: a number split between the path and the campaign tags is still a number.
+function joinedParts(path: string, tags: CampaignTag[]): string {
+  return [pathAsChecked(path), ...tags.map((t) => campaignValueAsChecked(t.key, t.value, t.sent))].join(' ');
+}
+
+const hasDigit = (tag: CampaignTag): boolean => /\d/.test(`${tag.sent} ${normalizeForDetection(tag.value)}`);
+
 export function redactUrlForAnalytics(href: string): string {
   const absolute = /^[a-z][a-z0-9+.-]*:/i.test(href);
   let url: URL;
   // An address the URL parser rejects is sent as a placeholder, never as written, and
   // never throws into the Analytics subtree.
   try { url = new URL(href, 'https://www.danmercede.com'); } catch { return `/${REDACTED_SEGMENT}`; }
-  const kept = new URLSearchParams();
-  for (const [key, value] of strictQueryPairs(url.search)) {
-    // Campaign values are free text; one carrying personal data is dropped too, judged
-    // both decoded and as it will be sent.
-    if (!CAMPAIGN_PARAMS.has(key) || value === null) continue;
-    const sent = new URLSearchParams([[key, value]]).toString().slice(key.length + 1);
-    if (campaignValueCarriesPersonalData(key, value, sent)) continue;
-    kept.append(key, value);
-  }
-  const query = kept.toString();
-  const path = redactPath(url.pathname);
+  const { path, tags } = cleanUrlParts(url);
+  // A number split over the parts: every tag with a digit goes. The path is clean on its
+  // own and stays, so the page view still names its page.
+  const kept = textCarriesPersonalData(joinedParts(path, tags)) ? tags.filter((t) => !hasDigit(t)) : tags;
+  const query = new URLSearchParams(kept.map((t) => [t.key, t.value])).toString();
   const rest = `${path}${query ? `?${query}` : ''}`;
   return absolute ? `${url.origin}${rest}` : rest;
 }
@@ -322,13 +339,12 @@ export function redactReferrerForAnalytics(referrer: string): string | undefined
   if (read.kind === 'none') return undefined;
   if (read.kind === 'redacted') return REDACTED_REFERRER;
   if (read.kind === 'app') return read.origin;
-  const cleaned = redactUrlForAnalytics(read.url.href);
-  // The parts are sent as one address, so they are read together too, as the beacon does:
-  // a number split between the port, the path and the campaign tags is still a number.
-  const { host, pathname, search } = new URL(cleaned);
-  const tags = strictQueryPairs(search).map(([key, value, sent]) => (value === null ? sent : campaignValueAsChecked(key, value, sent)));
-  return [host, hostAsChecked(read.url)].some((h) => textCarriesPersonalData([h, pathAsChecked(pathname), ...tags].join(' ')))
-    ? REDACTED_REFERRER : cleaned;
+  // A number split between the port, the path and the campaign tags is still a number.
+  // Judged before any tag is dropped: a referrer that holds one is replaced as a whole.
+  const { path, tags } = cleanUrlParts(read.url);
+  const joined = joinedParts(path, tags);
+  return [read.url.host, hostAsChecked(read.url)].some((h) => textCarriesPersonalData([h, joined].join(' ')))
+    ? REDACTED_REFERRER : redactUrlForAnalytics(read.url.href);
 }
 
 export function analyticsPageContext(win: PageContextSource, previousHref?: string | null): AnalyticsPageContext {

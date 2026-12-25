@@ -9,6 +9,7 @@ import { redactUrlForAnalytics } from '../analytics/gaConfig';
 import { ctaClickParams } from '../analytics/ctaClick';
 import { normalizePath } from '../hydration';
 import { ROUTE_META } from '../seoMeta';
+import { GUIDES_META, THOUGHTS_META } from '../constants.meta.generated';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel: string) => readFileSync(path.join(root, rel), 'utf8');
@@ -72,6 +73,37 @@ test('redactUrlForAnalytics drops a phone-like or email-like utm value and keeps
     const q = new URLSearchParams({ utm_campaign: v }).toString();
     assert.equal(redactUrlForAnalytics(`/connect?${q}`), `/connect?${q}`, v);
   }
+});
+
+// The parts are sent as one address, so they are read together too, as the referrer check
+// does it. The path is clean on its own by then; the tags that hold the other digits go.
+test('redactUrlForAnalytics recognises a phone number split over the path and the campaign tags', () => {
+  const cases: Array<[string, string]> = [
+    ['/speaking/555?utm_source=010&utm_campaign=0199', '/speaking/555'],
+    ['/speaking/555-010?utm_source=0199&utm_medium=linkedin', '/speaking/555-010?utm_medium=linkedin'],
+    ['/speaking?utm_source=555-010&utm_campaign=0199', '/speaking'],
+    ['/speaking?utm_source=555&utm_medium=010&utm_campaign=0199&utm_term=talk', '/speaking?utm_term=talk'],
+    // Digits of another script, and digits behind an escape, are digits.
+    [`/speaking/555-010?utm_source=${encodeURIComponent('\u0660\u0661\u0669\u0669')}`, '/speaking/555-010'],
+    ['/speaking/555-010?utm_source=%2530199', '/speaking/555-010'],
+  ];
+  for (const [href, expected] of cases) {
+    assert.equal(redactUrlForAnalytics(href), expected, href);
+    assert.equal(redactUrlForAnalytics(`https://www.danmercede.com${href}`), `https://www.danmercede.com${expected}`, href);
+    assert.equal(redactUrlForAnalytics(expected), expected, `${expected} stays as it is`);
+  }
+  // A word between the digits still separates two numbers, as in the referrer check.
+  assert.equal(redactUrlForAnalytics('/speaking/555-010?utm_source=linkedin&utm_term=0199'), '/speaking/555-010?utm_source=linkedin&utm_term=0199');
+});
+
+test('the joined check leaves the links this site uses unchanged', () => {
+  const slug = THOUGHTS_META[0].slug;
+  const paths = [...Object.keys(ROUTE_META), '/workshops/opsworld-2027', `/thoughts/${slug}`, ...GUIDES_META.map((x) => `/guides/${x.slug}`)];
+  const tags = [
+    ...SITE_UTM_VALUES.map((v) => new URLSearchParams({ utm_source: 'linkedin', utm_medium: 'social', utm_campaign: v }).toString()),
+    new URLSearchParams({ utm_source: 'linkedin', utm_campaign: 'ed28', utm_content: slug }).toString(),
+  ];
+  for (const p of paths) for (const q of tags) assert.equal(redactUrlForAnalytics(`${p}?${q}`), `${p}?${q}`);
 });
 
 // Slice 4: cta_click labels use the same detector.
