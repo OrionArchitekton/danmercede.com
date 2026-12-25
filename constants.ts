@@ -1436,7 +1436,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'Orion Intelligence Agency, the consulting lane I operate, publishes 31 individually addressable insight articles on its live site, each listed in the public sitemap, read 2026-12-22.',
+          'Orion Intelligence Agency, the consulting lane I operate, publishes 32 individually addressable insight articles on its live site, each listed in the public sitemap, read 2026-12-25.',
         verify:
           "curl -s https://www.orionintelligenceagency.com/sitemap-0.xml | grep -c 'insights/'",
         verifyKind: 'command',
