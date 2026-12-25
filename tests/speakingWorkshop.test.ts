@@ -27,10 +27,10 @@ import {
 } from '../speakingData';
 import { OPSWORLD_2027_WORKSHOP, WORKSHOP_PAGES, availabilityNotice, countPendingSlots, type WorkshopPage } from '../workshopData';
 
-// n1956 item 2 (Dan 2026-12-18): /speaking gains workshop fee bands, real
+// Since 2026-12-18 /speaking has workshop fee bands, real
 // testimonials and an embedded talk clip, plus the OpsWorld 2027 companion page.
-// Fee bands and testimonials are gated: nothing renders until Dan sets real,
-// complete values, so no price or quote can be invented by default.
+// Fee bands and testimonials are gated: nothing renders until real,
+// complete values are set, so no price or quote can be invented by default.
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LONG_DASH_RE = /[\u2013\u2014\u2015]/;
@@ -48,7 +48,7 @@ const band = (over: Partial<WorkshopFeeBand> = {}): WorkshopFeeBand => ({
   ...over,
 });
 
-test('fee bands stay hidden while the values are unset (the shipped TODO(Dan) state)', () => {
+test('fee bands stay hidden while the values are unset (the shipped state)', () => {
   assert.ok(WORKSHOP_FEE_BANDS.length > 0, 'expected a fee band slot per private workshop');
   assert.equal(html(React.createElement(WorkshopFeeBands, { bands: [band(), band({ workshopId: 'WORKSHOP-B' })] })), '');
   // A half-filled band is not a band: one bound alone never renders.
@@ -222,7 +222,7 @@ test('the companion page renders the locked facts, carries no placeholder text, 
 });
 
 test('the page says once, in the header, which conference passes include the workshop', () => {
-  // Dan's approved words (2026-12-22); the conference feed lists the PRO and PREMIUM passes.
+  // The approved words (2026-12-22); the conference feed lists the PRO and PREMIUM passes.
   const line = 'Open to PRO and PREMIUM pass holders';
   assert.equal(OPSWORLD_2027_WORKSHOP.event.passNote, line);
   const out = html(React.createElement(WorkshopView, { workshop: OPSWORLD_2027_WORKSHOP }), WORKSHOP_ROUTE);

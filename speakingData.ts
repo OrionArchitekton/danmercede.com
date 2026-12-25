@@ -4,8 +4,8 @@
  * - Strict separation between delivered past talks and accepted upcoming talks.
  * - Zero long dashes, zero unverified metrics or unattributed finalist ratios,
  *   zero undelivered conference citations, and "$3M+" P&L parity.
- * - Workshop prices appear only in WORKSHOP_FEE_BANDS, which render only once Dan
- *   sets real values (n1956); workshop inquiries route to /connect; direct
+ * - Workshop prices appear only in WORKSHOP_FEE_BANDS, which render only once real
+ *   values are set; workshop inquiries route to /connect; direct
  *   organizer speaking inquiries use mailto:contact@danmercede.com?subject=Speaking%20inquiry.
  */
 
@@ -248,7 +248,7 @@ export const CORPORATE_WORKSHOPS: readonly CorporateWorkshop[] = [
   },
 ] as const;
 
-// Workshop fee bands (n1956, Dan 2026-12-18). Each band is a USD range for one
+// Workshop fee bands. Each band is a USD range for one
 // private workshop in CORPORATE_WORKSHOPS. The block on /speaking renders ONLY
 // bands with both bounds set to real values; while every bound is null the block
 // renders nothing. Set both bounds or neither (tests/speakingWorkshop.test.ts).
@@ -260,9 +260,9 @@ export interface WorkshopFeeBand {
 }
 
 export const WORKSHOP_FEE_BANDS: readonly WorkshopFeeBand[] = [
-  // TODO(Dan): set minUsd and maxUsd for the 90-minute team workshop.
+  // TODO: set minUsd and maxUsd for the 90-minute team workshop.
   { workshopId: 'WORKSHOP-A', label: '90-minute team workshop (up to 25 engineers)', minUsd: null, maxUsd: null },
-  // TODO(Dan): set minUsd and maxUsd for the half-day engineering lab.
+  // TODO: set minUsd and maxUsd for the half-day engineering lab.
   { workshopId: 'WORKSHOP-B', label: 'Half-day engineering lab (up to 20 engineers)', minUsd: null, maxUsd: null },
 ];
 
@@ -277,7 +277,7 @@ export function publishableFeeBands(bands: readonly WorkshopFeeBand[]): Workshop
 const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 export const formatUsd = (n: number): string => USD.format(n);
 
-// Testimonials (n1956). Only real, attributable quotes: every entry needs the
+// Testimonials. Only real, attributable quotes: every entry needs the
 // quote, the person's name, role and organization, and a public https source
 // where the quote can be checked. Ships empty; an empty list renders nothing.
 // Never add a paraphrase, a composite, or an unattributed quote.
@@ -289,7 +289,7 @@ export interface SpeakingTestimonial {
   sourceUrl: string;
 }
 
-// TODO(Dan): add real testimonials here, each with its public source URL.
+// TODO: add real testimonials here, each with its public source URL.
 export const SPEAKING_TESTIMONIALS: readonly SpeakingTestimonial[] = [];
 
 const filled = (v: unknown): boolean => typeof v === 'string' && v.trim().length > 0;

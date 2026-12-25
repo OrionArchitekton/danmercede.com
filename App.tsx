@@ -3047,7 +3047,7 @@ const ConnectPage = () => {
   usePageMeta();
   const { hash, search } = useLocation();
   const navigate = useNavigate();
-  // The recruiter fast-track moved to /roles (Dan n1863); forward the old anchor,
+  // The recruiter fast-track moved to /roles; forward the old anchor,
   // keeping any campaign tags (the analytics redactor filters them).
   useEffect(() => {
     if (hash === '#recruiter-fast-track') navigate({ pathname: '/roles', search }, { replace: true });
@@ -3185,7 +3185,7 @@ const ConnectPage = () => {
   );
 };
 
-// Unlisted recruiter page (Dan n1863): the Recruiter & Role-Fit Fast-Track moved
+// Unlisted recruiter page: the Recruiter & Role-Fit Fast-Track moved
 // here verbatim from /connect, with resume access. Reachable by direct link only:
 // noindex, and never in ROUTE_META, the sitemap, llms.txt, the nav, or the footer.
 const RolesPage = () => {

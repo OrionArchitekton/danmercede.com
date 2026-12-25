@@ -10,7 +10,7 @@
 // - Refuses Unicode long dashes (U+2013/2014/2015) and `automated: true`.
 // - Requires an allowlisted `evidence_class` so internal systems and hackathon
 //   benchmarks are never misrepresented as external client engagements.
-// - Binds Dan's review stamp (`reviewed: YYYY-MM-DD`) cryptographically to the
+// - Binds the review stamp (`reviewed: YYYY-MM-DD`) cryptographically to the
 //   canonical LF-normalized JSON SHA-256 of every visible and metadata field via
 //   `reviewed_sha256: <64-char-hex>`. Half-stamps and malformed hashes fail compile;
 //   post-review text edits hold back the case fail-closed in production and unknown
@@ -151,7 +151,7 @@ export async function compileCases(dir = CASES_DIR) {
   return cases;
 }
 
-// Publish gate. Dan reads each case in the Vercel preview and then records the reread
+// Publish gate. A person reads each case in the Vercel preview and then records the reread
 // as `reviewed: YYYY-MM-DD` paired with `reviewed_sha256: <64-hex>` matching the
 // canonical digest of the reviewed text. Unreviewed or tampered cases are compiled
 // only on an explicit non-production signal: a Vercel preview build, a GitHub Actions

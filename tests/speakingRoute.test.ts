@@ -72,8 +72,8 @@ test('/speaking separates delivered NODES 2026 from accepted OpsWorld 2027, remo
   const html = renderToStaticMarkup(
     React.createElement(MemoryRouter, { initialEntries: ['/speaking'] }, React.createElement(SpeakingView)),
   );
-  // n1956 (Dan 2026-12-18) supersedes the W1 zero-pricing ruling for one block only:
-  // fee bands may show dollar ranges inside #workshop-fee-bands once Dan sets them.
+  // Prices stay off this page, with one block as the exception (2026-12-18):
+  // fee bands may show dollar ranges inside #workshop-fee-bands once they are set.
   // Everywhere else on the page, and in CORPORATE_WORKSHOPS, prices stay out.
   const htmlWithoutPnl = html
     .replace(/<section[^>]*id="workshop-fee-bands"[\s\S]*?<\/section>/, '')
