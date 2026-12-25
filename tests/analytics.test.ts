@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveGaConfig, createGtag, trackEvent } from '../analytics/gaConfig';
+import { ROUTE_META, workshopMeta } from '../seoMeta';
+import { workShowcaseMeta } from '../worksShowcaseIndex';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel: string) => readFileSync(path.join(root, rel), 'utf8');
@@ -51,6 +53,28 @@ test('public/llms.txt exists, identifies Dan, and points at the canonical origin
   for (const surface of ['/thoughts', '/guides', '/works']) {
     assert.ok(txt.includes(surface), `must point at the ${surface} surface`);
   }
+});
+
+// The lines for single pages repeat the title and the description the page itself
+// ships, so this file cannot say something about a page that the page does not say.
+test('public/llms.txt names the speaking page, the workshop page and Night Chopper in their own words', () => {
+  const txt = read('public/llms.txt');
+  const pages: Array<[string, { title: string; description?: string }]> = [
+    ['/speaking', ROUTE_META['/speaking']],
+    ['/workshops/opsworld-2027', workshopMeta('opsworld-2027')],
+    ['/works/night-chopper/', workShowcaseMeta('night-chopper')],
+  ];
+  for (const [path, meta] of pages) {
+    const line = `- [${meta.title.split(' | ')[0]}](https://www.danmercede.com${path}): ${meta.description}`;
+    assert.ok(txt.split('\n').includes(line), `llms.txt must carry the line: ${line}`);
+  }
+});
+
+test('public/llms.txt describes Orion Intelligence Agency with the sentence on /ecosystem', () => {
+  const sentence = read('App.tsx').match(/Orion Intelligence Agency offers [^<]*?\.(?=\s*<)/)?.[0];
+  assert.ok(sentence, '/ecosystem must say what Orion Intelligence Agency offers');
+  const line = `- [Orion Intelligence Agency](https://www.orionintelligenceagency.com/): ${sentence}`;
+  assert.ok(read('public/llms.txt').split('\n').includes(line), `llms.txt must carry the line: ${line}`);
 });
 
 // ---------------------------------------------------------------------------
