@@ -137,17 +137,44 @@ test('guide scenario links hydrate, preserve campaign tags, and follow back/forw
 
     const cases = [
       ['sandbox-drift', 'FAIL_CLOSED'], ['sandbox-clean', 'ALLOW'],
-      ['failclosed-drift', 'FAIL_CLOSED'], ['failclosed-clean', 'ALLOW'],
       ['proctor-drift', 'PAUSE_FOR_APPROVAL'], ['proctor-clean', 'ALLOW'],
     ] as const;
     for (const [selection, decision] of cases) {
       await React.act(async () => { navigate(`/proof?scenario=${selection}`); });
       assert.equal(receipt().decision, decision, `in-app URL selection: ${selection}`);
+      assert.match(container.textContent ?? '', /Emitted decision receipt/, `${selection} shows a receipt`);
+    }
+
+    // The failclosed tab shows what the tool itself prints. Both examples were run through
+    // failclosed main 9ece4d5 on 2026-12-25; the values below are lines of its --json output.
+    const toolRuns = [
+      {
+        selection: 'failclosed-clean', example: '{"verdict": "pass", "findings": []}', status: 'MERGE_READY',
+        phase: { status: 'ok', parsed_review: { verdict: 'pass', schema_valid: true, missing_fields: [], parse_warnings: [] } },
+      },
+      {
+        selection: 'failclosed-drift', example: '{"verdict": "fix", "findings": []}', status: 'FINDINGS_REMAIN',
+        phase: {
+          status: 'parse_error',
+          parsed_review: {
+            verdict: 'fix', schema_valid: false, missing_fields: ['findings_with_file'],
+            parse_warnings: ["verdict='fix' implies findings but none cites a file"],
+          },
+        },
+      },
+    ];
+    for (const run of toolRuns) {
+      await React.act(async () => { navigate(`/proof?scenario=${run.selection}`); });
+      assert.equal(container.querySelector('pre code')?.textContent, run.example, `${run.selection}: the example as it was run`);
+      assert.deepEqual(receipt(), { phases: { '2_standard': run.phase }, status: run.status }, `${run.selection}: the report of the tool`);
+      const text = container.textContent ?? '';
+      assert.ok(text.includes(`Gate verdict${run.status}`), `${run.selection}: the verdict is the status the tool prints`);
+      assert.match(text, /Emitted decision report/);
+      assert.doesNotMatch(text, /receipt|blocking_findings|tests_verified|v1\.2/i, `${run.selection}: nothing the tool does not have`);
     }
 
     await React.act(async () => { navigate('/proof?scenario=unknown'); });
-    assert.equal(receipt().gate, 'merge-admission', 'invalid selection returns to the documented default');
-    assert.equal(receipt().decision, 'FAIL_CLOSED');
+    assert.equal(receipt().status, 'FINDINGS_REMAIN', 'invalid selection returns to the documented default');
     assert.deepEqual(hydrationErrors, []);
   } finally {
     if (root) await React.act(async () => { root!.unmount(); });

@@ -90,7 +90,7 @@ test('the gate simulator receipt wraps long values instead of clipping them', as
     React.createElement(MemoryRouter, { initialEntries: ['/proof'] }, React.createElement(GateSimulator)),
   );
   const doc = new JSDOM(html).window.document;
-  const receipt = doc.querySelector('pre[aria-label="Emitted decision receipt"]');
+  const receipt = doc.querySelector('pre[aria-label^="Emitted decision"]');
   assert.ok(receipt, 'the receipt renders');
   const cls = (receipt!.getAttribute('class') ?? '').split(/\s+/);
   assert.ok(cls.includes('whitespace-pre-wrap'), 'the receipt keeps JSON indentation but wraps long lines');
