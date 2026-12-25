@@ -2610,11 +2610,11 @@ export const NOTES: Note[] = [
     "claim": "Nothing. The model behind the gate is replaceable; the gate is what shipped.",
     "status": "Active",
     "whatBroke": "Nothing. The model behind the gate is replaceable; the gate is what shipped.",
-    "whatChanged": "Open-sourced failclosed: the authority gate applied to the merge boundary: alongside the supporting repos. The deterministic gate, the parser, the receipt: all public.",
+    "whatChanged": "Open-sourced failclosed: the authority gate applied to the merge boundary: alongside the supporting repos. The deterministic gate, the parser, the run report: all public.",
     "nextStep": "The long-form on why, then a feed cut that drives back to the repo.",
     "externalContext": {
-      "whyItMatters": "The deterministic gate, the parser, the receipt: all public. Nothing.",
-      "plainTermsNote": "fail-closed means blocks the action on missing proof or error instead of silently continuing; gate means a deterministic pre-execution check required before code or publishes advance; receipt means an immutable record tying an action to its verified inputs and exact outcome.",
+      "whyItMatters": "The deterministic gate, the parser, the run report: all public. Nothing.",
+      "plainTermsNote": "fail-closed means blocks the action on missing proof or error instead of silently continuing; gate means a deterministic pre-execution check required before code or publishes advance; report means the printed result of one run: its status, verdicts and findings.",
       "guideUrl": "https://www.danmercede.com/guides/done-needs-a-receipt",
       "guideLabel": "Guide: Why Done Needs a Verification Receipt on danmercede.com"
     },
