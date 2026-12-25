@@ -73,9 +73,7 @@ GA enable/no-op decision cannot drift from what is tested.
    hostname, that splits a phone number over its port, path and campaign tags, or that
    cannot be read, is not sent: GA4 receives `(redacted)` and the beacon stays off. Known
    limits: unusual spellings that match no pattern still pass. GA4's own page address
-   (`page_location`, `page_path`) is read joined too: when a phone number is split over the
-   path and the campaign tags, every campaign tag with a digit is dropped and the path
-   stays. A word between the digits still separates two numbers. A campaign tag that holds an
+   (`page_location`) is checked part by part, not joined. A campaign tag that holds an
    email address is dropped before the joined check, so when a number is split over that
    tag, its other digits still reach GA4
    (`https://news.example:555/010?utm_source=0199-example%40example.com` is sent as
