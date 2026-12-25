@@ -94,23 +94,19 @@ const CommandSnippet: React.FC<{ title: string; note?: string; command: string }
 
   return (
     <div className="meridian-plate rounded-lg p-5">
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-sm font-semibold text-white">{title}</h3>
-        {note && <span className="font-mono text-xs text-slate-400">{note}</span>}
-      </div>
-      <div className="relative">
-        <pre
-          tabIndex={0}
-          className="overflow-x-auto rounded-sm border border-white/10 bg-navy-midnight p-4 pr-24 font-mono text-[13px] leading-relaxed text-slate-200"
-        >
-          <code>{command}</code>
-        </pre>
+      {/* The button has its own room above the command, so it never covers the text.
+          The row keeps its height before the button appears (it needs a clipboard). */}
+      <div className="mb-3 flex min-h-[44px] items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h3 className="text-sm font-semibold text-white">{title}</h3>
+          {note && <span className="min-w-0 break-words font-mono text-xs text-slate-400">{note}</span>}
+        </div>
         {canCopy && (
           <button
             type="button"
             onClick={handleCopy}
             aria-label={`Copy command: ${title}`}
-            className="absolute right-2 top-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-white/15 bg-navy-deep px-3 py-1.5 font-mono text-xs text-slate-200 transition-colors hover:border-copper-500/60 hover:text-copper-300"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-sm border border-white/15 bg-navy-deep px-3 py-1.5 font-mono text-xs text-slate-200 transition-colors hover:border-copper-500/60 hover:text-copper-300"
           >
             {copied ? (
               <>
@@ -126,6 +122,12 @@ const CommandSnippet: React.FC<{ title: string; note?: string; command: string }
           </button>
         )}
       </div>
+      <pre
+        tabIndex={0}
+        className="overflow-x-auto rounded-sm border border-white/10 bg-navy-midnight p-4 font-mono text-[13px] leading-relaxed text-slate-200"
+      >
+        <code>{command}</code>
+      </pre>
     </div>
   );
 };
@@ -183,11 +185,11 @@ const RecordedDemoSection: React.FC<{ demo: ShowcaseRecordedDemo }> = ({ demo })
     </p>
 
     {demo.transcript && (
-      <details className="mt-4 rounded-sm border border-white/10 bg-navy-midnight p-4 text-sm leading-relaxed text-slate-300">
-        <summary className="cursor-pointer font-medium text-white hover:text-copper-300">
+      <details className="mt-4 rounded-sm border border-white/10 bg-navy-midnight px-4 py-1 text-sm leading-relaxed text-slate-300">
+        <summary className="min-h-[44px] cursor-pointer py-2.5 font-medium text-white hover:text-copper-300">
           Read transcript
         </summary>
-        <p className="mt-3">{demo.transcript}</p>
+        <p className="mb-3 mt-1">{demo.transcript}</p>
       </details>
     )}
   </section>
