@@ -569,7 +569,9 @@ export const WorkShowcasePage: React.FC<WorkShowcasePageProps> = ({ slugOverride
       setLoadFailed(false);
       return;
     }
-    const loader = WORK_SHOWCASE_LOADERS[slug];
+    // Own entries only: a slug like "constructor" would otherwise find a property
+    // every object inherits, and calling it would crash the page instead of the 404.
+    const loader = Object.prototype.hasOwnProperty.call(WORK_SHOWCASE_LOADERS, slug) ? WORK_SHOWCASE_LOADERS[slug] : undefined;
     if (!loader) {
       setShowcase(null);
       return;

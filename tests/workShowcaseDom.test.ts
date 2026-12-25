@@ -84,3 +84,14 @@ test('"Read transcript" is at least 44 px high on every page with a clip', async
   }
   assert.ok(transcripts > 10, `the check must see the transcripts, saw ${transcripts}`);
 });
+
+test('a made-up address named like a built-in object property shows the 404 page and keeps the navigation', async () => {
+  for (const slug of ['constructor', '__proto__', 'no-such-work']) {
+    const p = await mount(slug);
+    const text = p.container.textContent ?? '';
+    assert.ok(text.includes('Work Showcase Not Found'), `/works/${slug}: shows the 404 page, got "${text.slice(0, 80)}"`);
+    assert.ok(text.includes('site navigation'), `/works/${slug}: the rest of the page is still there`);
+    assert.equal(p.container.querySelector('a')?.getAttribute('href'), '/works', `/works/${slug}: links back to Works`);
+    await p.unmount();
+  }
+});
