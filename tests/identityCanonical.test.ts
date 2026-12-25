@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PERSON_ID, WEBSITE_ID, SITE_ORIGIN } from '../seoMeta';
+import { ABOUT_BIO } from '../constants';
 
 // O7 — spoke -> hub identity guardrail (hub side).
 //
@@ -178,5 +179,25 @@ test('operator identity omits company/platform positioning and enforces Tier-3/4
     } else {
       assert.equal(org['@id'], id, `${name} affiliation @id must equal its live-emitted Organization @id`);
     }
+  }
+});
+
+test('the Person names the GitHub account and the school exactly as the public pages do', () => {
+  const person = allNodes().find((n) => n['@type'] === 'Person');
+  assert.ok(person, 'Person node must be declared');
+
+  assert.deepEqual(person.alternateName, ['Daniel Mercede', 'Daniel \u201cDan\u201d Mercede', 'OrionArchitekton']);
+  assert.ok((person.sameAs as string[]).includes('https://github.com/OrionArchitekton'), 'the alias is the name of the linked GitHub account');
+
+  // Name only: no degree, no years, no place.
+  assert.deepEqual(person.alumniOf, { '@type': 'CollegeOrUniversity', name: "Queen's University" });
+  const { name } = person.alumniOf as { name: string };
+  const about = ABOUT_BIO.sections.flatMap((section) => section.paragraphs).join(' ');
+  const resume = readFileSync(path.join(root, 'docs/one-sheets/dan-mercede-resume.html'), 'utf8');
+  assert.ok(about.includes(name), 'the /about text names the same school');
+  assert.ok(resume.includes(name), 'the public resume names the same school');
+
+  for (const place of ['homeLocation', 'workLocation', 'address']) {
+    assert.equal(person[place], undefined, `the Person states no ${place}`);
   }
 });
