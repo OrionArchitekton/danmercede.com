@@ -166,7 +166,7 @@ test('redactUrlForAnalytics drops a campaign value that carries an email address
   assert.equal(redactUrlForAnalytics('/?utm_term=a@b.co'), '/');
 });
 
-// Issue 283 (owner decision 2026-12-05, closing 282): utm values stay in page_view and
+// Issue 283 (closing 282): utm values stay in page_view and
 // GA's automatic events, but a value that looks like a phone number or an email
 // address, in any percent-encoded or repeatedly encoded form, is dropped first.
 test('redactUrlForAnalytics drops a utm value that looks like a phone number', async () => {

@@ -197,7 +197,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   },
 };
 
-// Unlisted routes (Dan n1863): prerendered so a direct link gets a real page,
+// Unlisted routes: prerendered so a direct link gets a real page,
 // but kept OUT of ROUTE_META so they never reach the sitemap, the nav/footer
 // reachability set, llms.txt, or routeMetaFor (no JSON-LD). Each entry is noindex.
 export const UNLISTED_ROUTE_META: Record<string, RouteMeta> = {

@@ -261,7 +261,7 @@ test('/proof/cases/<slug> carries the same security headers as other detail rout
 // ---------------------------------------------------------------------------
 // Publish gate: an unreviewed case never reaches the production site
 // ---------------------------------------------------------------------------
-// Dan reads each case in the Vercel preview, then records the reread as
+// A person reads each case in the Vercel preview, then records the reread as
 // `reviewed: YYYY-MM-DD`. The build step compiles unreviewed cases only on an explicit
 // non-production signal (a Vercel preview, a GitHub Actions run, or
 // PROOF_CASES_INCLUDE_DRAFTS=1). Anything else, including a build whose environment

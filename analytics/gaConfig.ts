@@ -159,7 +159,7 @@ export function trackEvent(
 // leaves the browser, so a link that carries personal data cannot forward it to
 // Google Analytics. Works for absolute URLs and for path+search strings.
 // Campaign values pass through unchanged unless the shared detector finds an email
-// address or a phone number in them, in any encoded form (owner decision 2026-12-05).
+// address or a phone number in them, in any encoded form.
 const CAMPAIGN_PARAMS = new Set(['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']);
 
 // A path segment the same detector flags (a phone number or an email address typed

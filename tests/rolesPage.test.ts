@@ -19,7 +19,7 @@ import { ROUTE_META, UNLISTED_ROUTE_META, renderSeoBlock, routeMetaFor } from '.
 import { buildSitemapExtraEntries, collectRoutes } from '../scripts/injectRouteMeta';
 
 /**
- * Dan decision n1863 (2026-12-16): the recruiter content leaves the homepage and
+ * Since 2026-12-16 the recruiter content leaves the homepage and
  * /connect for an unlisted /roles page. /connect leads with AI reliability audits
  * and advisory (routed to OIA /ai-reliability), then speaking and workshops, then
  * open source. /roles is reachable only by direct link: noindex, and absent from

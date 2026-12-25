@@ -36,7 +36,7 @@ test('an agent guide shelf leads with the OIA reliability offer and keeps Contac
 });
 
 // Every other guide keeps the general next step (Contact Dan first) and gains one
-// subtle text link to the same OIA bridge target (Dan n2038, 2026-12-19). It is
+// subtle text link to the same OIA bridge target (2026-12-19). It is
 // tracked apart from the agent-guide offer so GA4 can tell the two apart.
 test('a guide outside the agent-systems lens keeps the general next step plus one subtle OIA link', () => {
   const slugs = Object.keys(GUIDE_JOURNEYS).filter((s) => !guideMatchesLens({ slug: s }, 'agent-systems'));

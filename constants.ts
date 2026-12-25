@@ -183,13 +183,13 @@ export const AI_RELIABILITY_BRIDGE = {
   href: resolveTrackBBridgeHref(),
 } as const;
 
-// Offer path (Dan n1956 item 1, 2026-12-18; a CONVERSION change, not a discovery
-// intervention). Every commercial CTA on the hub (offer, hire, audit, readiness)
+// Offer path (2026-12-18; a CONVERSION change, not a discovery intervention).
+// Every commercial CTA on the hub (offer, hire, audit, readiness)
 // routes through AI_RELIABILITY_BRIDGE.href, so the Track B flag moves them together.
 // The audit facts are quoted verbatim from
 // https://www.orionintelligenceagency.com/ai-reliability as read 2026-12-18T16:48Z.
 // OIA owns the offer; when that page changes, change these with it.
-// TODO(Dan): confirm with OIA (via master) that the hub may state the price and the
+// TODO: confirm with OIA that the hub may state the price and the
 // delivery window; if not, drop `price` and `terms` from the live line.
 export const AI_RELIABILITY_AUDIT = {
   name: '1-Workflow AI Reliability Audit',
@@ -384,8 +384,8 @@ export const PRIMARY_VENTURES = ['Cosmocrat', 'Orion Intelligence Agency'];
 
 // /about: the factual operating biography (2026-09-29 site audit). /about is an
 // identity-only surface (tests/contentBoundary.test.ts): who Dan is and what he
-// has done, never call-to-action copy. Operating facts mirror the Dan-confirmed
-// master profile in dan-mercede-careers; recognition reuses the verified SPEAKING
+// has done, never call-to-action copy. Operating facts mirror the
+// confirmed profile; recognition reuses the verified SPEAKING
 // entry and the UiPath finalist source already cited on /proof.
 export const ABOUT_BIO = {
   lead: "Operator first, then builder. I build AI workflows with clear ownership: the first working version, then the tools, controls, and handoffs that keep it running.",
@@ -458,7 +458,7 @@ export const CONTACT_INTENTS: {
   subject?: string;
   href?: string;
 }[] = [
-  // Order is Dan's n1863 call: AI reliability audits and advisory first, then
+  // Fixed order: AI reliability audits and advisory first, then
   // speaking and workshops, then open source. Role inquiries stay last; the
   // recruiter fast-track lives on the unlisted /roles page.
   {
