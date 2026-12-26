@@ -4,8 +4,8 @@
 //
 // The inputs come from the data the page uses. The tool runs by its own command line, from a
 // copy of the HEAD of that checkout. Two things are stand-ins: the reviewer prints the example,
-// and `gh` answers with one open pull request without comments. Needs git and python3; CI does
-// not run this.
+// and `gh` answers with one open pull request without comments. Needs git and python3 3.11 or
+// newer; CI does not run this.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -34,10 +34,22 @@ else:
     sys.exit(f"gh stand-in: no answer for {args}")
 `;
 
+// Without its settings file failclosed starts its default reviewer, `codex`. This one stands in
+// its place on the PATH, so that a run can never reach the real one.
+const CODEX_STAND_IN = `#!/bin/sh
+echo "codex stand-in: failclosed did not use the reviewer of its settings file" >&2
+exit 1
+`;
+
 const checkout = process.argv[2];
 if (!checkout) {
   console.error('usage: npx tsx scripts/recordFailclosedExamples.ts <path of a failclosed checkout>');
   process.exit(2);
+}
+// An older python3 has no tomllib, and then failclosed ignores its settings file without a word.
+if (spawnSync('python3', ['-c', 'import tomllib']).status !== 0) {
+  console.error('python3 must be 3.11 or newer (it must have tomllib): nothing was run or recorded');
+  process.exit(1);
 }
 
 const work = mkdtempSync(path.join(os.tmpdir(), 'failclosed-examples-'));
@@ -55,6 +67,7 @@ git('-C', at('repo'), 'add', 'a.txt');
 git('-C', at('repo'), '-c', 'user.name=example', '-c', 'user.email=example@example.invalid', 'commit', '-q', '-m', 'example');
 mkdirSync(at('bin'));
 writeFileSync(at('bin', 'gh'), GH_STAND_IN, { mode: 0o755 });
+writeFileSync(at('bin', 'codex'), CODEX_STAND_IN, { mode: 0o755 });
 writeFileSync(at('context.json'), JSON.stringify({ repo_root: at('repo'), branch: 'example', sha: 'example' }));
 writeFileSync(
   at('tool', 'failclosed.toml'),
@@ -70,7 +83,8 @@ function answer(input: string) {
   );
   if (run.status !== 0) throw new Error(`the tool stopped with exit code ${run.status}: ${run.stderr}`);
   const report = JSON.parse(run.stdout);
-  const { status, parsed_review } = report.phases['2_standard'];
+  const { status, parsed_review, error, stderr } = report.phases['2_standard'];
+  if (!parsed_review) throw new Error(`nothing recorded, the review did not run: ${error ?? status}. ${stderr ?? ''}`);
   const { verdict, schema_valid, missing_fields, parse_warnings } = parsed_review;
   return {
     input,
