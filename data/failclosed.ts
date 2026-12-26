@@ -37,8 +37,8 @@ export const showcase: WorkShowcase = {
   "cta": {
     "primaryLabel": "View on GitHub",
     "primaryUrl": "https://github.com/OrionArchitekton/failclosed",
-    "secondaryLabel": "Read the v0.2.0 release",
-    "secondaryUrl": "https://github.com/OrionArchitekton/failclosed/releases/tag/v0.2.0"
+    "secondaryLabel": "Read the v0.3.0 release",
+    "secondaryUrl": "https://github.com/OrionArchitekton/failclosed/releases/tag/v0.3.0"
   },
   "recordedDemo": {
     "slug": "failclosed",
@@ -166,8 +166,8 @@ export const showcase: WorkShowcase = {
       "primary": true
     },
     {
-      "label": "v0.2.0 release",
-      "url": "https://github.com/OrionArchitekton/failclosed/releases/tag/v0.2.0",
+      "label": "v0.3.0 release",
+      "url": "https://github.com/OrionArchitekton/failclosed/releases/tag/v0.3.0",
       "primary": true
     },
     {
