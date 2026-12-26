@@ -128,3 +128,14 @@ test('guide continuation counts the OIA bridge destinations with bounded paths',
     'http://www.orionintelligenceagency.com/ai-reliability',
   ]) assert.equal(guideNextStep(source, href), null, href);
 });
+
+test('texts that lead to the failclosed example say what it shows: a report on a contradictory review', () => {
+  const cards = Object.values(GUIDE_JOURNEYS).flatMap((j) => (j.example?.href.includes('scenario=failclosed-') ? [j.example] : []));
+  assert.equal(cards.length, 2);
+  for (const card of cards) assert.match(card.description, /\bdecision report\b/, card.title);
+  const guide = GUIDES.find((g) => g.slug === 'the-fail-closed-harness')!;
+  assert.match(guide.body, /\[contradictory-review scenario on Proof\]\(\/proof\?scenario=failclosed-drift#gate-simulator\)/);
+  // The line above the simulator speaks for all three tools.
+  const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  assert.match(app, /Compare advisory and gated decisions and inspect the simulated result\./);
+});
