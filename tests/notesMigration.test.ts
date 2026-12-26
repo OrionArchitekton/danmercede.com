@@ -294,3 +294,12 @@ test('compile:meta --check still fails a stale index when invoked through a syml
     fs.rmSync(base, { recursive: true, force: true });
   }
 });
+
+// failclosed prints a report of one run and saves nothing, so the note does not call it a receipt.
+test('the note "failclosed is public" calls what the gate prints a report', () => {
+  const note = NOTES.find((n) => n.slug === '2026-06-09-failclosed-is-public')!;
+  const sentence = 'The deterministic gate, the parser, the run report: all public.';
+  assert.ok(note.whatChanged!.endsWith(sentence));
+  assert.ok(note.externalContext!.whyItMatters!.startsWith(sentence));
+  assert.match(note.externalContext!.plainTermsNote!, /; report means the printed result of one run: its status, verdicts and findings\.$/);
+});
