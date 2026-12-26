@@ -22,6 +22,8 @@ interface GateScenario {
   boundary: string;
   // What the tool leaves behind. failclosed prints a report; it issues no receipt.
   record: 'report' | 'receipt';
+  // Only while the examples come from code that is not the release people download.
+  versionNote?: string;
   advisoryOutcome: Record<OutcomeMode, string>;
   modes: Record<
     OutcomeMode,
@@ -46,10 +48,11 @@ export const SCENARIOS: readonly GateScenario[] = [
     tagline: 'Merge admission control for AI-written code',
     boundary: 'L1 · Authority Gate before merge',
     record: 'report',
+    versionNote: 'Both answers come from the code on GitHub (commit 77ab648). The released version 0.2.0 still approves the second example.',
     advisoryOutcome: { clean: 'Merge proceeds', drift: 'Merge can proceed although the review says fix' },
     // Both examples were run through the real tool. `verdict` is the status it prints, `output`
     // holds lines of its --json report, shortened. tests/proofStructure.test.ts compares both
-    // with the recorded run in tests/fixtures/failclosedExamples.json.
+    // and the line about the version with the recorded run in tests/fixtures/failclosedExamples.json.
     modes: {
       clean: {
         label: 'Valid schema + consistent verdict',
@@ -445,6 +448,7 @@ export const GateSimulator: React.FC = () => {
               <pre tabIndex={0} role="group" aria-label={outputLabel} className="rounded-sm border border-white/10 bg-slate-950 p-4 overflow-x-auto max-w-full whitespace-pre-wrap break-words text-[11px] sm:text-xs font-mono text-copper-300 leading-relaxed focus:outline-hidden focus-visible:ring-2 focus-visible:ring-copper-500">
                 <code>{JSON.stringify(active.output, null, 2)}</code>
               </pre>
+              {scenario.versionNote && <p className="mt-2 text-xs text-slate-400 leading-relaxed">{scenario.versionNote}</p>}
             </div>
           </div>
 

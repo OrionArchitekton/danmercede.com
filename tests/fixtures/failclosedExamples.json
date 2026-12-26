@@ -1,7 +1,16 @@
 {
   "tool": "failclosed",
   "version": "0.2.0",
-  "commit": "9ece4d51a420a3c919ce6e41b2c750ac4e229ee3",
+  "commit": "77ab64897d6ab57535ffab171f5cb261731b9424",
+  "released": false,
+  "release": {
+    "version": "0.2.0",
+    "commit": "dca135adbdb246c84a80c2ca308866dad378a1df",
+    "status": {
+      "clean": "MERGE_READY",
+      "drift": "MERGE_READY"
+    }
+  },
   "examples": {
     "clean": {
       "input": "{\"verdict\": \"pass\", \"findings\": []}",

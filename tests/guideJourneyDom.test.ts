@@ -23,7 +23,7 @@ const React = await import('react');
 const { renderToString } = await import('react-dom/server');
 const { hydrateRoot } = await import('react-dom/client');
 const { StaticRouter, MemoryRouter, useNavigate, useLocation } = await import('react-router-dom');
-const { default: GateSimulator } = await import('../components/GateSimulator');
+const { default: GateSimulator, SCENARIOS } = await import('../components/GateSimulator');
 
 test('guide scenario links hydrate, preserve campaign tags, and follow back/forward without duplicate active entries', async () => {
   let navigate!: ReturnType<typeof useNavigate>;
@@ -141,6 +141,9 @@ test('guide scenario links hydrate, preserve campaign tags, and follow back/forw
       assert.equal(output?.previousElementSibling?.textContent, output?.getAttribute('aria-label'));
       return output?.getAttribute('aria-label');
     };
+    // The line under the output that says which failclosed answered, if the scenario has one.
+    const lineUnderOutput = () => container.querySelector('pre[aria-label*=" decision re"]')?.nextElementSibling?.textContent;
+    const versionNote = SCENARIOS.find((s) => s.id === 'failclosed')!.versionNote;
     const cases = [
       ['sandbox-drift', 'FAIL_CLOSED'], ['sandbox-clean', 'ALLOW'],
       ['proctor-drift', 'PAUSE_FOR_APPROVAL'], ['proctor-clean', 'ALLOW'],
@@ -149,10 +152,11 @@ test('guide scenario links hydrate, preserve campaign tags, and follow back/forw
       await React.act(async () => { navigate(`/proof?scenario=${selection}`); });
       assert.equal(receipt().decision, decision, `in-app URL selection: ${selection}`);
       assert.equal(outputLabel(), 'Emitted decision receipt', `${selection}: the heading over the output`);
+      assert.equal(lineUnderOutput(), undefined, `${selection}: no line about a failclosed version`);
     }
 
-    // The failclosed tab shows what the tool itself prints. Both examples were run through
-    // failclosed main 9ece4d5 on 2026-12-25; the values below are lines of its --json output.
+    // The failclosed tab shows what the tool itself prints. The values below are lines of its
+    // --json output; tests/fixtures/failclosedExamples.json says which commit printed them.
     const toolRuns = [
       {
         selection: 'failclosed-clean', example: '{"verdict": "pass", "findings": []}', status: 'MERGE_READY',
@@ -173,6 +177,7 @@ test('guide scenario links hydrate, preserve campaign tags, and follow back/forw
       await React.act(async () => { navigate(`/proof?scenario=${run.selection}`); });
       assert.equal(container.querySelector('pre code')?.textContent, run.example, `${run.selection}: the example as it was run`);
       assert.deepEqual(receipt(), { phases: { '2_standard': run.phase }, status: run.status }, `${run.selection}: the report of the tool`);
+      assert.equal(lineUnderOutput(), versionNote, `${run.selection}: the line about the version`);
       const text = container.textContent ?? '';
       assert.ok(text.includes(`Gate verdict${run.status}`), `${run.selection}: the verdict is the status the tool prints`);
       assert.equal(outputLabel(), 'Simulated decision report (excerpt)', `${run.selection}: the heading over the output`);

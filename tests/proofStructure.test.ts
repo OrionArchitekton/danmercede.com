@@ -107,14 +107,24 @@ test('the failclosed box at the top of Proof promises a report, not a receipt', 
 });
 
 // scripts/recordFailclosedExamples.ts writes the record from a run of the real tool.
-// Make it again when a new failclosed version is on main.
+// Make it again, from the tag, when failclosed has a new release.
 test('the failclosed examples on /proof are what the real tool answered', async (t) => {
   const { SCENARIOS } = await import('../components/GateSimulator');
-  const shown = SCENARIOS.find((s) => s.id === 'failclosed')!.modes;
+  const { modes: shown, versionNote } = SCENARIOS.find((s) => s.id === 'failclosed')!;
   const record = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/failclosedExamples.json'), 'utf8'));
   assert.match(record.version, /^\d+\.\d+\.\d+$/, 'the record names the version of the tool');
   assert.match(record.commit, /^[0-9a-f]{40}$/, 'the record names the commit of the tool');
   assert.deepEqual(Object.keys(record.examples ?? {}).sort(), ['clean', 'drift'], 'the record holds both examples');
+  // A main branch keeps the number of the last release until the next one. So the record says whether
+  // its commit is the release people download, and the page says it when it is not.
+  const { released, release } = record;
+  assert.equal(typeof released, 'boolean', 'the record says whether its commit is the release');
+  assert.match(release.commit, /^[0-9a-f]{40}$/, 'the record names the commit of the release');
+  assert.equal(released, release.version === record.version && release.commit === record.commit, 'released: the tag of this version points at exactly this commit');
+  if (!released) {
+    assert.deepEqual(release.status, { clean: 'MERGE_READY', drift: 'MERGE_READY' }, `the line on the page says that ${release.version} approves the second example, and it does not: record from its tag instead`);
+  }
+  assert.equal(versionNote, released ? undefined : `Both answers come from the code on GitHub (commit ${record.commit.slice(0, 7)}). The released version ${release.version} still approves the second example.`, 'the line under the example names the recorded commit, and it goes when that commit is the release');
   // An open gate ends with exit code 0. A closed one ends with 1 from 0.3.0 on; under an older
   // version number it is 0, or 1 when the checkout already has the new codes.
   const [major, minor] = record.version.split('.').map(Number);
@@ -130,5 +140,5 @@ test('the failclosed examples on /proof are what the real tool answered', async 
     compared += 1;
   }
   assert.equal(compared, 2, 'both examples were compared');
-  t.diagnostic(`compared ${compared} of 2 examples with failclosed ${record.version} at ${record.commit.slice(0, 7)}`);
+  t.diagnostic(`compared ${compared} of 2 examples with failclosed ${record.version} at ${record.commit.slice(0, 7)}, ${released ? 'the release' : `not the release ${release.version} (${release.commit.slice(0, 7)})`}`);
 });
