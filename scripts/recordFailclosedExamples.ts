@@ -15,16 +15,20 @@ import { SCENARIOS } from '../components/GateSimulator';
 
 const RECORD = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../tests/fixtures/failclosedExamples.json');
 
-const GH_STAND_IN = `#!/usr/bin/env python3
+// One open pull request from `example` into `main`. failclosed asks for its head and for the
+// commit of its base branch, and reviews only what the one adds to the other.
+const ghStandIn = (base: string, head: string): string => `#!/usr/bin/env python3
 import json, sys
 args = sys.argv[1:]
 empty = {"pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": []}
 if args[:2] == ["auth", "status"]:
     pass
 elif args[:2] == ["pr", "list"]:
-    print(json.dumps([{"number": 1}]))
+    print(json.dumps([{"number": 1, "baseRefName": "main", "headRefOid": "${head}", "isCrossRepository": False}]))
 elif args[:2] == ["repo", "view"]:
     print(json.dumps({"owner": {"login": "example"}, "name": "example"}))
+elif args[:2] == ["api", "repos/{owner}/{repo}/git/ref/heads/main"]:
+    print("${base}")
 elif args[:2] == ["api", "graphql"]:
     sys.stdin.read()
     print(json.dumps({"data": {"repository": {"pullRequest": {
@@ -61,19 +65,27 @@ const commit = git('-C', at('tool'), 'rev-parse', 'HEAD');
 const version = /^version = "([^"]+)"/m.exec(readFileSync(at('tool', 'pyproject.toml'), 'utf8'))?.[1];
 if (!version) throw new Error('no version in the pyproject.toml of the checkout');
 
-git('init', '-q', '-b', 'example', at('repo'));
-writeFileSync(at('repo', 'a.txt'), 'a\n');
-git('-C', at('repo'), 'add', 'a.txt');
-git('-C', at('repo'), '-c', 'user.name=example', '-c', 'user.email=example@example.invalid', 'commit', '-q', '-m', 'example');
+git('init', '-q', '-b', 'main', at('repo'));
+function commitFile(text: string): string {
+  writeFileSync(at('repo', 'a.txt'), text);
+  git('-C', at('repo'), 'add', 'a.txt');
+  git('-C', at('repo'), '-c', 'user.name=example', '-c', 'user.email=example@example.invalid', 'commit', '-q', '-m', 'example');
+  return git('-C', at('repo'), 'rev-parse', 'HEAD');
+}
+const base = commitFile('a\n');
+git('-C', at('repo'), 'checkout', '-q', '-b', 'example');
+const head = commitFile('b\n');
 mkdirSync(at('bin'));
-writeFileSync(at('bin', 'gh'), GH_STAND_IN, { mode: 0o755 });
+writeFileSync(at('bin', 'gh'), ghStandIn(base, head), { mode: 0o755 });
 writeFileSync(at('bin', 'codex'), CODEX_STAND_IN, { mode: 0o755 });
-writeFileSync(at('context.json'), JSON.stringify({ repo_root: at('repo'), branch: 'example', sha: 'example' }));
+writeFileSync(at('context.json'), JSON.stringify({ repo_root: at('repo'), branch: 'example', sha: head }));
 writeFileSync(
   at('tool', 'failclosed.toml'),
   `reviewer_command = "cat ${at('review.json')}"\nworktree_dir = "${at('worktrees')}"\nbot_wait_seconds = 0\n`,
 );
 
+// A finished run gives a whole report with a parsed review. Its exit code does not say that:
+// from 0.3.0 on a closed gate ends with 1, and so does a Python that crashed.
 function answer(input: string) {
   writeFileSync(at('review.json'), input);
   const run = spawnSync(
@@ -81,8 +93,15 @@ function answer(input: string) {
     ['-B', at('tool', 'run_review_pipeline.py'), '--context', at('context.json'), '--skip-delay', '--json'],
     { encoding: 'utf8', env: { ...process.env, PATH: `${at('bin')}${path.delimiter}${process.env.PATH}` } },
   );
-  if (run.status !== 0) throw new Error(`the tool stopped with exit code ${run.status}: ${run.stderr}`);
-  const report = JSON.parse(run.stdout);
+  const stopped = (why: string) => new Error(`nothing recorded, ${why} (exit code ${run.status}): ${run.stderr}`);
+  if (run.status === null || /^Traceback /m.test(run.stderr)) throw stopped('the tool crashed');
+  let report;
+  try {
+    report = JSON.parse(run.stdout);
+  } catch {
+    throw stopped('the tool gave no report');
+  }
+  if (typeof report?.status !== 'string' || !report.phases?.['2_standard']) throw stopped('the report is not whole');
   const { status, parsed_review, error, stderr } = report.phases['2_standard'];
   if (!parsed_review) throw new Error(`nothing recorded, the review did not run: ${error ?? status}. ${stderr ?? ''}`);
   const { verdict, schema_valid, missing_fields, parse_warnings } = parsed_review;
@@ -105,4 +124,5 @@ const { clean, drift } = SCENARIOS.find((s) => s.id === 'failclosed')!.modes;
 const examples = { clean: answer(clean.inputLines.join('\n')), drift: answer(drift.inputLines.join('\n')) };
 writeFileSync(RECORD, `${JSON.stringify({ tool: 'failclosed', version, commit, examples }, null, 2)}\n`);
 console.log(`failclosed ${version} at ${commit}: control ${control.report.status}, 2 examples recorded`);
-console.log(`clean ${examples.clean.report.status}, drift ${examples.drift.report.status}; working files stay in ${work}`);
+const said = (e: typeof control) => `${e.report.status} with exit code ${e.exit_code}`;
+console.log(`clean ${said(examples.clean)}, drift ${said(examples.drift)}; working files stay in ${work}`);

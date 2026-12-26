@@ -115,10 +115,15 @@ test('the failclosed examples on /proof are what the real tool answered', async 
   assert.match(record.version, /^\d+\.\d+\.\d+$/, 'the record names the version of the tool');
   assert.match(record.commit, /^[0-9a-f]{40}$/, 'the record names the commit of the tool');
   assert.deepEqual(Object.keys(record.examples ?? {}).sort(), ['clean', 'drift'], 'the record holds both examples');
+  // An open gate ends with exit code 0. A closed one ends with 1 from 0.3.0 on; under an older
+  // version number it is 0, or 1 when the checkout already has the new codes.
+  const [major, minor] = record.version.split('.').map(Number);
+  const closedGate = major > 0 || minor >= 3 ? [1] : [0, 1];
+  assert.equal(record.examples.clean.exit_code, 0, 'clean: the exit code of an open gate');
+  assert.ok(closedGate.includes(record.examples.drift.exit_code), `drift: exit code ${record.examples.drift.exit_code}, a closed gate of ${record.version} ends with ${closedGate.join(' or ')}`);
   let compared = 0;
   for (const [mode, example] of Object.entries(shown)) {
     const recorded = record.examples[mode];
-    assert.equal(recorded.exit_code, 0, `${mode}: the tool ran to its end`);
     assert.equal(example.inputLines.join('\n'), recorded.input, `${mode}: the page shows the input of the recorded run`);
     assert.deepEqual(example.output, recorded.report, `${mode}: the page shows the report of the recorded run`);
     assert.equal(example.verdict, recorded.report.status, `${mode}: the badge is the status of the recorded run`);
