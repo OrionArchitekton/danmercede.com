@@ -135,6 +135,12 @@ test('guide scenario links hydrate, preserve campaign tags, and follow back/forw
     await React.act(async () => { navigate(1); });
     assert.equal(receipt().decision, 'ALLOW', 'forward restores the chosen clean scenario');
 
+    // The heading over the shown output, and the same words for a screen reader.
+    const outputLabel = () => {
+      const output = container.querySelector('pre[aria-label*=" decision re"]');
+      assert.equal(output?.previousElementSibling?.textContent, output?.getAttribute('aria-label'));
+      return output?.getAttribute('aria-label');
+    };
     const cases = [
       ['sandbox-drift', 'FAIL_CLOSED'], ['sandbox-clean', 'ALLOW'],
       ['proctor-drift', 'PAUSE_FOR_APPROVAL'], ['proctor-clean', 'ALLOW'],
@@ -142,7 +148,7 @@ test('guide scenario links hydrate, preserve campaign tags, and follow back/forw
     for (const [selection, decision] of cases) {
       await React.act(async () => { navigate(`/proof?scenario=${selection}`); });
       assert.equal(receipt().decision, decision, `in-app URL selection: ${selection}`);
-      assert.match(container.textContent ?? '', /Emitted decision receipt/, `${selection} shows a receipt`);
+      assert.equal(outputLabel(), 'Emitted decision receipt', `${selection}: the heading over the output`);
     }
 
     // The failclosed tab shows what the tool itself prints. Both examples were run through
@@ -169,7 +175,7 @@ test('guide scenario links hydrate, preserve campaign tags, and follow back/forw
       assert.deepEqual(receipt(), { phases: { '2_standard': run.phase }, status: run.status }, `${run.selection}: the report of the tool`);
       const text = container.textContent ?? '';
       assert.ok(text.includes(`Gate verdict${run.status}`), `${run.selection}: the verdict is the status the tool prints`);
-      assert.match(text, /Emitted decision report/);
+      assert.equal(outputLabel(), 'Simulated decision report (excerpt)', `${run.selection}: the heading over the output`);
       if (run.status === 'FINDINGS_REMAIN') assert.ok(text.includes('Merge can proceed although the review says fix'), 'the example lists no finding');
       assert.doesNotMatch(text, /receipt|blocking_findings|tests_verified|v1\.2/i, `${run.selection}: nothing the tool does not have`);
     }

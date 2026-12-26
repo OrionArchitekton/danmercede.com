@@ -1076,7 +1076,7 @@ const RunnableProofCallout = () => (
         </span>
         <span className="inline-flex items-center gap-2">
           <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true"></span>
-          Public. Runnable in two minutes. Receipt-backed.
+          Public. Runnable locally. Produces a decision report.
         </span>
       </p>
 

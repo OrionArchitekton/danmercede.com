@@ -293,6 +293,8 @@ export const GateSimulator: React.FC = () => {
   const active = scenario.modes[mode];
   const verdictStyle = VERDICT_META[active.statusTone];
   const VerdictIcon = verdictStyle.icon;
+  // The heading over the shown output. The failclosed report is shortened, so it says excerpt.
+  const outputLabel = scenario.record === 'report' ? 'Simulated decision report (excerpt)' : 'Emitted decision receipt';
 
   return (
     <div className="meridian-plate-accent rounded-lg overflow-hidden">
@@ -439,8 +441,8 @@ export const GateSimulator: React.FC = () => {
                 {active.summary}
               </p>
 
-              <p className="font-mono text-xs text-slate-400 mb-2">{`Emitted decision ${scenario.record}`}</p>
-              <pre tabIndex={0} role="group" aria-label={`Emitted decision ${scenario.record}`} className="rounded-sm border border-white/10 bg-slate-950 p-4 overflow-x-auto max-w-full whitespace-pre-wrap break-words text-[11px] sm:text-xs font-mono text-copper-300 leading-relaxed focus:outline-hidden focus-visible:ring-2 focus-visible:ring-copper-500">
+              <p className="font-mono text-xs text-slate-400 mb-2">{outputLabel}</p>
+              <pre tabIndex={0} role="group" aria-label={outputLabel} className="rounded-sm border border-white/10 bg-slate-950 p-4 overflow-x-auto max-w-full whitespace-pre-wrap break-words text-[11px] sm:text-xs font-mono text-copper-300 leading-relaxed focus:outline-hidden focus-visible:ring-2 focus-visible:ring-copper-500">
                 <code>{JSON.stringify(active.output, null, 2)}</code>
               </pre>
             </div>

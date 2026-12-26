@@ -90,12 +90,20 @@ test('the gate simulator receipt wraps long values instead of clipping them', as
     React.createElement(MemoryRouter, { initialEntries: ['/proof'] }, React.createElement(GateSimulator)),
   );
   const doc = new JSDOM(html).window.document;
-  const receipt = doc.querySelector('pre[aria-label^="Emitted decision"]');
+  const receipt = doc.querySelector('pre[aria-label^="Simulated decision"]');
   assert.ok(receipt, 'the receipt renders');
   const cls = (receipt!.getAttribute('class') ?? '').split(/\s+/);
   assert.ok(cls.includes('whitespace-pre-wrap'), 'the receipt keeps JSON indentation but wraps long lines');
   assert.ok(cls.includes('break-words'), 'a single long token breaks rather than overflowing');
   assert.ok(!cls.includes('whitespace-pre'), 'no unwrapped whitespace-pre on the receipt');
+});
+
+test('the failclosed box at the top of Proof promises a report, not a receipt', () => {
+  const start = appSrc.indexOf('const RunnableProofCallout = ');
+  const box = appSrc.slice(start, appSrc.indexOf('\n);', start));
+  assert.ok(box.includes('failclosed: the Authority Gate, made runnable'), 'expected the failclosed box');
+  assert.ok(box.includes('Public. Runnable locally. Produces a decision report.'));
+  assert.doesNotMatch(box, /Receipt-backed|receipt/i, 'failclosed issues no receipt');
 });
 
 // scripts/recordFailclosedExamples.ts writes the record from a run of the real tool.
