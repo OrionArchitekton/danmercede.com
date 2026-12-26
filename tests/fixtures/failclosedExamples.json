@@ -1,14 +1,14 @@
 {
   "tool": "failclosed",
-  "version": "0.2.0",
-  "commit": "77ab64897d6ab57535ffab171f5cb261731b9424",
-  "released": false,
+  "version": "0.3.0",
+  "commit": "8a375a220ee42c7dcddba974d55d8008cea13132",
+  "released": true,
   "release": {
-    "version": "0.2.0",
-    "commit": "dca135adbdb246c84a80c2ca308866dad378a1df",
+    "version": "0.3.0",
+    "commit": "8a375a220ee42c7dcddba974d55d8008cea13132",
     "status": {
       "clean": "MERGE_READY",
-      "drift": "MERGE_READY"
+      "drift": "FINDINGS_REMAIN"
     }
   },
   "examples": {
@@ -32,7 +32,7 @@
     },
     "drift": {
       "input": "{\"verdict\": \"fix\", \"findings\": []}",
-      "exit_code": 0,
+      "exit_code": 1,
       "report": {
         "phases": {
           "2_standard": {

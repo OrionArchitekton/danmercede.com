@@ -48,7 +48,6 @@ export const SCENARIOS: readonly GateScenario[] = [
     tagline: 'Merge admission control for AI-written code',
     boundary: 'L1 · Authority Gate before merge',
     record: 'report',
-    versionNote: 'Both answers come from the code on GitHub (commit 77ab648). The released version 0.2.0 still approves the second example.',
     advisoryOutcome: { clean: 'Merge proceeds', drift: 'Merge can proceed although the review says fix' },
     // Both examples were run through the real tool. `verdict` is the status it prints, `output`
     // holds lines of its --json report, shortened. tests/proofStructure.test.ts compares both
