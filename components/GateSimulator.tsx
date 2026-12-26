@@ -38,7 +38,7 @@ interface GateScenario {
   >;
 }
 
-const SCENARIOS: readonly GateScenario[] = [
+export const SCENARIOS: readonly GateScenario[] = [
   {
     id: 'failclosed',
     tool: 'failclosed',
@@ -47,8 +47,9 @@ const SCENARIOS: readonly GateScenario[] = [
     boundary: 'L1 · Authority Gate before merge',
     record: 'report',
     advisoryOutcome: { clean: 'Merge proceeds', drift: 'Merge can proceed although the review says fix' },
-    // Both examples were run through failclosed main 9ece4d5 on 2026-12-25. `verdict` is the
-    // status it prints, `output` holds lines of its --json report, shortened.
+    // Both examples were run through the real tool. `verdict` is the status it prints, `output`
+    // holds lines of its --json report, shortened. tests/proofStructure.test.ts compares both
+    // with the recorded run in tests/fixtures/failclosedExamples.json.
     modes: {
       clean: {
         label: 'Valid schema + consistent verdict',

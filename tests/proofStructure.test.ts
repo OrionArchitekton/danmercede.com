@@ -97,3 +97,25 @@ test('the gate simulator receipt wraps long values instead of clipping them', as
   assert.ok(cls.includes('break-words'), 'a single long token breaks rather than overflowing');
   assert.ok(!cls.includes('whitespace-pre'), 'no unwrapped whitespace-pre on the receipt');
 });
+
+// scripts/recordFailclosedExamples.ts writes the record from a run of the real tool.
+// Make it again when a new failclosed version is on main.
+test('the failclosed examples on /proof are what the real tool answered', async (t) => {
+  const { SCENARIOS } = await import('../components/GateSimulator');
+  const shown = SCENARIOS.find((s) => s.id === 'failclosed')!.modes;
+  const record = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/failclosedExamples.json'), 'utf8'));
+  assert.match(record.version, /^\d+\.\d+\.\d+$/, 'the record names the version of the tool');
+  assert.match(record.commit, /^[0-9a-f]{40}$/, 'the record names the commit of the tool');
+  assert.deepEqual(Object.keys(record.examples ?? {}).sort(), ['clean', 'drift'], 'the record holds both examples');
+  let compared = 0;
+  for (const [mode, example] of Object.entries(shown)) {
+    const recorded = record.examples[mode];
+    assert.equal(recorded.exit_code, 0, `${mode}: the tool ran to its end`);
+    assert.equal(example.inputLines.join('\n'), recorded.input, `${mode}: the page shows the input of the recorded run`);
+    assert.deepEqual(example.output, recorded.report, `${mode}: the page shows the report of the recorded run`);
+    assert.equal(example.verdict, recorded.report.status, `${mode}: the badge is the status of the recorded run`);
+    compared += 1;
+  }
+  assert.equal(compared, 2, 'both examples were compared');
+  t.diagnostic(`compared ${compared} of 2 examples with failclosed ${record.version} at ${record.commit.slice(0, 7)}`);
+});

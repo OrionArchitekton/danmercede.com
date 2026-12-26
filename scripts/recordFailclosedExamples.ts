@@ -1,0 +1,94 @@
+// Records what failclosed answers to the two examples on /proof, for tests/proofStructure.test.ts.
+// Run it again when a new failclosed version is on main:
+//   npx tsx scripts/recordFailclosedExamples.ts <path of a failclosed checkout>
+//
+// The inputs come from the data the page uses. The tool runs by its own command line, from a
+// copy of the HEAD of that checkout. Two things are stand-ins: the reviewer prints the example,
+// and `gh` answers with one open pull request without comments. Needs git and python3; CI does
+// not run this.
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { SCENARIOS } from '../components/GateSimulator';
+
+const RECORD = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../tests/fixtures/failclosedExamples.json');
+
+const GH_STAND_IN = `#!/usr/bin/env python3
+import json, sys
+args = sys.argv[1:]
+empty = {"pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": []}
+if args[:2] == ["auth", "status"]:
+    pass
+elif args[:2] == ["pr", "list"]:
+    print(json.dumps([{"number": 1}]))
+elif args[:2] == ["repo", "view"]:
+    print(json.dumps({"owner": {"login": "example"}, "name": "example"}))
+elif args[:2] == ["api", "graphql"]:
+    sys.stdin.read()
+    print(json.dumps({"data": {"repository": {"pullRequest": {
+        "number": 1, "url": "https://example.invalid/1", "title": "example", "state": "OPEN",
+        "comments": empty, "reviews": empty, "reviewThreads": empty}}}}))
+else:
+    sys.exit(f"gh stand-in: no answer for {args}")
+`;
+
+const checkout = process.argv[2];
+if (!checkout) {
+  console.error('usage: npx tsx scripts/recordFailclosedExamples.ts <path of a failclosed checkout>');
+  process.exit(2);
+}
+
+const work = mkdtempSync(path.join(os.tmpdir(), 'failclosed-examples-'));
+const at = (...parts: string[]): string => path.join(work, ...parts);
+const git = (...args: string[]): string => execFileSync('git', args, { encoding: 'utf8' }).trim();
+
+git('clone', '-q', path.resolve(checkout), at('tool'));
+const commit = git('-C', at('tool'), 'rev-parse', 'HEAD');
+const version = /^version = "([^"]+)"/m.exec(readFileSync(at('tool', 'pyproject.toml'), 'utf8'))?.[1];
+if (!version) throw new Error('no version in the pyproject.toml of the checkout');
+
+git('init', '-q', '-b', 'example', at('repo'));
+writeFileSync(at('repo', 'a.txt'), 'a\n');
+git('-C', at('repo'), 'add', 'a.txt');
+git('-C', at('repo'), '-c', 'user.name=example', '-c', 'user.email=example@example.invalid', 'commit', '-q', '-m', 'example');
+mkdirSync(at('bin'));
+writeFileSync(at('bin', 'gh'), GH_STAND_IN, { mode: 0o755 });
+writeFileSync(at('context.json'), JSON.stringify({ repo_root: at('repo'), branch: 'example', sha: 'example' }));
+writeFileSync(
+  at('tool', 'failclosed.toml'),
+  `reviewer_command = "cat ${at('review.json')}"\nworktree_dir = "${at('worktrees')}"\nbot_wait_seconds = 0\n`,
+);
+
+function answer(input: string) {
+  writeFileSync(at('review.json'), input);
+  const run = spawnSync(
+    'python3',
+    ['-B', at('tool', 'run_review_pipeline.py'), '--context', at('context.json'), '--skip-delay', '--json'],
+    { encoding: 'utf8', env: { ...process.env, PATH: `${at('bin')}${path.delimiter}${process.env.PATH}` } },
+  );
+  if (run.status !== 0) throw new Error(`the tool stopped with exit code ${run.status}: ${run.stderr}`);
+  const report = JSON.parse(run.stdout);
+  const { status, parsed_review } = report.phases['2_standard'];
+  const { verdict, schema_valid, missing_fields, parse_warnings } = parsed_review;
+  return {
+    input,
+    exit_code: run.status,
+    report: {
+      phases: { '2_standard': { status, parsed_review: { verdict, schema_valid, missing_fields, parse_warnings } } },
+      status: report.status,
+    },
+  };
+}
+
+// Control: a review in words the tool does not know must be refused. If it passes, the run
+// did not go through the gate and must not become a record.
+const control = answer('{"verdict": "MERGE_READY", "blocking_findings": 0}');
+if (control.report.status === 'MERGE_READY') throw new Error('the control passed: nothing recorded');
+
+const { clean, drift } = SCENARIOS.find((s) => s.id === 'failclosed')!.modes;
+const examples = { clean: answer(clean.inputLines.join('\n')), drift: answer(drift.inputLines.join('\n')) };
+writeFileSync(RECORD, `${JSON.stringify({ tool: 'failclosed', version, commit, examples }, null, 2)}\n`);
+console.log(`failclosed ${version} at ${commit}: control ${control.report.status}, 2 examples recorded`);
+console.log(`clean ${examples.clean.report.status}, drift ${examples.drift.report.status}; working files stay in ${work}`);

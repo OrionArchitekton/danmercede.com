@@ -1,0 +1,47 @@
+{
+  "tool": "failclosed",
+  "version": "0.2.0",
+  "commit": "9ece4d51a420a3c919ce6e41b2c750ac4e229ee3",
+  "examples": {
+    "clean": {
+      "input": "{\"verdict\": \"pass\", \"findings\": []}",
+      "exit_code": 0,
+      "report": {
+        "phases": {
+          "2_standard": {
+            "status": "ok",
+            "parsed_review": {
+              "verdict": "pass",
+              "schema_valid": true,
+              "missing_fields": [],
+              "parse_warnings": []
+            }
+          }
+        },
+        "status": "MERGE_READY"
+      }
+    },
+    "drift": {
+      "input": "{\"verdict\": \"fix\", \"findings\": []}",
+      "exit_code": 0,
+      "report": {
+        "phases": {
+          "2_standard": {
+            "status": "parse_error",
+            "parsed_review": {
+              "verdict": "fix",
+              "schema_valid": false,
+              "missing_fields": [
+                "findings_with_file"
+              ],
+              "parse_warnings": [
+                "verdict='fix' implies findings but none cites a file"
+              ]
+            }
+          }
+        },
+        "status": "FINDINGS_REMAIN"
+      }
+    }
+  }
+}
