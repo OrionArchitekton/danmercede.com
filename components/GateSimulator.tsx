@@ -46,7 +46,7 @@ const SCENARIOS: readonly GateScenario[] = [
     tagline: 'Merge admission control for AI-written code',
     boundary: 'L1 · Authority Gate before merge',
     record: 'report',
-    advisoryOutcome: { clean: 'Merge proceeds', drift: 'Merge can proceed with open findings' },
+    advisoryOutcome: { clean: 'Merge proceeds', drift: 'Merge can proceed although the review says fix' },
     // Both examples were run through failclosed main 9ece4d5 on 2026-12-25. `verdict` is the
     // status it prints, `output` holds lines of its --json report, shortened.
     modes: {

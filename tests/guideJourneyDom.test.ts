@@ -170,6 +170,7 @@ test('guide scenario links hydrate, preserve campaign tags, and follow back/forw
       const text = container.textContent ?? '';
       assert.ok(text.includes(`Gate verdict${run.status}`), `${run.selection}: the verdict is the status the tool prints`);
       assert.match(text, /Emitted decision report/);
+      if (run.status === 'FINDINGS_REMAIN') assert.ok(text.includes('Merge can proceed although the review says fix'), 'the example lists no finding');
       assert.doesNotMatch(text, /receipt|blocking_findings|tests_verified|v1\.2/i, `${run.selection}: nothing the tool does not have`);
     }
 
