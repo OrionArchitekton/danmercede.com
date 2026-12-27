@@ -15,21 +15,21 @@ interface PersonalRouteOption {
 const PERSONAL_ROUTES: readonly PersonalRouteOption[] = [
   {
     id: 'employment',
-    label: 'Hiring / Team Role',
+    label: 'Hiring',
     subjectPrefix: 'Role inquiry',
-    placeholder: 'Role scope, team context, and timeline (e.g. Staff/Principal AI Systems, Platform, or FDE).',
+    placeholder: 'The role, your team, and when it starts.',
   },
   {
     id: 'speaking',
-    label: 'Speaking / Workshop',
+    label: 'Talk or workshop',
     subjectPrefix: 'Speaking inquiry',
-    placeholder: 'Event name, date window, format (conference talk or hands-on workshop), and audience.',
+    placeholder: 'The event, the date, a talk or a workshop, and who will be there.',
   },
   {
     id: 'collaboration',
-    label: 'Open Source / Collab',
+    label: 'Open source',
     subjectPrefix: 'Collaboration',
-    placeholder: 'Repo or topic (failclosed, schemafit, mcp-context-budget, Proctor, or joint engineering work).',
+    placeholder: 'The project or topic, and what you have in mind.',
   },
 ];
 
@@ -111,14 +111,14 @@ export const ConnectComposer: React.FC<ConnectComposerProps> = ({ activeIntentId
     if (!trimmedMessage) {
       setFeedback({
         tone: 'error',
-        text: 'Add a short message first so Dan has context, or use the direct route cards above.',
+        text: `Write a short message first, or email me at ${CONTACT_EMAIL}.`,
       });
       return;
     }
     if (!navigator.clipboard?.writeText) {
       setFeedback({
         tone: 'error',
-        text: 'Clipboard access is unavailable in this browser. Use Open in email app or Compose in Gmail instead.',
+        text: 'This browser cannot copy the text. Use Open in email app or Compose in Gmail.',
       });
       return;
     }
@@ -126,14 +126,14 @@ export const ConnectComposer: React.FC<ConnectComposerProps> = ({ activeIntentId
       .writeText(formattedPlaintext)
       .then(() => {
         setCopied(true);
-        setFeedback({ tone: 'ok', text: 'Formatted inquiry copied to clipboard.' });
+        setFeedback({ tone: 'ok', text: 'Copied, with my address and the subject.' });
         trackEvent(window, 'generate_lead', { method: 'composer_copy', intent: routeId });
         window.setTimeout(() => setCopied(false), 2500);
       })
       .catch(() => {
         setFeedback({
           tone: 'error',
-          text: 'Could not copy automatically. Use Open in email app or Compose in Gmail instead.',
+          text: 'The copy did not work. Use Open in email app or Compose in Gmail.',
         });
       });
   };
@@ -143,14 +143,14 @@ export const ConnectComposer: React.FC<ConnectComposerProps> = ({ activeIntentId
       event.preventDefault();
       setFeedback({
         tone: 'error',
-        text: 'Add a short message first so your draft opens prefilled with context.',
+        text: 'Write a short message first. Your draft then opens with it.',
       });
       return;
     }
     event.preventDefault();
     setFeedback({
       tone: 'ok',
-      text: method === 'composer_gmail' ? 'Opening prefilled draft in Gmail.' : 'Opening prefilled draft in your email app.',
+      text: method === 'composer_gmail' ? 'Opening your draft in Gmail.' : 'Opening your draft in your email app.',
     });
     // Open first: a failing analytics callback must never stop the draft.
     if (method === 'composer_gmail') {
@@ -179,18 +179,18 @@ export const ConnectComposer: React.FC<ConnectComposerProps> = ({ activeIntentId
       className="scroll-mt-24 meridian-plate rounded-lg p-5 sm:p-6 space-y-5"
     >
       <div className="border-b border-white/10 pb-3">
-        <p className="folio-index text-copper-400">QUICK INQUIRY COMPOSER // ZERO-BACKEND DRAFT</p>
+        <p className="folio-index text-copper-400">Write to Dan</p>
         <h2 id="quick-inquiry-heading" className="mt-1 text-xl font-semibold text-white">
-          Draft a direct note in seconds
+          Start your email here
         </h2>
         <p className="mt-1 text-xs leading-relaxed text-slate-300">
-          Runs entirely in your browser: builds a prefilled email draft or copies formatted text to your clipboard without sending form data to third-party servers.
+          Fill in the form, then open it as an email or copy the text. Your text stays in your browser until you choose. Compose in Gmail opens Gmail with your draft, so Google receives the text.
         </p>
       </div>
 
       <div>
-        <span className="block font-mono text-xs text-slate-300 mb-2">1. Choose personal route</span>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Choose inquiry route">
+        <span className="block font-mono text-xs text-slate-300 mb-2">What is it about?</span>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="What is it about?">
           {PERSONAL_ROUTES.map((route) => {
             const active = route.id === routeId;
             return (
@@ -234,7 +234,7 @@ export const ConnectComposer: React.FC<ConnectComposerProps> = ({ activeIntentId
         </div>
         <div>
           <label htmlFor="inquiry-org" className="block font-mono text-xs text-slate-300 mb-1.5">
-            Company or context (optional)
+            Company or event (optional)
           </label>
           <input
             id="inquiry-org"
@@ -244,7 +244,7 @@ export const ConnectComposer: React.FC<ConnectComposerProps> = ({ activeIntentId
               setOrganization(e.target.value);
               if (feedback) setFeedback(null);
             }}
-            placeholder="Team, conference, or repo"
+            placeholder="Your team, event, or project"
             className="w-full min-h-[44px] rounded-sm border border-white/15 bg-navy-midnight px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:border-copper-400 focus:outline-hidden"
           />
         </div>
@@ -252,7 +252,7 @@ export const ConnectComposer: React.FC<ConnectComposerProps> = ({ activeIntentId
 
       <div>
         <label htmlFor="inquiry-message" className="block font-mono text-xs text-slate-300 mb-1.5">
-          Message or brief
+          Your message
         </label>
         <textarea
           id="inquiry-message"
@@ -266,7 +266,7 @@ export const ConnectComposer: React.FC<ConnectComposerProps> = ({ activeIntentId
           className="w-full rounded-sm border border-white/15 bg-navy-midnight px-3 py-2.5 text-sm text-white placeholder:text-slate-400 focus:border-copper-400 focus:outline-hidden"
         />
         <p className="mt-1.5 font-mono text-[11px] text-slate-400">
-          Subject preview: <span className="text-slate-200">{composedSubject}</span>
+          Subject: <span className="text-slate-200">{composedSubject}</span>
         </p>
       </div>
 
@@ -298,7 +298,7 @@ export const ConnectComposer: React.FC<ConnectComposerProps> = ({ activeIntentId
           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-white/15 bg-navy-midnight/85 px-4 font-mono text-xs text-slate-200 hover:border-copper-500/50 hover:text-white transition-colors"
         >
           {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
-          {copied ? 'Copied inquiry' : 'Copy formatted inquiry'}
+          {copied ? 'Copied' : 'Copy the text'}
         </button>
       </div>
 
@@ -314,9 +314,9 @@ export const ConnectComposer: React.FC<ConnectComposerProps> = ({ activeIntentId
 
       {/* Route 4: Business AI implementation stays explicitly separated via OIA */}
       <div className="border-t border-white/10 pt-4">
-        <p className="font-mono text-xs text-copper-400 mb-1">BUSINESS AI IMPLEMENTATION // ROUTE 4 (OIA)</p>
+        <p className="font-mono text-xs text-copper-400 mb-1">AI work for your business</p>
         <p className="text-xs leading-relaxed text-slate-300 mb-3">
-          Looking to put one workflow into production for your business? Commercial engagements run through Orion Intelligence Agency (fixed-scope Readiness Scan first, then scoped implementation sprints).
+          Do you want one AI workflow running in your business? That runs through Orion Intelligence Agency (OIA). It starts with a fixed-scope Readiness Scan. The implementation work is scoped after that.
         </p>
         <div className="flex flex-wrap gap-3">
           <a
@@ -337,7 +337,7 @@ export const ConnectComposer: React.FC<ConnectComposerProps> = ({ activeIntentId
             onClick={() => trackEvent(window, 'generate_lead', { method: 'oia_contact', intent: 'implementation' })}
             className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-mono text-slate-300 hover:text-white underline underline-offset-4"
           >
-            OIA Contact Page <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+            OIA contact page <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
           </a>
         </div>
       </div>

@@ -1,0 +1,56 @@
+{
+  "tool": "failclosed",
+  "version": "0.3.0",
+  "commit": "8a375a220ee42c7dcddba974d55d8008cea13132",
+  "released": true,
+  "release": {
+    "version": "0.3.0",
+    "commit": "8a375a220ee42c7dcddba974d55d8008cea13132",
+    "status": {
+      "clean": "MERGE_READY",
+      "drift": "FINDINGS_REMAIN"
+    }
+  },
+  "examples": {
+    "clean": {
+      "input": "{\"verdict\": \"pass\", \"findings\": []}",
+      "exit_code": 0,
+      "report": {
+        "phases": {
+          "2_standard": {
+            "status": "ok",
+            "parsed_review": {
+              "verdict": "pass",
+              "schema_valid": true,
+              "missing_fields": [],
+              "parse_warnings": []
+            }
+          }
+        },
+        "status": "MERGE_READY"
+      }
+    },
+    "drift": {
+      "input": "{\"verdict\": \"fix\", \"findings\": []}",
+      "exit_code": 1,
+      "report": {
+        "phases": {
+          "2_standard": {
+            "status": "parse_error",
+            "parsed_review": {
+              "verdict": "fix",
+              "schema_valid": false,
+              "missing_fields": [
+                "findings_with_file"
+              ],
+              "parse_warnings": [
+                "verdict='fix' implies findings but none cites a file"
+              ]
+            }
+          }
+        },
+        "status": "FINDINGS_REMAIN"
+      }
+    }
+  }
+}

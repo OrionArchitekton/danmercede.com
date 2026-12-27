@@ -1496,7 +1496,7 @@ export const NOTES_META: NoteMeta[] = [
       "execution",
       "infra"
     ],
-    "claim": "A JSON Schema or tool definition that works on one LLM provider can 400 on another: OpenAI demands additionalProperties:false on every object and forbids default; Anthropic rejects a dozen validation keywords (minLength, pattern, format, minimum/maximum, and more); Gemini chokes on anyOf and dicts. The API tells you it failed, not which keyword. The durable fix is a static, provider-aware CI lint that fails the PR: naming the JSON-Pointer path, the offending keyword, and why: before the schema reaches production. The constraint surfaces are documented; treat them as a deterministic pre-ship check, not a runtime surprise."
+    "claim": "A JSON Schema or tool definition that follows one LLM provider's written rules can break another's. In strict mode, OpenAI's docs want additionalProperties:false on every object and every property in required. Anthropic's docs say minimum, maximum, oneOf and recursive $defs return a 400 in structured outputs. Gemini's docs say it ignores allOf and length limits. Without a check, you find out only when you call the provider. The durable fix is a static, provider-aware check in CI. It stops the PR and names the JSON-Pointer path, the keyword, and why, before the schema ships. The rules are documented, so check them before you ship instead of meeting them at runtime. A static check reads the written rules. It does not prove that a provider accepts the schema. Corrected December 22, 2026: the first version called some keywords rejected that the docs accept."
   },
   {
     "title": "Budget Your MCP Tool Surface",

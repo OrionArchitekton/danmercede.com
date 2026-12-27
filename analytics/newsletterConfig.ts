@@ -1,4 +1,3 @@
-export const PUBLIC_MAILING_ADDRESS = '46 Shopping Plaza, Chagrin Falls, OH 44022' as const;
 export const BUTTONDOWN_EMBED_BASE = 'https://buttondown.com/api/emails/embed-subscribe/' as const;
 export const BUTTONDOWN_FREE_TIER_MAX_SUBSCRIBERS = 100 as const;
 

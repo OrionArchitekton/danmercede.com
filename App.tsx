@@ -30,7 +30,7 @@ import { NotesPage, NoteDetailView } from './components/NotesViews';
 import { useCorpus } from './corpusContext';
 import { estimateReadingMinutes, ReadingProgressBar, ShareStrip, RelatedContentShelf } from './components/ArticleEngagement';
 import { trackEvent } from './analytics/gaConfig';
-import { NAV_ITEMS, IDENTITY_LINE, UPCOMING_SPEAKING, BELIEFS, VENTURES, PRIMARY_VENTURES, READINESS_SCAN, AI_RELIABILITY_BRIDGE, THOUGHT_LANES, FOOTER_DATA, getImageMeta, RESOURCES, CASE_STUDIES, WORKS, worksByPriority, featuredEssays, WORKS_HUB, WORKS_START_HERE, GUIDE_LENSES, guideMatchesLens, GuideLensId, PROOF_EVIDENCE, PRIVACY_SECTIONS, PUBLIC_MAILING_ADDRESS, REFERENCE_ARCHITECTURE_NOTICE, ABOUT_BIO, CONTACT_INTENTS, CONTACT_EMAIL, EMPLOYMENT_INTENT, RESUME_PDF_PATH, RECRUITER_FAST_TRACK, SELECTED_WORK, PROCTOR_FINALIST, UPSTREAM_PROOF_PRS, PUBLISHED_PACKAGES, FOOTER_LINKS, START_HERE, proofGroupFor, contactHref, NEWSLETTER } from './constants';
+import { NAV_ITEMS, IDENTITY_LINE, UPCOMING_SPEAKING, BELIEFS, VENTURES, PRIMARY_VENTURES, READINESS_SCAN, AI_RELIABILITY_BRIDGE, THOUGHT_LANES, FOOTER_DATA, getImageMeta, RESOURCES, CASE_STUDIES, WORKS, WORKS_SECTIONS, worksByPriority, featuredEssays, WORKS_HUB, WORKS_START_HERE, GUIDE_LENSES, guideMatchesLens, GuideLensId, PROOF_EVIDENCE, PRIVACY_SECTIONS, REFERENCE_ARCHITECTURE_NOTICE, ABOUT_BIO, CONTACT_INTENTS, CONTACT_EMAIL, EMPLOYMENT_INTENT, RESUME_PDF_PATH, RECRUITER_FAST_TRACK, SELECTED_WORK, PROCTOR_FINALIST, UPSTREAM_PROOF_PRS, PUBLISHED_PACKAGES, FOOTER_LINKS, START_HERE, proofGroupFor, contactHref, NEWSLETTER } from './constants';
 import { THOUGHTS_META as THOUGHTS, GUIDES_META as GUIDES, DIAGRAMS_META as DIAGRAMS, NOTES_SEO } from './constants.meta.generated';
 import { selectThoughts, selectLatestThoughts, isLaneGroupedThoughtsView } from './thoughtsIndex';
 import { guideReviewStamp } from './guideStamp';
@@ -458,7 +458,7 @@ const HomePage = () => {
             </div>
             <div className="md:col-span-5 md:border-l md:border-white/10 md:pl-5">
               <p className="font-mono text-xs text-slate-300 mb-2">
-                6 published Dan-owned packages (5 PyPI, 1 npm):
+                {PUBLISHED_PACKAGES.length} published Dan-owned packages ({PUBLISHED_PACKAGES.filter((pkg) => pkg.registry === 'PyPI').length} PyPI, {PUBLISHED_PACKAGES.filter((pkg) => pkg.registry === 'npm').length} npm):
               </p>
               <div className="flex flex-wrap gap-2">
                 {PUBLISHED_PACKAGES.map((pkg) => (
@@ -589,7 +589,7 @@ const OPERATING_MILESTONES = [
   {
     period: 'Operations & Field',
     role: 'General Manager, 24 Hour Fitness (Escondido) & Field Operations (Mosaic, Nestlé USA)',
-    detail: 'General Manager at 24 Hour Fitness in Escondido (2021-2025) with full $3M+ annual commercial P&L scope, staffing, KPI dashboards, and CRM automation; earlier field sales representing Apple and Diageo via Mosaic Sales Solutions (2006-2009) and financial reporting and analysis at Nestlé USA (2011-2014).',
+    detail: 'At 24 Hour Fitness from 2021 to 2025, moved up from sales to General Manager of the Escondido club, with full $3M+ annual commercial P&L scope, staffing, KPI dashboards, and CRM automation; earlier field sales representing Apple and Diageo via Mosaic Sales Solutions (2006-2009) and financial reporting and analysis at Nestlé USA (2011-2014).',
   },
   {
     period: 'Infrastructure & Systems',
@@ -838,7 +838,7 @@ const EcosystemPage = () => {
       <Section>
         <SectionHeader as="h1" title="Operator Stack" subtitle="Core Systems" />
         <p className="text-slate-300 mb-10 max-w-[62ch] -mt-10 leading-relaxed">
-          The platform and the consulting arm. Cosmocrat is the Governed AI Operating System. Orion Intelligence Agency is SMB AI strategy consulting that builds and deploys with operators, not just advises.
+          The platform and the consulting arm. Cosmocrat is the Governed AI Operating System. Orion Intelligence Agency offers AI strategy consulting to small and mid-sized businesses, and the offer covers building and deploying, not just advice.
         </p>
 
         <EcosystemMap selectedSlug={expandedSlug} onSelect={toggleExpand} />
@@ -1076,7 +1076,7 @@ const RunnableProofCallout = () => (
         </span>
         <span className="inline-flex items-center gap-2">
           <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true"></span>
-          Public. Runnable in two minutes. Receipt-backed.
+          Public. Runnable locally. Produces a decision report.
         </span>
       </p>
 
@@ -1549,7 +1549,7 @@ const ResourcesPage = () => {
           </div>
           <section id="gate-simulator" aria-labelledby="gate-simulator-heading" className={`mb-14 ${PROOF_ANCHOR_OFFSET}`}>
             <h3 id="gate-simulator-heading" className={`mb-2 text-2xl font-medium text-white ${PROOF_ANCHOR_OFFSET}`}>See fail-closed execution in action</h3>
-            <p className="mb-5 text-sm text-slate-300">Interactive example. Compare advisory and gated decisions and inspect the simulated receipt.</p>
+            <p className="mb-5 text-sm text-slate-300">Interactive example. Compare advisory and gated decisions and inspect the simulated result.</p>
             <GateSimulator />
             <p className="mt-5 text-sm text-slate-300">
               Run the real engine locally:{' '}
@@ -1938,19 +1938,28 @@ const ProofCasePage = () => {
 const WorksPage = () => {
   usePageMeta();
   const featured = featuredEssays();
-  const [categoryFilter, setCategoryFilter] = useState<'all' | 'Open Source' | 'Agent Project'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | (typeof WORKS_SECTIONS)[number]>('all');
   const [workQuery, setWorkQuery] = useState('');
 
   const openSourceWorks = worksByPriority('Open Source');
   const agentProjectWorks = worksByPriority('Agent Project');
+  const personalWorks = worksByPriority('Personal Project');
   const normalizedWorkQuery = workQuery.trim().toLowerCase();
+
+  // A filter or a search can hide the section a jump link points to: show everything first.
+  const showAllBuilds = () => {
+    setCategoryFilter('all');
+    setWorkQuery('');
+  };
 
   const matchesWork = (w: Work) =>
     !normalizedWorkQuery ||
     `${w.title} ${w.description} ${w.category}`.toLowerCase().includes(normalizedWorkQuery);
 
-  const visibleOpenSource = categoryFilter === 'Agent Project' ? [] : openSourceWorks.filter(matchesWork);
-  const visibleAgentProjects = categoryFilter === 'Open Source' ? [] : agentProjectWorks.filter(matchesWork);
+  const showsSection = (section: (typeof WORKS_SECTIONS)[number]) => categoryFilter === 'all' || categoryFilter === section;
+  const visibleOpenSource = showsSection('Open Source') ? openSourceWorks.filter(matchesWork) : [];
+  const visibleAgentProjects = showsSection('Agent Project') ? agentProjectWorks.filter(matchesWork) : [];
+  const visiblePersonal = showsSection('Personal Project') ? personalWorks.filter(matchesWork) : [];
 
   return (
     <div className="pt-20">
@@ -1985,11 +1994,14 @@ const WorksPage = () => {
                 </div>
               </dl>
               <div className="flex flex-wrap items-center gap-2">
-                <a href="#open-source" className="inline-flex min-h-[44px] items-center px-3.5 py-2 rounded-sm border border-white/15 bg-navy-midnight/80 text-xs font-mono text-slate-200 hover:border-copper-500/50 hover:text-white transition-colors">
+                <a href="#open-source" onClick={showAllBuilds} className="inline-flex min-h-[44px] items-center px-3.5 py-2 rounded-sm border border-white/15 bg-navy-midnight/80 text-xs font-mono text-slate-200 hover:border-copper-500/50 hover:text-white transition-colors">
                   Open source
                 </a>
-                <a href="#agent-projects" className="inline-flex min-h-[44px] items-center px-3.5 py-2 rounded-sm border border-white/15 bg-navy-midnight/80 text-xs font-mono text-slate-200 hover:border-copper-500/50 hover:text-white transition-colors">
+                <a href="#agent-projects" onClick={showAllBuilds} className="inline-flex min-h-[44px] items-center px-3.5 py-2 rounded-sm border border-white/15 bg-navy-midnight/80 text-xs font-mono text-slate-200 hover:border-copper-500/50 hover:text-white transition-colors">
                   Agent projects
+                </a>
+                <a href="#personal-projects" onClick={showAllBuilds} className="inline-flex min-h-[44px] items-center px-3.5 py-2 rounded-sm border border-white/15 bg-navy-midnight/80 text-xs font-mono text-slate-200 hover:border-copper-500/50 hover:text-white transition-colors">
+                  Personal project
                 </a>
                 <a href="#reference-architectures" className="inline-flex min-h-[44px] items-center px-3.5 py-2 rounded-sm border border-white/15 bg-navy-midnight/80 text-xs font-mono text-slate-200 hover:border-copper-500/50 hover:text-white transition-colors">
                   Reference architectures
@@ -2040,7 +2052,7 @@ const WorksPage = () => {
         {/* Filter toolbar for builds */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-y border-white/10 py-4 mb-10">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Browse projects by category">
-            {(['all', 'Open Source', 'Agent Project'] as const).map((cat) => (
+            {(['all', ...WORKS_SECTIONS] as const).map((cat) => (
               <button
                 key={cat}
                 type="button"
@@ -2052,7 +2064,7 @@ const WorksPage = () => {
                     : 'border-white/15 text-slate-200 hover:border-copper-500/50 hover:text-white'
                 }`}
               >
-                {cat === 'all' ? 'All builds' : cat === 'Open Source' ? 'Open Source' : 'Agent Projects'}
+                {cat === 'all' ? 'All builds' : cat === 'Agent Project' ? 'Agent Projects' : cat}
               </button>
             ))}
           </div>
@@ -2071,8 +2083,8 @@ const WorksPage = () => {
         </div>
 
         {/* Build, open source & tooling */}
-        {categoryFilter !== 'Agent Project' && (
-          <div id="open-source">
+        {showsSection('Open Source') && (
+          <div id="open-source" className="scroll-mt-24">
             <h2 className="text-2xl font-medium text-white mb-6">Build: Open Source &amp; Tooling</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {visibleOpenSource.map((work: Work, idx: number) => (
@@ -2088,8 +2100,8 @@ const WorksPage = () => {
         )}
 
         {/* Build, applied agent projects */}
-        {categoryFilter !== 'Open Source' && (
-          <div id="agent-projects">
+        {showsSection('Agent Project') && (
+          <div id="agent-projects" className="scroll-mt-24">
             <h2 className="text-2xl font-medium text-white mb-6 mt-16">Build: Applied Agent Projects</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {visibleAgentProjects.map((work: Work, idx: number) => (
@@ -2104,7 +2116,19 @@ const WorksPage = () => {
           </div>
         )}
 
-        {visibleOpenSource.length === 0 && visibleAgentProjects.length === 0 && (
+        {/* Personal projects: last, and outside the client and agent work above */}
+        {visiblePersonal.length > 0 && (
+          <div id="personal-projects" className="scroll-mt-24">
+            <h2 className="text-2xl font-medium text-white mb-6 mt-16">Personal project</h2>
+            <div className="grid grid-cols-1 gap-6">
+              {visiblePersonal.map((work: Work) => (
+                <WorkCard key={work.slug} work={work} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {visibleOpenSource.length + visibleAgentProjects.length + visiblePersonal.length === 0 && (
           <div className="py-10 border-b border-white/10">
             <p className="text-slate-300 mb-3">No builds match "{workQuery.trim()}".</p>
             <button
@@ -3073,7 +3097,7 @@ const ConnectPage = () => {
               </button>
             </div>
             <p className="text-xs text-slate-300">
-              Previewing route: <span className="text-copper-300 font-mono">{selectedIntent?.label}</span>
+              Reason: <span className="text-copper-300 font-mono">{selectedIntent?.label}</span>
               {'subject' in selectedIntent && selectedIntent.subject ? (
                 <span className="block font-mono text-slate-200 mt-1">Subject: {selectedIntent.subject}</span>
               ) : null}
@@ -3136,7 +3160,7 @@ const ConnectPage = () => {
               );
             })}
             <p className="text-xs leading-relaxed text-slate-400 pt-1">
-              Implementation routing preserves attribution tags to{' '}
+              The link to the{' '}
               <a
                 href={READINESS_SCAN.href}
                 data-cta-location="connect_readiness_note"
@@ -3147,7 +3171,7 @@ const ConnectPage = () => {
               >
                 Orion Intelligence Agency Readiness Scan
               </a>
-              {' '}without passing email addresses or personal details in URLs.
+              {' '}says that you came from this site. It carries no email address or personal details.
             </p>
           </div>
         </div>
@@ -3177,10 +3201,13 @@ const RolesPage = () => {
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="max-w-2xl">
-            <p className="folio-index text-copper-400 mb-1.5">HIRING &amp; TECHNICAL SCREENING // DUAL-TRACK</p>
+            <p className="folio-index text-copper-400 mb-1.5">Hiring</p>
             <h1 id="recruiter-fast-track-heading" className="text-2xl font-semibold text-white">
               {RECRUITER_FAST_TRACK.heading}
             </h1>
+            <p className="mt-2 text-base sm:text-lg font-medium leading-snug text-copper-300">
+              {RECRUITER_FAST_TRACK.headline}
+            </p>
             <p className="mt-2 text-sm sm:text-base leading-relaxed text-slate-200">
               {RECRUITER_FAST_TRACK.summary}
             </p>
@@ -3301,11 +3328,6 @@ const ImprintPage = () => {
           <div>
             <h2 className="text-white text-sm font-semibold mb-1">Contact</h2>
             <p>contact@danmercede.com</p>
-          </div>
-
-          <div>
-            <h2 className="text-white text-sm font-semibold mb-1">Public Mailing Address</h2>
-            <p>{PUBLIC_MAILING_ADDRESS}</p>
           </div>
 
           <div>

@@ -201,7 +201,8 @@ test('ctaClickParams page_location keeps the page_view trailing-slash form', () 
 // Review 2026-12-05 (round 3): GA4 fills page_referrer from document.referrer,
 // which can hold a same-site URL with a visitor-typed query. cta_click sends a
 // cleaned page_referrer: a known route for this site, the origin only for any
-// other site, and nothing when there is no referrer.
+// other site, a fixed value when it cannot be read (issue 322), and nothing when there
+// is no referrer.
 test('ctaClickParams sends a cleaned page_referrer', () => {
   const ref = (referrer: string | null | undefined) =>
     ctaClickParams({ href: '/connect', label: 'Contact', location: 'nav', pageHref: 'https://www.danmercede.com/connect', referrer });
@@ -212,7 +213,10 @@ test('ctaClickParams sends a cleaned page_referrer', () => {
   assert.equal(ref('https://danmercede.com/speaking')!.page_referrer, 'https://www.danmercede.com/speaking');
   assert.equal(ref('https://www.linkedin.com/in/someone/?trk=555-0100')!.page_referrer, 'https://www.linkedin.com/');
   assert.equal(ref('http://news.example:8080/item?id=555-0100')!.page_referrer, 'http://news.example:8080/');
-  for (const none of ['', null, undefined, 'not a url', 'android-app://com.example/']) {
+  // Issue 322: the same reading of a referrer as the page context.
+  assert.equal(ref('not a url')!.page_referrer, '(redacted)');
+  assert.equal(ref('android-app://com.example/')!.page_referrer, 'android-app://com.example/');
+  for (const none of ['', null, undefined]) {
     assert.equal('page_referrer' in ref(none)!, false, `no page_referrer for ${String(none)}`);
   }
 });
@@ -380,7 +384,7 @@ test('Analytics.tsx installs the cta_click listener inside the gaConfig-gated Go
   const src = read('components/Analytics.tsx');
   assert.match(src, /installCtaClickTracking\(window\)/);
   const gaComponent = src.slice(src.indexOf('const GoogleAnalytics'), src.indexOf('const Analytics ='));
-  assert.match(gaComponent, /if \(!gaConfig\) return;\s*return installCtaClickTracking\(window\)/, 'listener must sit behind the gaConfig gate');
+  assert.match(gaComponent, /if \(!gaConfig \|\| visitorOptedOut\(window\)\) return;\s*return installCtaClickTracking\(window\)/, 'listener must sit behind the gaConfig gate and the privacy signal');
 });
 
 test('the command palette reports CTA navigations through ctaClickParams', () => {

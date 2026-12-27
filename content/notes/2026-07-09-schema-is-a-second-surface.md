@@ -14,7 +14,7 @@ externalContext:
   whyItMatters: 'On a prerendered SPA, a copy reframe has to land on two independent surfaces, not one. Reword the page and skip the structured data and you ship a split identity: humans read the new positioning, crawlers read the old one.'
   plainTermsNote: schema validation means enforcing required structured fields at parse time so malformed inputs fail before execution; CI runner means the automated build machine running tests and checks before changes merge.
   guideUrl: https://www.danmercede.com/guides/why-llm-schemas-get-rejected
-  guideLabel: 'Guide: Why LLM Output Schemas Get Rejected on danmercede.com'
+  guideLabel: 'Guide: "What 44 of 50 Public LLM Schemas Left Out" on danmercede.com'
 ---
 A reframe of a small site network looked done. Visible copy updated everywhere, tests green, CI passing. Then review caught a stale line no test asserted: the JSON-LD `WebPage.name` in the page head still carried the old title, while every rendered surface had moved on.
 

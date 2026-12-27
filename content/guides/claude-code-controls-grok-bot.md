@@ -1,5 +1,5 @@
 ---
-title: "How to Connect Claude Code to Grok Bot with a Webhook"
+title: "Grok Bot and Claude Code: How to Connect Them"
 slug: claude-code-controls-grok-bot
 date: 2026-10-07
 reviewed: 2026-12-01
@@ -8,7 +8,7 @@ youtube: HytRSllxX1Y
 image: /assets/guides/claude-code-grok-bot/four-lanes.webp
 image_alt: "Claude Code sends a request ID through a Grok Bot webhook, collects an outbox result, and keeps configuration and cached-chat reading separate."
 category: Agent Engineering
-description: "How Grok Bot differs from Claude Code, whether it uses Claude, and how to connect them with a routine webhook, an outbox for results, and no blind retries."
+description: "You can't pick Claude inside Grok Bot, but Claude Code can hand it work. How the two differ, and how to connect them with a routine webhook and an outbox."
 lead: "Claude Code can hand a task to Grok Bot through a routine's webhook. Send a request ID, collect the bot's result through a separate outbox, and keep an ambiguous send unresolved instead of retrying it. HTTP 200 confirms acceptance; it does not confirm completion."
 ---
 
@@ -287,8 +287,8 @@ For the next failure-oriented exercise, [regression-test an agent after a prompt
 ## Related guides and open-source tools
 
 - [The fail-closed harness](/guides/the-fail-closed-harness): why gate decisions fail closed when a reviewer or bridge times out.
-- [failclosed (GitHub)](https://github.com/OrionArchitekton/failclosed) and [`/works/failclosed/`](/works/failclosed/): local-first MIT review gate (`0.2.0`) that refuses ambiguous merges.
-- [schemafit (PyPI v0.5.1)](https://pypi.org/project/schemafit/) and [`/works/schemafit/`](/works/schemafit/): static LLM schema compatibility checks across OpenAI, Anthropic, and Gemini.
+- [failclosed (GitHub)](https://github.com/OrionArchitekton/failclosed) and [`/works/failclosed/`](/works/failclosed/): local-first MIT review gate (`0.3.0`) that refuses ambiguous merges.
+- [schemafit (PyPI v0.6.0)](https://pypi.org/project/schemafit/) and [`/works/schemafit/`](/works/schemafit/): static LLM schema compatibility checks across OpenAI, Anthropic, and Gemini.
 - [mcp-context-budget (PyPI v0.4.0)](https://pypi.org/project/mcp-context-budget/) and [`/works/mcp-context-budget/`](/works/mcp-context-budget/): static CI guardrails for MCP tool schema bloat.
 
 Need fail-closed gates and handoff contracts wired into your engineering pipeline? Scope one workflow through [Orion Intelligence Agency Readiness Scan](https://www.orionintelligenceagency.com/readiness-scan?utm_source=danmercede.com&utm_medium=guide_cta&utm_campaign=claude_code_controls_grok_bot) or [start on /connect](/connect).

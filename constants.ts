@@ -3,8 +3,7 @@ import { THOUGHTS } from './constants.generated';
 import { GUIDES } from './constants.guides.generated';
 import { THOUGHTS_META, GUIDES_META, DIAGRAMS_META, NOTES_SEO } from './constants.meta.generated';
 import { WORKS_SHOWCASE_SUMMARIES } from './worksShowcaseIndex';
-import { PUBLIC_MAILING_ADDRESS } from './analytics/newsletterConfig';
-export { PUBLIC_MAILING_ADDRESS };
+import { isThinEssay } from './essayIndexing';
 
 // Primary nav (2026-09-29 site audit): what a visitor came for, not the site's
 // internal categories. The logo is the home link. Secondary surfaces live in
@@ -377,6 +376,7 @@ export const PUBLISHED_PACKAGES = [
   { name: "orion-handoff", registry: "PyPI", href: "https://pypi.org/project/orion-handoff/" },
   { name: "orion-phone", registry: "PyPI", href: "https://pypi.org/project/orion-phone/" },
   { name: "orion-worktree-report", registry: "PyPI", href: "https://pypi.org/project/orion-worktree-report/" },
+  { name: "orion-browser-oss", registry: "PyPI", href: "https://pypi.org/project/orion-browser-oss/" },
   { name: "agent-demo-video", registry: "npm", href: "https://www.npmjs.com/package/agent-demo-video" },
 ] as const;
 
@@ -393,8 +393,8 @@ export const ABOUT_BIO = {
     {
       heading: "Operating background",
       paragraphs: [
-        "From 2021 to 2025 I was General Manager at 24 Hour Fitness in Escondido, California, with full $3M+ annual P&L ownership and a team of about 20. I built the KPI dashboards and CRM automation the club ran on, and it finished above target four years in a row. I received Sales and GM of the Year awards in 2022, 2023, and 2024.",
-        "Before that I spent fifteen years in sales and financial operations: representing Apple as a field sales rep with Mosaic Sales Solutions and Diageo via Mosaic (2006-2009), and financial reporting and analysis at Nestl\u00e9 USA (2011-2014). I hold a B.A. in Economics from Queen's University.",
+        "At 24 Hour Fitness from 2021 to 2025, I moved up from sales to General Manager of the Escondido club, where I owned a $3M+ annual P&L and led a team of about 20. I built the KPI dashboards and CRM automation the club ran on. I was named Sales Manager of the Year in 2022 and 2023, and General Manager of the Year in 2024.",
+        "Before that I worked in sales and financial operations: representing Apple as a field sales rep with Mosaic Sales Solutions and Diageo via Mosaic (2006-2009), and financial reporting and analysis at Nestl\u00e9 USA (2011-2014). I hold a B.A. in Economics from Queen's University.",
       ],
     },
     {
@@ -438,14 +438,15 @@ export const RESUME_PDF_PATH = "/assets/Dan_Mercede_Resume.pdf";
 
 export const RECRUITER_FAST_TRACK = {
   heading: "Recruiter & Role-Fit Fast-Track",
+  headline: "Operator & Systems Builder | AI Adoption, Implementation & Business Operations",
   summary:
-    "Open to Staff / Principal AI Systems, Platform, and Forward-Deployed Engineering roles (full-time or contract) alongside scoped consulting through Orion Intelligence Agency.",
+    "Open to full-time and contract roles in AI adoption, implementation, and business operations, alongside scoped consulting through Orion Intelligence Agency.",
   logistics:
-    "US-based, remote-friendly. Available for direct engineering leadership and hands-on architecture discussions. Prior studio architecture contract (April to July 2026) is NDA-protected on client name and terms; public technical proof is runnable at /proof.",
+    "US-based, remote-friendly. Happy to talk about running an operation, rolling out AI, and the engineering behind it. Prior studio architecture contract (April to July 2026) is NDA-protected on client name and terms; public technical proof is runnable at /proof.",
   proofPills: [
-    "$3M+ annual P&L GM (4 yrs)",
+    "$3M+ annual P&L GM",
     "5 merged upstream OSS PRs",
-    "6 PyPI / npm packages",
+    `${PUBLISHED_PACKAGES.length} PyPI / npm packages`,
     "NODES '26 · OpsWorld '27",
   ],
 } as const;
@@ -476,7 +477,8 @@ export const CONTACT_INTENTS: {
   {
     id: "employment",
     label: "Hiring or team roles",
-    detail: "Full-time or contract roles in AI systems, platform, or forward-deployed engineering.",
+    // Wording of 2026-12-22.
+    detail: "I help teams adopt AI, improve operations and put new workflows into practice. I'm open to full-time and contract roles.",
     subject: "Role inquiry",
   },
 ];
@@ -571,7 +573,7 @@ export const RESOURCES: Resource[] = [
   },
   {
     title: "Candidate Resume (1-Page PDF)",
-    description: "ATS-friendly public candidate resume (zero private PII): $3M+ annual P&L general management, AI systems architecture, 5 merged upstream open-source PRs, 6 published PyPI/npm packages, and NODES 2026 / OpsWorld 2027 speaking.",
+    description: "ATS-friendly public candidate resume (zero private PII): $3M+ annual P&L general management, AI systems architecture, 5 merged upstream open-source PRs, published PyPI/npm packages, and NODES 2026 / OpsWorld 2027 speaking.",
     category: "sales-collateral",
     fileName: "Dan_Mercede_Resume.pdf",
     downloadLabel: "Candidate resume (PDF)",
@@ -782,7 +784,7 @@ export const WORKS: Work[] = [
   {
     title: 'schemafit',
     description:
-      'A local-first CLI that lints a JSON Schema, structured-output spec, or tool definition against the constraint surface of each major LLM provider (OpenAI, Anthropic, Gemini, Mistral, Cohere) and fails CI before the schema 400s in production, naming the exact JSON-Pointer path, the violated keyword, and the reason, plus a repair pass that emits a provider-valid variant. Static and offline: no API calls, runs from a fresh clone. v0.5 adds automatic rule-pack drift detection, an opt-in live-verify run that rejects a schema the static pack passed flags the pack as lagging the provider’s docs.',
+      'A local-first CLI that checks a JSON Schema, structured-output spec, or tool definition against its rule pack for each major LLM provider (OpenAI, Anthropic, Gemini, Mistral, Cohere) and can stop CI. It names the exact JSON-Pointer path, the keyword, and the reason, and a repair pass writes a best-effort variant for you to review. The check is static and offline: no API calls, runs from a fresh clone. There is also an opt-in live-verify run: with your API key, it sends one test request with the schema to OpenAI, Anthropic, or Gemini and reports the answer. Without a key, it sends nothing and confirms nothing.',
     category: 'Open Source',
     repo: 'https://github.com/OrionArchitekton/schemafit',
     link: 'https://www.danmercede.com/works/schemafit/',
@@ -932,6 +934,19 @@ export const WORKS: Work[] = [
     date: '2026-07-24',
     slug: 'invisible-hand',
   },
+  // --- Personal Projects, side projects that are neither client nor agent work.
+  // They get their own, last /works section. ---
+  {
+    title: 'Night Chopper',
+    description:
+      'A 3D rescue flying game for the browser, and a side project for my nephews. Ten missions by helicopter or airplane, alone or with a second player on the same computer.',
+    category: 'Personal Project',
+    repo: 'https://github.com/OrionArchitekton/night-chopper',
+    link: 'https://www.danmercede.com/works/night-chopper/',
+    license: 'MIT',
+    date: '2026-11-07',
+    slug: 'night-chopper',
+  },
 ];
 
 // /works display order, most important first: value to a visitor and fit with the
@@ -966,11 +981,13 @@ export const WORKS_PRIORITY: readonly string[] = [
   'reprise',
   'standing-questions',
   'plainspeak',
+  // Personal Projects
+  'night-chopper',
 ];
 
 // The /works sections, in page order. Every WORKS category must be one of these
 // (tests/worksHub.test.ts), or the work would render in no section at all.
-export const WORKS_SECTIONS = ['Open Source', 'Agent Project'] as const;
+export const WORKS_SECTIONS = ['Open Source', 'Agent Project', 'Personal Project'] as const;
 
 // The works in one /works section, in WORKS_PRIORITY order. Fail-loud: an unknown
 // section, or a work missing from the priority list, throws instead of rendering in an
@@ -1139,7 +1156,7 @@ export const guideMatchesLens = (guide: { slug: string }, lensId: GuideLensId): 
 // outbound rail. Copy is operator-tunable. Consumed by BOTH the React WorksPage
 // and the crawler bake so the visible and baked renders cannot drift.
 export const WORKS_HUB = {
-  availability: 'Available for staff/principal AI-systems roles and speaking.',
+  availability: 'Available for AI adoption, implementation, and operations roles, and for speaking.',
   // Secondary, additive qualifier. Deliberately does NOT replace the roles line:
   // both lanes stay open and a single CTA that tried to serve both would dilute each.
   // Describes a deliverable, never a guaranteed outcome. Routes to the OIA audit
@@ -1160,9 +1177,10 @@ export const WORKS_HUB = {
 // Do not add a line here without a `verify` a stranger can run.
 // tests/proofEvidence.test.ts enforces that, and enforces that the limits tier
 // stays non-empty: a proof page that only lists wins is marketing.
-// Same rule as the sitemap's thoughtPaths() and guidePaths() in seoMeta.ts
-// (which imports this module, so it cannot be imported here).
-const PUBLISHED_ESSAYS = THOUGHTS_META.filter((t) => t.slug).length;
+// Same rule as the sitemap's indexableThoughtPaths() and guidePaths() in seoMeta.ts
+// (which imports this module, so it cannot be imported here): a thin essay is not
+// in the sitemap, so it is not counted.
+const PUBLISHED_ESSAYS = THOUGHTS_META.filter((t) => t.slug && !isThinEssay(t)).length;
 const PUBLISHED_GUIDES = GUIDES_META.filter((g) => g.slug).length;
 const PUBLISHED_NOTES = NOTES_SEO.filter((n) => n.slug).length;
 const PUBLISHED_SHOWCASE_MODULES = WORKS_SHOWCASE_SUMMARIES.length;
@@ -1240,27 +1258,29 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          '602 tests pass in CI across 7 public repositories: notary 159, reprise 105, orion-skills 98, schemafit 90, mcp-context-budget 56, standing-questions 55, fork-around-find-out 39, read 2026-09-29.',
-        // Extracts the per-repo pass counts from each run log rather than only
+          '1,410 tests pass in CI across 7 public repositories: schemafit 780, orion-skills 210, notary 159, reprise 105, mcp-context-budget 56, standing-questions 55, fork-around-find-out 45, read 2026-12-23.',
+        // Names the test workflow, because the newest green run on main can be
+        // GitHub's own dependency-graph job, which runs no tests. Then it
+        // extracts the per-repo pass counts from each run log rather than only
         // listing run ids, so the command establishes the numbers the claim asserts.
         verify:
-          'for r in notary reprise schemafit mcp-context-budget standing-questions fork-around-find-out orion-skills; do id=$(gh run list -R OrionArchitekton/$r --branch main --status success --limit 1 --json databaseId --jq \'.[0].databaseId\'); echo "== $r"; gh run view $id -R OrionArchitekton/$r --log | grep -aE \'[0-9]+ passed|Tests [0-9]+ passed|Ran [0-9]+ test\'; done',
+          '(set -o pipefail; bad=0; for r in notary reprise schemafit mcp-context-budget standing-questions fork-around-find-out orion-skills; do w=ci.yml; [ $r = orion-skills ] && w=tests.yml; if id=$(gh run list -R OrionArchitekton/$r --workflow $w --branch main --status success --limit 1 --json databaseId --jq \'.[0].databaseId // empty\' 2>/dev/null) && [ -n "$id" ] && n=$(gh run view $id -R OrionArchitekton/$r --log 2>/dev/null | grep -aE \'[0-9]+ passed|Tests [0-9]+ passed|Ran [0-9]+ test\'); then echo "== $r"; echo "$n"; else echo "== $r UNKNOWN"; bad=1; fi; done; exit $bad)',
         verifyKind: 'command',
         sources: ['https://github.com/OrionArchitekton?tab=repositories'],
       },
       {
         kind: 'check',
         claim:
-          'failclosed contains exactly 59 test definitions across its 3 test files, matching the 59 tests its CI run executes.',
+          'failclosed defines 154 test functions across its 5 test files, read 2026-12-22.',
         verify:
-          'for f in test_graphql_helpers.py test_parse_codex_output.py test_resolve_bot_threads.py; do gh api repos/OrionArchitekton/failclosed/contents/$f --jq .content | base64 -d | grep -cE \'^[[:space:]]*def test_\'; done',
+          '(bad=0; for f in test_graphql_helpers.py test_parse_codex_output.py test_resolve_bot_threads.py test_run_review_pipeline.py test_three_way_proof.py; do if t=$(gh api -H \'Accept: application/vnd.github.raw\' repos/OrionArchitekton/failclosed/contents/$f 2>/dev/null); then echo "$f $(printf \'%s\' "$t" | grep -cE \'^[[:space:]]*def test_\')"; else echo "$f UNKNOWN"; bad=1; fi; done; exit $bad)',
         verifyKind: 'command',
         sources: ['https://github.com/OrionArchitekton/failclosed'],
       },
       {
         kind: 'check',
         claim:
-          'schemafit publishes 6 released versions on PyPI, 0.1.0 through 0.5.1, MIT licensed, read 2026-12-01.',
+          'schemafit publishes 7 released versions on PyPI, 0.1.0 through 0.6.0, MIT licensed, read 2026-12-23.',
         verify:
           'curl -s https://pypi.org/pypi/schemafit/json | python3 -c "import json,sys;d=json.load(sys.stdin);print(sorted(d[\'releases\']), d[\'info\'][\'license\'])"',
         verifyKind: 'command',
@@ -1276,38 +1296,41 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       },
       {
         kind: 'check',
-        // Narrowed deliberately. A reader can see the workflow requests an OIDC
-        // token and references no API-token secret. Nobody outside the org can
-        // enumerate stored Actions secrets, so a stronger "no token is stored"
-        // phrasing would assert more than its own check can establish.
+        // The proof is PyPI's own record for each released file, not the workflow
+        // file on main, which says nothing about a past release. The command reads
+        // the record of every file in the latest release of all six packages, prints
+        // one line per file, and stops with an error when a file has no GitHub record.
         claim:
-          'Both published packages release through PyPI Trusted Publishing. Both release workflows request an OIDC id-token and reference no API-token secret.',
+          'Every file in the latest release of each of my 6 packages on PyPI has a PyPI publishing record that names the GitHub repository and the workflow it came from, read 2026-12-23.',
         verify:
-          'for r in schemafit mcp-context-budget; do echo "== $r"; curl -s https://raw.githubusercontent.com/OrionArchitekton/$r/main/.github/workflows/release.yml | grep -nE \'id-token|secrets\\.\'; done',
+          `python3 -c "import json,urllib.request as u; get=lambda a:json.load(u.urlopen(u.Request('https://pypi.org/'+a,headers={'Accept':'application/vnd.pypi.integrity.v1+json, application/json'}))); names='schemafit mcp-context-budget orion-handoff orion-phone orion-worktree-report orion-browser-oss'.split(); files=[(p,d['info']['version'],f['filename']) for p in names for d in [get('pypi/'+p+'/json')] for f in d['urls']]; assert {f[0] for f in files}==set(names); rows=[(f,[b['publisher'] for b in get('integrity/'+'/'.join(f)+'/provenance')['attestation_bundles'] if b['publisher']['kind']=='GitHub'][0]) for f in files]; [print(f[2],r['repository'],r['workflow']) for f,r in rows]"`,
         verifyKind: 'command',
         sources: [
-          'https://github.com/OrionArchitekton/schemafit/blob/main/.github/workflows/release.yml',
-          'https://github.com/OrionArchitekton/mcp-context-budget/blob/main/.github/workflows/release.yml',
+          'https://pypi.org/project/schemafit/#files',
+          'https://pypi.org/project/mcp-context-budget/#files',
+          'https://pypi.org/project/orion-handoff/#files',
+          'https://pypi.org/project/orion-phone/#files',
+          'https://pypi.org/project/orion-worktree-report/#files',
+          'https://pypi.org/project/orion-browser-oss/#files',
         ],
       },
       {
         kind: 'check',
-        // The strongest form of "the gates are real": a public run where one
-        // FIRED. Green CI has two indistinguishable causes (nothing to catch,
-        // or catching nothing); a red run on main removes the ambiguity.
+        // A red run on main, because a page of green runs alone cannot show
+        // whether CI ever stops anything.
         claim:
-          "The quality gates publicly fire rather than wave work through: reprise's CI history on main includes a push run where the Typecheck step failed the build, on 2026-07-26.",
-        // The run page renders step names client-side only, so the check reads
-        // the public jobs API, which needs no authentication.
+          "reprise's public CI history includes a push run on main that failed on 2026-07-26.",
+        // The public run page and API show the result, not why it failed: the step
+        // list is gone and GitHub deletes old logs, so the claim gives no reason.
         verify:
-          'curl -s https://api.github.com/repos/OrionArchitekton/reprise/actions/runs/30221340528 | python3 -c "import json,sys;r=json.load(sys.stdin);print(r[\'head_branch\'],r[\'event\'],r[\'created_at\'][:10],r[\'conclusion\'])"; curl -s https://api.github.com/repos/OrionArchitekton/reprise/actions/runs/30221340528/jobs | python3 -c "import json,sys;j=json.load(sys.stdin)[\'jobs\'][0];print(j[\'name\'],j[\'conclusion\'],[s[\'name\'] for s in j[\'steps\'] if s[\'conclusion\']==\'failure\'])"',
+          'curl -s https://api.github.com/repos/OrionArchitekton/reprise/actions/runs/30221340528 | python3 -c "import json,sys;r=json.load(sys.stdin);print(r[\'head_branch\'],r[\'event\'],r[\'created_at\'][:10],r[\'conclusion\'])"',
         verifyKind: 'command',
         sources: ['https://github.com/OrionArchitekton/reprise/actions/runs/30221340528'],
       },
       {
         kind: 'check',
         claim:
-          "failclosed's enforcement contract is runnable by any stranger: a fresh clone passes its 59-test suite, which includes tests asserting that unparseable and schema-invalid reviewer output blocks a MERGE_READY verdict, read 2026-09-29.",
+          "failclosed's enforcement contract is runnable by any stranger: a fresh clone passes its suite of 206 tests, which includes tests asserting that unparseable and schema-invalid reviewer output blocks a MERGE_READY verdict, read 2026-12-22.",
         verify:
           "git clone --depth 1 https://github.com/OrionArchitekton/failclosed && cd failclosed && python3 -m venv .venv && .venv/bin/pip install -q pytest && .venv/bin/python -m pytest -o addopts='' -q",
         verifyKind: 'command',
@@ -1347,7 +1370,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
     claims: [
       {
         kind: 'check',
-        // Counted from the corpus the sitemap is built from (seoMeta thoughtPaths
+        // Counted with the rule the sitemap uses (seoMeta indexableThoughtPaths
         // and guidePaths), so the numbers follow every content sync.
         claim:
           `${PUBLISHED_ESSAYS + PUBLISHED_GUIDES} individually addressable articles are self-published on danmercede.com: ${PUBLISHED_ESSAYS} essays under /thoughts and ${PUBLISHED_GUIDES} long-form guides under /guides, each enumerated in the public sitemap, counted when this page was built.`,
@@ -1370,7 +1393,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'A public speaker profile exists on Sessionize, listing speaking topics across AI governance and agentic systems. A self-managed profile, not third-party recognition.',
+          'A public speaker profile exists on Sessionize, listing topics that include AI agents, the Model Context Protocol, knowledge graphs, and human in the loop, read 2026-12-21. A self-managed profile, not third-party recognition.',
         verify: 'https://sessionize.com/dan-mercede/',
         verifyKind: 'url',
         sources: ['https://sessionize.com/dan-mercede/'],
@@ -1413,7 +1436,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'Orion Intelligence Agency, the consulting lane I operate, publishes 23 individually addressable insight articles on its live site, each listed in the public sitemap, read 2026-09-29.',
+          'Orion Intelligence Agency, the consulting lane I operate, publishes 31 individually addressable insight articles on its live site, each listed in the public sitemap, read 2026-12-22.',
         verify:
           "curl -s https://www.orionintelligenceagency.com/sitemap-0.xml | grep -c 'insights/'",
         verifyKind: 'command',
@@ -1424,12 +1447,12 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       },
       {
         kind: 'check',
-        // Re-verified 2026-12-05 against live OIA /sample-diagnostic (which replaced the
-        // retired /case-studies route). Both disclaimer badges reproduce cleanly in text.
+        // Re-verified 2026-12-21 against live OIA /sample-diagnostic (which replaced the
+        // retired /case-studies route). Both labels reproduce cleanly in text.
         claim:
-          "OIA's sample-diagnostic page publishes a synthetic reference walkthrough under explicit disclaimers: FIRST-PARTY DEMONSTRATION SPECIMEN and NOT A CASE STUDY.",
+          "OIA's sample-diagnostic page publishes a synthetic sample report under explicit labels: ILLUSTRATIVE SPECIMEN and NOT A REAL CLIENT, read 2026-12-21.",
         verify:
-          "curl -s https://www.orionintelligenceagency.com/sample-diagnostic | sed 's/<[^>]*>/ /g' | tr -s ' ' | grep -oE 'FIRST-PARTY DEMONSTRATION SPECIMEN|NOT A CASE STUDY' | sort -u",
+          "curl -s https://www.orionintelligenceagency.com/sample-diagnostic | sed 's/<[^>]*>/ /g' | tr -s ' ' | grep -oE 'ILLUSTRATIVE SPECIMEN|NOT A REAL CLIENT' | sort -u",
         verifyKind: 'command',
         sources: ['https://www.orionintelligenceagency.com/sample-diagnostic'],
       },
@@ -1463,11 +1486,11 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          '6 of the 14 tool repositories ship no CI at all: engram, proctor, agent-demo-video, invisible-hand, plainspeak, and whisperways.',
+          '5 of the 14 tool repositories in this check ship no CI at all: engram, proctor, agent-demo-video, invisible-hand, and whisperways, read 2026-12-22.',
         // Iterates the full 14-repo corpus the claim is measured against, so the
         // denominator is established by the command rather than asserted by me.
         verify:
-          'for r in failclosed orion-skills schemafit mcp-context-budget engram notary proctor reprise agent-demo-video invisible-hand plainspeak standing-questions whisperways fork-around-find-out; do printf "%s " "$r"; gh api repos/OrionArchitekton/$r/contents/.github/workflows --jq \'[.[].name]|join(",")\' 2>/dev/null || echo "NO CI"; done',
+          '(bad=0; for r in failclosed orion-skills schemafit mcp-context-budget engram notary proctor reprise agent-demo-video invisible-hand plainspeak standing-questions whisperways fork-around-find-out; do if f=$(gh api "repos/OrionArchitekton/$r/git/trees/HEAD?recursive=1" --jq \'if .truncated then error("cut off") else [.tree[].path|select(startswith(".github/workflows/"))]|join(",") end\' 2>/dev/null); then echo "$r ${f:-NO CI}"; else echo "$r UNKNOWN"; bad=1; fi; done; exit $bad)',
         verifyKind: 'command',
         sources: ['https://github.com/OrionArchitekton?tab=repositories'],
       },
@@ -1508,26 +1531,30 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
 export const PRIVACY_SECTIONS: { heading: string; body: string }[] = [
   {
     heading: '1. General',
-    body: 'We respect your privacy and treat personal data in accordance with applicable data protection regulations.',
+    body: 'This page says what danmercede.com collects, who receives it, how long it is kept, and what you can turn off. Effective December 22, 2026. When I change this page, I change that date and say here what changed. What changed: section 6 no longer lists a postal address.',
   },
   {
     heading: '2. Data Collection',
-    body: 'This site has no user accounts. Optional email newsletter subscriptions (when the hosted Buttondown embed is enabled) post directly to Buttondown rather than storing subscriber data on this site. If you contact us directly (for example by email), we receive what you choose to send. The site also measures how it is used, as described below.',
+    body: 'This site has no user accounts. The email signup form sends your address straight to Buttondown, which runs the list, and this site keeps no copy. The form on the Contact page does not send what you type: it opens a draft in Gmail or your email app, or copies the text. Google Analytics records which of the three buttons you used and which topic was selected, never your text. If you pick Gmail, Google receives the draft. If you email me, I receive what you choose to send, and Google hosts my mailbox. The site also measures how it is used, as described below.',
   },
   {
     heading: '3. Analytics and Cookies',
-    body: 'This site uses Google Analytics 4 to count page views and these interactions: clicking the email link, clicking the LinkedIn link, clicking Contact triage, Speaking inquiry links, or Orion Intelligence Agency Readiness Scan links, running the gate simulator, clicking any link to Contact, Speaking, Orion Intelligence Agency, or email (which records the page section and the link label shown on this site), submitting the email signup form (which records the page section and that the form was sent, never the address you typed), and following links from a guide to another guide, a project, an example, the simulator, the newsletter, Contact, or Orion Intelligence Agency. Guide and interaction click events record only non-personal routing context (such as guide identifier, destination category, path, or intent identifier) without destination query strings, fragments, or personal contact details. They measure clicks and form submissions, not completed subscriptions or inquiries. If a page fails to start cleanly in your browser, it also sends a technical error report that carries only the page address. Google Analytics sets first-party cookies to tell visits apart. IP anonymization is on, and advertising storage, ad personalization, and ad user data are turned off. Page views record the page address and campaign tags only; any other part of the query string of a link is removed before it is sent. This site may also use Cloudflare Web Analytics, which uses no cookies and stores nothing in your browser, to count page views and measure how fast pages load; Cloudflare receives each page address as your browser reports it, including any query string, and the address of the page you came from. We do not use advertising cookies and do not sell or share analytics data for advertising.',
+    body: 'This site uses Google Analytics 4 to count page views and these interactions: clicking the email link, clicking the LinkedIn link, clicking Contact triage, Speaking inquiry links, or Orion Intelligence Agency Readiness Scan links, running the gate simulator (which records the scenario and whether it was a clean run or a failure), clicking any link to Contact, Speaking, Orion Intelligence Agency, or email (which records the page section and the link label shown on this site), choosing Contact in the site search, submitting the email signup form (which records the page section and that the form was sent, never the address you typed), using the buttons of the contact form (which records the button and the topic), and following links from a guide to another guide, a project, an example, the simulator, the newsletter, Contact, or Orion Intelligence Agency. The click events I added record which guide or link you clicked, what kind of page it leads to, its path, and where on this site you clicked. They leave out the link\'s query string and fragment, your email address, and anything you typed into a form. Google\'s own record of a link to another site holds the link\'s address, including its query string. The events I added measure clicks and form submissions, not completed subscriptions or inquiries. Google Analytics also records some actions on its own: scrolling to the bottom of a page, opening a link to another site (with the address of that link), downloading a file, how long a page is in view, and search words when a page address contains them. It also receives information about your browser and device, such as the type of device and the screen size, and an approximate location, such as your city, worked out from your IP address. If a page fails to start cleanly in your browser, it also sends a technical error report that carries only the page address. Google Analytics sets first-party cookies to tell visits apart; they last up to two years unless you delete them. IP anonymization is on, and advertising storage, ad personalization, and ad user data are turned off. Page views record the address and title of the page, campaign tags, and the page you came from; any other part of a page address\'s query string is removed before it is sent. This site also uses Cloudflare Web Analytics, which uses no cookies and stores nothing in your browser, to count page views and measure how fast pages load; Cloudflare receives each page address as your browser reports it, including any query string, and the address of the page you came from. If the name of the site you came from seems to contain a phone number or an email address, Google Analytics gets "(redacted)" instead, and Cloudflare Web Analytics does not load on that page. I do not use advertising cookies, and I do not sell analytics data or share it for advertising. My Google Analytics settings do let Google use the data for technical support. They also let Google mix it with data from many other sites and apps, so that it does not identify you, and use the result to create features and reports about whole industries.',
   },
   {
     heading: '4. Your Choices',
-    body: 'Installing the Google Analytics opt-out add-on (tools.google.com/dlpage/gaoptout) stops Google Analytics. Blocking or deleting cookies in your browser only keeps Google Analytics from recognizing repeat visits; page views are still counted. Blocking analytics does not change how the site works. Questions: contact@danmercede.com.',
+    body: 'If your browser sends a Global Privacy Control or Do Not Track signal when a page loads, this site loads neither Google Analytics nor Cloudflare Web Analytics, and no page view or click is counted. The page can only act on a signal your browser shows it. A few unusual browser setups send it only with the request, and those are not recognized. Installing the Google Analytics opt-out add-on (tools.google.com/dlpage/gaoptout) stops Google Analytics. Blocking or deleting cookies in your browser only keeps Google Analytics from recognizing repeat visits; page views are still counted. Blocking analytics does not change how the site works. Questions: contact@danmercede.com.',
   },
   {
     heading: '5. Embedded Videos',
-    body: "Some guide, case, and speaking pages include a YouTube video. Until you press play, the page loads only a preview image from YouTube's image server (i.ytimg.com); like any image request, that shares your IP address and browser details with Google, but not the page address. Pressing play loads YouTube's player from youtube-nocookie.com, YouTube's privacy-enhanced mode. From then on, YouTube's privacy policy applies, and YouTube may store cookies or similar data in your browser. Pages without a video make no request to YouTube.",
+    body: "Some guide, case, and speaking pages include a YouTube video. Until you press play, the page loads only a preview image from YouTube's image server (i.ytimg.com); like any image request, that shares your IP address and browser details with Google, but not the page address. Pressing play loads YouTube's player from youtube-nocookie.com, YouTube's privacy-enhanced mode. From then on, YouTube's privacy policy applies, and YouTube may store cookies or similar data in your browser. Some project pages have a video too; they load nothing from YouTube until you press play. Pages without a video make no request to YouTube.",
   },
   {
-    heading: '6. Email Newsletter and Mailing Address',
-    body: `Email field-notes dispatches use Buttondown as a hosted newsletter service when enabled (this site runs no custom subscriber database). Buttondown handles opt-in confirmation when active and includes a one-click unsubscribe link in every dispatch; contact contact@danmercede.com to request subscriber data export or deletion. Subscriber addresses are never sold or shared for advertising. Public correspondence and CAN-SPAM mailing address: ${PUBLIC_MAILING_ADDRESS}.`,
+    heading: '6. Email Newsletter',
+    body: 'Field notes by email go out through Buttondown, a hosted newsletter service. This site runs no subscriber database of its own. Buttondown asks you to confirm your address before it adds you to the list, and every email to the list has a one-click unsubscribe link. Buttondown says it stores your email address, the IP address you signed up from, and details of the page you came from. To get a copy of your data or have it deleted, write to contact@danmercede.com. I never sell subscriber addresses or share them for advertising.',
+  },
+  {
+    heading: '7. Hosting, Location, and How Long Data Is Kept',
+    body: 'Vercel hosts this site. Like any web host, it receives your IP address and browser details when a page loads. My Google Analytics settings delete event records after 2 months, and records tied to a visitor after 14 months without a new visit. Google runs that deletion once a month and keeps the totals in its standard reports. Cloudflare keeps full Web Analytics records for 7 days and then a sample of about 10 percent, and it shows me up to six months. Buttondown says it deletes subscriber data as soon as you ask. Google, Cloudflare, Buttondown, and Vercel are US companies, and Buttondown processes subscriber data in the United States.',
   },
 ];

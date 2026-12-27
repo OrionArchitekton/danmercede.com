@@ -221,6 +221,28 @@ test('every guide meta description is within the SERP display cap', () => {
   }
 });
 
+// Search-tuned guides (2026-12-21): page-1 Search Console positions with weak
+// click-through. Their whole <title> must fit the roughly 60-character results
+// line, and their description must ship whole, never cut to "..." by
+// truncateForMeta, so the snippet Google shows is the one written for it.
+const SERP_TUNED_GUIDE_SLUGS = [
+  'claude-code-controls-grok-bot',
+  'multi-agent-browser-pool',
+  'pull-request-target-blocked-public-repos',
+  'agent-development-evidence-handoff',
+];
+
+test('search-tuned guides fit the results title and description budget whole', () => {
+  for (const slug of SERP_TUNED_GUIDE_SLUGS) {
+    assert.ok(guideSlugs.includes(slug), `"${slug}" is not a published guide`);
+    const m = guideMeta(slug) as ReturnType<typeof guideMeta> & { articleDescription?: string };
+    assert.ok(m.title.length <= 60, `"${slug}" <title> is ${m.title.length} chars, over 60`);
+    const full = m.articleDescription ?? '';
+    assert.ok(full.length > 0 && full.length <= 155, `"${slug}" description is ${full.length} chars, over 155`);
+    assert.equal(m.description, full, `"${slug}" description is truncated in the meta tag`);
+  }
+});
+
 test('the capped meta description does not cost the JSON-LD its full text', () => {
   const m = guideMeta(sampleSlug) as ReturnType<typeof guideMeta> & { articleDescription?: string };
   const art = articleNode(`/guides/${sampleSlug}`, m)!;

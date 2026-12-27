@@ -79,3 +79,17 @@ export function carriesPersonalData(value: string): boolean {
     v = next;
   }
 }
+
+// The exact text that is sent, read for the phone check (master n1499, issue 298):
+// every % (an escape or a stray percent sign) and every + (a space in a query value)
+// is a separator, and every other character stays, an escape's hex digits included,
+// because what is sent shows them (/415%555%0132, /%2255%220132).
+export function emittedForCheck(sent: string): string {
+  return sent.replace(/[%+]/g, ' ');
+}
+
+// Text such as a hostname or a hash, judged decoded at every step and as sent (% and +
+// read as separators, so an escape cannot swallow the gap between digit groups).
+export function textCarriesPersonalData(value: string): boolean {
+  return carriesPersonalData(value) || looksLikePhone(emittedForCheck(value));
+}

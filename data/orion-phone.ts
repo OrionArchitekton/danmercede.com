@@ -223,7 +223,7 @@ export const showcase: WorkShowcase = {
       "url": "/works"
     }
   ],
-  "footerNote": "Phone tool and site code: MIT. Built by Dan Mercede.",
+  "footerNote": "Phone tool released under MIT. Built by Dan Mercede.",
   "trackBBridge": {
     "heading": "Need production AI reliability controls for your team?",
     "body": "If you are turning agent prototypes into governed, team-owned production workflows, Orion Intelligence Agency scopes fixed-fee AI reliability architecture and review engagements.",

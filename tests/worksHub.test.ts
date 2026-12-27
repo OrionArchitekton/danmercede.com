@@ -57,7 +57,7 @@ test('WORKS_HUB carries the single CTA copy + contact/outbound rail', () => {
 test('WORKS_HUB.pilot adds a second qualifier without touching the roles line', () => {
   assert.equal(
     WORKS_HUB.availability,
-    'Available for staff/principal AI-systems roles and speaking.',
+    'Available for AI adoption, implementation, and operations roles, and for speaking.',
     'the roles availability line must stay byte-identical; the pilot line is additive',
   );
   assert.ok(
@@ -85,12 +85,14 @@ test('WORKS_PRIORITY lists every work exactly once, so a new ship must be placed
 });
 
 test('each /works section renders in priority order, not by date', () => {
-  for (const category of ['Open Source', 'Agent Project']) {
+  for (const category of WORKS_SECTIONS) {
     const expected = WORKS_PRIORITY.filter((s) => WORKS.find((w) => w.slug === s)!.category === category);
     assert.deepEqual(worksByPriority(category).map((w) => w.slug), expected, category);
   }
   assert.equal(worksByPriority('Open Source')[0].slug, 'failclosed', 'flagship open-source work leads');
   assert.equal(worksByPriority('Agent Project')[0].slug, 'proctor', 'the finalist agent project leads');
+  assert.deepEqual([...WORKS_SECTIONS], ['Open Source', 'Agent Project', 'Personal Project'], 'personal projects come last');
+  assert.deepEqual(worksByPriority('Personal Project').map((w) => w.slug), ['night-chopper']);
 });
 
 test('worksByPriority fails loud when a work is missing from the priority list', () => {
@@ -226,5 +228,17 @@ test('anchors that render the offer label may wrap (no whitespace-nowrap)', () =
     const at = appSrc.indexOf(`data-cta-location="${loc}"`);
     const tag = appSrc.slice(appSrc.lastIndexOf('<a', at), appSrc.indexOf('>', at));
     assert.doesNotMatch(tag, /whitespace-nowrap/, loc);
+  }
+});
+
+// A filter or a search hides whole sections of /works. The jump links to those sections
+// must show everything first, or a click leads nowhere.
+test('every /works jump link to a filtered section shows all builds first', () => {
+  const app = fs.readFileSync(path.join(root, 'App.tsx'), 'utf8');
+  const page = app.slice(app.indexOf('const WorksPage = '), app.indexOf('id="open-source"'));
+  assert.match(page, /const showAllBuilds = \(\) => \{\s*setCategoryFilter\('all'\);\s*setWorkQuery\(''\);\s*\};/);
+  for (const id of ['open-source', 'agent-projects', 'personal-projects']) {
+    assert.ok(app.includes(`id="${id}"`), `${id}: the section exists`);
+    assert.ok(page.includes(`<a href="#${id}" onClick={showAllBuilds}`), `${id}: the link resets the filters`);
   }
 });

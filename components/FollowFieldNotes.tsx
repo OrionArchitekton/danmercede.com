@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Rss } from 'lucide-react';
-import { PUBLIC_MAILING_ADDRESS, resolveButtondownConfig } from '../analytics/newsletterConfig';
+import { resolveButtondownConfig } from '../analytics/newsletterConfig';
 import { NEWSLETTER } from '../constants';
 import { ButtondownSignupForm } from './EmailSignup';
 
@@ -35,7 +35,6 @@ export default function FollowFieldNotes() {
             Direct email dispatch uses Buttondown&apos;s native hosted form when enabled (one-click unsubscribe; zero custom subscriber database on this site). Until enabled, read via RSS, Atom, or Fail-Closed Notes on LinkedIn above.
           </p>
           <p>
-            Public mailing address: {PUBLIC_MAILING_ADDRESS}.{' '}
             <Link to="/privacy" className="text-copper-300 underline underline-offset-2 hover:text-copper-400">Privacy &amp; email disclosures</Link>.
           </p>
         </div>

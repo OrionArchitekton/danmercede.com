@@ -1,7 +1,7 @@
 import React, { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail } from 'lucide-react';
-import { PUBLIC_MAILING_ADDRESS, resolveButtondownConfig, type ButtondownConfig } from '../analytics/newsletterConfig';
+import { resolveButtondownConfig, type ButtondownConfig } from '../analytics/newsletterConfig';
 import { ctaClickParams } from '../analytics/ctaClick';
 import { analyticsReferrer, trackEvent } from '../analytics/gaConfig';
 
@@ -72,7 +72,6 @@ export function ButtondownSignupForm({ config, location }: { config: ButtondownC
       </p>
       <p className="text-xs leading-relaxed text-slate-400">
         Consent: only your submitted email is used to send new engineering notes via Buttondown. Unsubscribe anytime in one click. Zero ad profiling.{' '}
-        <span>Public mailing address: {PUBLIC_MAILING_ADDRESS}.</span>{' '}
         <Link to="/privacy" className="text-copper-300 underline underline-offset-2 hover:text-copper-400">Privacy policy</Link>.
       </p>
     </form>

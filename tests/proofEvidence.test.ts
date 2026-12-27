@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { PROOF_EVIDENCE } from '../constants';
 
@@ -28,10 +30,11 @@ const commandClaims = checks.filter((c) => c.verifyKind === 'command');
 // A verify a reader cannot literally run. `<repo>` / `<id>` style templates are
 // the specific shape that slipped through the first version of this test.
 const PLACEHOLDER = /<[a-z][a-z0-9_-]*>/i;
-// Re-pinned 2026-12-18 after deriving the /proof showcase/works (24 of 25) and
-// /notes (146) counts from data and removing the hardcoded 24 in the showcase verifier.
+// Re-pinned 2026-12-22 after running every command on /proof and correcting the
+// claims and commands whose printed result no longer matched the text. Re-pinned
+// 2026-12-23 after the schemafit 0.6.0 release: its test count and two dates changed.
 const EXPECTED_COMMAND_CONTRACT_DIGEST =
-  '49798d523a65a3eeb3b422bfa29b7224bbaaa2c74daa819c659cc4af24fc9132';
+  'ccac5b8f5513b2463392f429ff19ace017f2e9347f380eab2752bee1baa1c9e3';
 // The published-article, showcase/works, and notes claims carry counts derived
 // from the corpus, which change with content syncs; the pin covers wording, not numbers.
 const DERIVED_ARTICLE_COUNTS = /^\d+ (individually addressable articles [^:]*: )\d+ (essays under \/thoughts and )\d+ (long-form guides under \/guides)/;
@@ -178,6 +181,38 @@ test('proof checks preserve command whitespace and name repeated source links', 
   );
 });
 
+// A count over several repositories or files is only a count when every lookup worked.
+// The commands run here with a stand-in `gh`: first all lookups work, then the first fails.
+test('a counting command says UNKNOWN and fails when an early lookup fails', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'proof-gh-'));
+  t.after(() => rmSync(dir, { recursive: true }));
+  writeFileSync(join(dir, 'gh'), `#!/bin/bash
+case "$*" in *"$FAIL_ON"*) echo "HTTP 404" >&2; exit 1;; esac
+case "$*" in
+  "run list"*) echo 1;;
+  "run view"*) echo "12 passed";;
+  *git/trees*) echo ".github/workflows/ci.yml";;
+  *) echo "def test_one():";;
+esac
+`, { mode: 0o755 });
+  const run = (command: string, failOn: string) =>
+    spawnSync('bash', ['-c', command], { encoding: 'utf8', env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, FAIL_ON: failOn } });
+  for (const [claim, first] of [
+    [/tests pass in CI across/, 'OrionArchitekton/notary'],
+    [/test functions across its/, 'test_graphql_helpers.py'],
+    [/ship no CI at all/, 'OrionArchitekton/failclosed/'],
+  ] as const) {
+    const command = commandClaims.find((c) => claim.test(c.claim))?.verify;
+    assert.ok(command, `a command claim matches ${claim}`);
+    const good = run(command, 'nothing fails');
+    assert.equal(good.status, 0, `${claim}: exit code when every lookup works`);
+    assert.doesNotMatch(good.stdout, /UNKNOWN/);
+    const bad = run(command, first);
+    assert.match(bad.stdout, /UNKNOWN/, `${claim}: the failed lookup is named`);
+    assert.notEqual(bad.status, 0, `${claim}: exit code when the first lookup fails`);
+  }
+});
+
 test('a claim naming several repositories cites a source for each of them', () => {
   // A three-repository claim backed by one link asks the reader to accept two
   // thirds of it on trust. Reviewers flagged exactly that on the SHA-pinning and
@@ -252,13 +287,15 @@ test('tier ids are unique and anchor-safe', () => {
 // corpus the sitemap is built from, so they cannot go stale again.
 test('the published-article counts on /proof match the sitemap corpus', async () => {
   const { PROOF_EVIDENCE: evidence } = await import('../constants');
-  const { thoughtPaths, guidePaths } = await import('../seoMeta');
+  const { renderThoughtSitemapEntries, renderGuideSitemapEntries } = await import('../seoMeta');
   const published = evidence.find((t) => t.id === 'published');
   assert.ok(published, 'the published tier exists');
   const claim = published!.claims.find((c) => /long-form guides under \/guides/.test(c.claim));
   assert.ok(claim, 'the article-count claim exists');
-  const essays = thoughtPaths().length;
-  const guides = guidePaths().length;
+  // Count the entries the build writes into the sitemap, not the routes: a thin
+  // essay has a page but no sitemap entry (55 routes, 29 entries on 2026-12-21).
+  const essays = renderThoughtSitemapEntries().split('<loc>').length - 1;
+  const guides = renderGuideSitemapEntries().split('<loc>').length - 1;
   assert.ok(essays > 0 && guides > 0, 'guards against a vacuous pass');
   assert.match(claim!.claim, new RegExp(`^${essays + guides} individually addressable articles `));
   assert.match(claim!.claim, new RegExp(`: ${essays} essays under /thoughts and ${guides} long-form guides under /guides`));
@@ -317,4 +354,12 @@ test('the /proof showcase and notes counts derive from live catalog and notes da
     commandContractDigest(commandClaims),
     'adding a showcase, work, or note keeps the command contract pin stable',
   );
+});
+
+test('the total of the CI tests is the sum of the repositories named beside it', () => {
+  const claim = commandClaims.find((c) => /tests pass in CI across/.test(c.claim))!.claim;
+  const [, total, repos, list] = claim.match(/^([\d,]+) tests pass in CI across (\d+) public repositories: (.*), read \d{4}-\d{2}-\d{2}\.$/)!;
+  const counts = list.split(', ').map((part) => Number(part.match(/^[a-z0-9-]+ (\d+)$/)![1]));
+  assert.equal(counts.length, Number(repos), 'every repository has a count');
+  assert.equal(counts.reduce((a, b) => a + b, 0), Number(total.replace(',', '')), 'the counts add up to the total');
 });

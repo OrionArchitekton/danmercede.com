@@ -24,7 +24,7 @@ There is no backend and no live API. Site copy lives in `constants.ts`, while co
 
 ## Local development
 
-Prerequisites: Node 20 and npm.
+Prerequisites: Node 20 and npm. One test in `npm test` also needs `python3`.
 
 ```bash
 git clone https://github.com/danmercede/danmercede.com.git

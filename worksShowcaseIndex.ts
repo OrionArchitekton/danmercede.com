@@ -148,7 +148,7 @@ export const WORKS_SHOWCASE_SUMMARIES: readonly WorkShowcaseSummary[] = [
     "category": "Open Source",
     "classification": "open-source-tool",
     "classificationLabel": "Open-source tool (MIT, non-client)",
-    "metaDescription": "schemafit is a local-first, MIT-licensed CLI that lints a JSON Schema, structured-output spec, or tool definition against each provider’s documented constraint surface (OpenAI, Anthropic, Gemini, Mistral, Cohere) and fails CI before the schema 400s in production: naming the exact JSON-Pointer, keyword, and reason, with a repair pass. Static and offline: no API calls, no key.",
+    "metaDescription": "schemafit is a local-first, MIT-licensed CLI that runs a static check of a JSON Schema, structured-output spec, or tool definition against its rule packs for OpenAI, Anthropic, Gemini, Mistral, and Cohere. It names the exact JSON-Pointer, keyword, and reason, and can stop CI. Offline: no API calls, no key.",
     "canonical": "https://www.danmercede.com/works/schemafit/",
     "repoUrl": "https://github.com/OrionArchitekton/schemafit",
     "license": "MIT",
@@ -334,6 +334,22 @@ export const WORKS_SHOWCASE_SUMMARIES: readonly WorkShowcaseSummary[] = [
     "license": "MIT",
     "date": "2026-06-30",
     "hasRecordedDemo": false
+  },
+  {
+    "slug": "night-chopper",
+    "routePath": "/works/night-chopper/",
+    "title": "Night Chopper",
+    "category": "Personal Project",
+    "classification": "personal-project",
+    "classificationLabel": "Personal project",
+    "metaDescription": "Night Chopper is a 3D rescue flying game for the browser: ten missions, a helicopter or an airplane, one or two players. A side project for my nephews, open source (MIT).",
+    "canonical": "https://www.danmercede.com/works/night-chopper/",
+    "repoUrl": "https://github.com/OrionArchitekton/night-chopper",
+    "license": "MIT",
+    "date": "2026-11-07",
+    "hasRecordedDemo": true,
+    "ogImage": "/works/night-chopper/media/night-chopper-share.jpg",
+    "ogImageAlt": "Two rescue helicopters hover over a landing pad in the ice, in the game Night Chopper"
   }
 ];
 
@@ -364,6 +380,7 @@ export const WORK_SHOWCASE_LOADERS: Record<string, () => Promise<{ default: Work
   'reprise': () => import('./data/reprise'),
   'standing-questions': () => import('./data/standing-questions'),
   'plainspeak': () => import('./data/plainspeak'),
+  'night-chopper': () => import('./data/night-chopper'),
 };
 
 export const RETIRED_WORKS_REDIRECTS: readonly RetiredWorkRedirect[] = [
@@ -408,6 +425,8 @@ export interface WorkShowcaseRouteMeta {
   headline?: string;
   ogType?: 'article' | 'profile';
   datePublished?: string;
+  ogImage?: string;
+  ogImageAlt?: string;
   schemaType?: 'Article' | 'ProfilePage' | 'CollectionPage' | 'ImageObject';
 }
 
@@ -423,6 +442,7 @@ export function workShowcaseMeta(slug: string | undefined): WorkShowcaseRouteMet
     headline: summary.title,
     ogType: 'article',
     ...(summary.date ? { datePublished: summary.date } : {}),
+    ...(summary.ogImage ? { ogImage: summary.ogImage, ogImageAlt: summary.ogImageAlt } : {}),
     schemaType: 'Article',
   };
 }

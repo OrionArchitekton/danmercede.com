@@ -1,11 +1,11 @@
 ---
-title: Hand over development evidence without losing the original observation
+title: "Hand off agent work without losing evidence"
 slug: agent-development-evidence-handoff
 date: 2026-10-19
 reviewed: 2026-10-31
 youtube: xS6qt26B4i8
 category: Agent tooling
-description: Retain exact worktree-report bytes, pass compact context and independently re-observe before completing a local demonstration.
+description: "Hand a development task to the next worker: keep the exact original observation, pass compact context, and have the next worker observe the repo again."
 lead: A useful handover preserves what the first worker saw while making the next worker check what is true now.
 ---
 

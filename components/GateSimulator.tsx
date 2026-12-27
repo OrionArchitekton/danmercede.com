@@ -20,84 +20,87 @@ interface GateScenario {
   href: string;
   tagline: string;
   boundary: string;
+  // What the tool leaves behind. failclosed prints a report; it issues no receipt.
+  record: 'report' | 'receipt';
+  // Only while the examples come from code that is not the release people download.
+  versionNote?: string;
   advisoryOutcome: Record<OutcomeMode, string>;
   modes: Record<
     OutcomeMode,
     {
       label: string;
-      verdict: 'ALLOW' | 'PAUSE_FOR_APPROVAL' | 'FAIL_CLOSED';
+      verdict: 'ALLOW' | 'PAUSE_FOR_APPROVAL' | 'FAIL_CLOSED' | 'MERGE_READY' | 'FINDINGS_REMAIN';
       statusTone: 'allow' | 'pause' | 'block';
       inputLabel: string;
       inputLines: string[];
       checks: { rule: string; result: 'PASS' | 'FLAG' | 'FAIL'; detail: string }[];
-      receipt: Record<string, string | boolean | number>;
+      output: Record<string, unknown>;
       summary: string;
     }
   >;
 }
 
-const SCENARIOS: readonly GateScenario[] = [
+export const SCENARIOS: readonly GateScenario[] = [
   {
     id: 'failclosed',
     tool: 'failclosed',
     href: '/works/failclosed/',
     tagline: 'Merge admission control for AI-written code',
     boundary: 'L1 · Authority Gate before merge',
-    advisoryOutcome: { clean: 'Merge proceeds', drift: 'Merge can proceed with open findings' },
+    record: 'report',
+    advisoryOutcome: { clean: 'Merge proceeds', drift: 'Merge can proceed although the review says fix' },
+    // Both examples were run through the real tool. `verdict` is the status it prints, `output`
+    // holds lines of its --json report, shortened. tests/proofStructure.test.ts compares both
+    // and the line about the version with the recorded run in tests/fixtures/failclosedExamples.json.
     modes: {
       clean: {
         label: 'Valid schema + consistent verdict',
-        verdict: 'ALLOW',
+        verdict: 'MERGE_READY',
         statusTone: 'allow',
         inputLabel: 'Reviewer JSON payload',
-        inputLines: [
-          '{',
-          '  "verdict": "MERGE_READY",',
-          '  "blocking_findings": 0,',
-          '  "tests_verified": true,',
-          '  "schema_version": "1.2"',
-          '}',
-        ],
+        inputLines: ['{"verdict": "pass", "findings": []}'],
         checks: [
           { rule: 'Strict JSON parse', result: 'PASS', detail: 'Well-formed payload, no trailing prose' },
-          { rule: 'Schema validation', result: 'PASS', detail: 'All required keys match v1.2 contract' },
-          { rule: 'Self-consistency', result: 'PASS', detail: 'MERGE_READY matches 0 blocking findings' },
+          { rule: 'Required keys', result: 'PASS', detail: 'verdict and findings are present' },
+          { rule: 'Self-consistency', result: 'PASS', detail: 'The verdict is pass and no finding is listed' },
         ],
-        receipt: {
-          gate: 'merge-admission',
-          decision: 'ALLOW',
-          admitted: true,
-          blocking_findings: 0,
-          fail_closed: false,
+        output: {
+          phases: {
+            '2_standard': {
+              status: 'ok',
+              parsed_review: { verdict: 'pass', schema_valid: true, missing_fields: [], parse_warnings: [] },
+            },
+          },
+          status: 'MERGE_READY',
         },
-        summary: 'Every check agrees, so the PR clears the merge boundary with a verifiable decision record.',
+        summary: 'Every check agrees, so the run reports MERGE_READY and prints what it checked.',
       },
       drift: {
         label: 'Contradictory reviewer output',
-        verdict: 'FAIL_CLOSED',
+        verdict: 'FINDINGS_REMAIN',
         statusTone: 'block',
         inputLabel: 'Reviewer JSON payload',
-        inputLines: [
-          '{',
-          '  "verdict": "MERGE_READY",',
-          '  "blocking_findings": 2,',
-          '  "tests_verified": false,',
-          '  "notes": "Auth check skipped on retry"',
-          '}',
-        ],
+        inputLines: ['{"verdict": "fix", "findings": []}'],
         checks: [
           { rule: 'Strict JSON parse', result: 'PASS', detail: 'JSON structure is syntactically valid' },
-          { rule: 'Schema validation', result: 'PASS', detail: 'Required keys are present' },
-          { rule: 'Self-consistency', result: 'FAIL', detail: 'Claims MERGE_READY with 2 blocking findings' },
+          { rule: 'Required keys', result: 'PASS', detail: 'verdict and findings are present' },
+          { rule: 'Self-consistency', result: 'FAIL', detail: 'The verdict is fix, but no finding cites a file' },
         ],
-        receipt: {
-          gate: 'merge-admission',
-          decision: 'FAIL_CLOSED',
-          admitted: false,
-          reason: 'contradictory_verdict_with_blocking_findings',
-          blocking_findings: 2,
+        output: {
+          phases: {
+            '2_standard': {
+              status: 'parse_error',
+              parsed_review: {
+                verdict: 'fix',
+                schema_valid: false,
+                missing_fields: ['findings_with_file'],
+                parse_warnings: ["verdict='fix' implies findings but none cites a file"],
+              },
+            },
+          },
+          status: 'FINDINGS_REMAIN',
         },
-        summary: 'Instead of trusting the optimistic label, the deterministic gate halts merge and records the contradiction.',
+        summary: 'Instead of trusting the label, the gate withholds MERGE_READY and reports the contradiction.',
       },
     },
   },
@@ -107,6 +110,7 @@ const SCENARIOS: readonly GateScenario[] = [
     href: '/works/proctor/',
     tagline: 'Behavioral regression testing for AI agents',
     boundary: 'L3 · Contract & Drift Guard across releases',
+    record: 'receipt',
     advisoryOutcome: { clean: 'Invoice passes the check', drift: 'Incorrect total can reach rollout' },
     modes: {
       clean: {
@@ -125,7 +129,7 @@ const SCENARIOS: readonly GateScenario[] = [
           { rule: 'Hard invariant', result: 'PASS', detail: '100 + 50 equals the reported 150' },
           { rule: 'Result scope', result: 'PASS', detail: 'This illustration covers one fixture and invariant' },
         ],
-        receipt: {
+        output: {
           simulation: true,
           fixture: 'inv-001',
           decision: 'ALLOW',
@@ -150,7 +154,7 @@ const SCENARIOS: readonly GateScenario[] = [
           { rule: 'Hard invariant', result: 'FAIL', detail: 'Expected 150, received 100' },
           { rule: 'Approval boundary', result: 'FLAG', detail: 'Illustrated hold for human review' },
         ],
-        receipt: {
+        output: {
           simulation: true,
           fixture: 'inv-001',
           decision: 'PAUSE_FOR_APPROVAL',
@@ -167,6 +171,7 @@ const SCENARIOS: readonly GateScenario[] = [
     href: '/works/fork-around-find-out/',
     tagline: 'Speculative execution gateway for agent tool calls',
     boundary: 'L4 · Blast-radius measurement before execution',
+    record: 'receipt',
     advisoryOutcome: { clean: 'Tool call runs', drift: 'Silent tool call can send credentials' },
     modes: {
       clean: {
@@ -185,7 +190,7 @@ const SCENARIOS: readonly GateScenario[] = [
           { rule: 'Network egress', result: 'PASS', detail: 'No unexpected external connections' },
           { rule: 'Honeytoken tripwire', result: 'PASS', detail: 'Decoy credentials untouched' },
         ],
-        receipt: {
+        output: {
           sandbox: 'daytona-ephemeral',
           decision: 'ALLOW',
           blast_radius_score: 0,
@@ -209,7 +214,7 @@ const SCENARIOS: readonly GateScenario[] = [
           { rule: 'Network egress', result: 'FAIL', detail: 'Unapproved outbound POST detected' },
           { rule: 'Honeytoken tripwire', result: 'FAIL', detail: 'Canary secret read in request body' },
         ],
-        receipt: {
+        output: {
           sandbox: 'daytona-ephemeral',
           decision: 'FAIL_CLOSED',
           reason: 'honeytoken_egress_detected',
@@ -224,19 +229,19 @@ const SCENARIOS: readonly GateScenario[] = [
 const VERDICT_META = {
   allow: {
     icon: ShieldCheck,
-    outcome: 'Allowed with receipt',
+    outcome: 'Allowed',
     badgeClass: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500',
     panelClass: 'border-emerald-500/25',
   },
   pause: {
     icon: PauseCircle,
-    outcome: 'Held for approval with receipt',
+    outcome: 'Held for approval',
     badgeClass: 'border-amber-500/40 bg-amber-500/10 text-amber-500',
     panelClass: 'border-amber-500/25',
   },
   block: {
     icon: ShieldAlert,
-    outcome: 'Halted with receipt',
+    outcome: 'Halted',
     badgeClass: 'border-copper-500/50 bg-copper-500/15 text-copper-300',
     panelClass: 'border-copper-500/35',
   },
@@ -290,6 +295,8 @@ export const GateSimulator: React.FC = () => {
   const active = scenario.modes[mode];
   const verdictStyle = VERDICT_META[active.statusTone];
   const VerdictIcon = verdictStyle.icon;
+  // The heading over the shown output. The failclosed report is shortened, so it says excerpt.
+  const outputLabel = scenario.record === 'report' ? 'Simulated decision report (excerpt)' : 'Emitted decision receipt';
 
   return (
     <div className="meridian-plate-accent rounded-lg overflow-hidden">
@@ -369,7 +376,7 @@ export const GateSimulator: React.FC = () => {
             <div className="flex items-center gap-3 text-sm">
               <span className="flex-1 text-slate-300">Authority gate</span>
               <ArrowRight className="size-4 shrink-0 text-copper-400" aria-hidden="true" />
-              <strong className="flex-1 font-medium text-white">{verdictStyle.outcome}</strong>
+              <strong className="flex-1 font-medium text-white">{`${verdictStyle.outcome} with ${scenario.record}`}</strong>
             </div>
           </div>
         </div>
@@ -420,10 +427,10 @@ export const GateSimulator: React.FC = () => {
           </div>
         </div>
 
-        {/* Right: Deterministic Verdict & Receipt */}
+        {/* Right: deterministic verdict and what the tool leaves behind */}
         <div className={`min-w-0 lg:col-span-5 p-6 md:p-8 flex flex-col justify-between bg-slate-950/35 border-t lg:border-t-0 ${verdictStyle.panelClass}`}>
           <div>
-            <div key={`${scenario.id}-${mode}-receipt`} className="meridian-enter">
+            <div key={`${scenario.id}-${mode}-output`} className="meridian-enter">
               <div className="flex items-center justify-between gap-3 mb-4">
                 <span className="font-mono text-xs text-slate-400">Gate verdict</span>
                 <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-sm border font-mono text-xs font-semibold ${verdictStyle.badgeClass}`}>
@@ -436,10 +443,11 @@ export const GateSimulator: React.FC = () => {
                 {active.summary}
               </p>
 
-              <p className="font-mono text-xs text-slate-400 mb-2">Emitted decision receipt</p>
-              <pre tabIndex={0} role="group" aria-label="Emitted decision receipt" className="rounded-sm border border-white/10 bg-slate-950 p-4 overflow-x-auto max-w-full whitespace-pre-wrap break-words text-[11px] sm:text-xs font-mono text-copper-300 leading-relaxed focus:outline-hidden focus-visible:ring-2 focus-visible:ring-copper-500">
-                <code>{JSON.stringify(active.receipt, null, 2)}</code>
+              <p className="font-mono text-xs text-slate-400 mb-2">{outputLabel}</p>
+              <pre tabIndex={0} role="group" aria-label={outputLabel} className="rounded-sm border border-white/10 bg-slate-950 p-4 overflow-x-auto max-w-full whitespace-pre-wrap break-words text-[11px] sm:text-xs font-mono text-copper-300 leading-relaxed focus:outline-hidden focus-visible:ring-2 focus-visible:ring-copper-500">
+                <code>{JSON.stringify(active.output, null, 2)}</code>
               </pre>
+              {scenario.versionNote && <p className="mt-2 text-xs text-slate-400 leading-relaxed">{scenario.versionNote}</p>}
             </div>
           </div>
 

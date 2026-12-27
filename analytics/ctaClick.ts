@@ -1,6 +1,7 @@
 import { SITE_ORIGIN } from '../siteOrigin';
-import { analyticsReferrer, emittedForCheck, trackEvent, type GaDebugTarget } from './gaConfig';
-import { carriesPersonalData, looksLikePhone } from './personalData';
+import { analyticsReferrer, redactReferrerForAnalytics, trackEvent, type GaDebugTarget } from './gaConfig';
+import { carriesPersonalData, emittedForCheck, looksLikePhone } from './personalData';
+import { readReferrer, REDACTED_REFERRER } from './referrerPolicy';
 import { CASE_STUDIES } from '../constants';
 import { DIAGRAMS_META, GUIDES_META, NOTES_SEO, THOUGHTS_META } from '../constants.meta.generated';
 import { findWorkShowcaseSummary } from '../worksShowcaseIndex';
@@ -13,8 +14,9 @@ import { WORKSHOP_PAGES } from '../workshopData';
 // destination path (no query, no fragment; email is just "mailto"), the page region,
 // the site's own link label, the source page as a known route (no query string;
 // an unknown path is bucketed; the trailing slash matches page_view), and a cleaned referrer (a known route for this site,
-// the origin only for any other site, none when there is no referrer). It never
-// carries an email address.
+// the origin only for any other site, a fixed value when the hostname matches a
+// recognized pattern of personal data or cannot be read, none when there is no
+// referrer). An email address the shared detector recognizes is not sent.
 
 export type CtaKind = 'connect' | 'speaking' | 'oia' | 'oia_reference' | 'email' | 'newsletter';
 export interface CtaDestination { kind: CtaKind; destination: string }
@@ -65,8 +67,8 @@ export function classifyCtaHref(href: string, pageHref: string = SITE_ORIGIN): C
 function cleanLabel(raw: string | null | undefined, kind: CtaKind): string {
   const text = (raw ?? '').replace(/\s+/g, ' ').trim();
   // A label that is (or decodes to) an email address, such as the /connect direct
-  // email link, or a phone number is never sent (the shared detector). The label as
-  // sent is checked too, like a URL path: an escape can swallow the separator
+  // email link, or a phone number is not sent when the shared detector recognizes it.
+  // The label as sent is checked too, like a URL path: an escape can swallow the separator
   // between digit groups (415%555%0132 decodes to 415U5\x0132, but is sent as written).
   const sent = text.slice(0, MAX_LABEL);
   if (carriesPersonalData(text) || looksLikePhone(emittedForCheck(sent))) return kind === 'email' ? 'email address' : kind;
@@ -131,13 +133,14 @@ function safePageLocation(pageHref: string): string {
 
 // GA4 fills page_referrer from document.referrer, which can hold a same-site URL
 // with a visitor-typed path or query. This site becomes a known route; any other
-// site becomes its origin only; no (or an unusable) referrer sends none.
+// site becomes its origin only. The whole referrer is judged before it is cut down, by
+// the same function as the page context, so both events redact the same referrers.
 function safeReferrer(referrer: string | null | undefined): string | undefined {
-  const raw = (referrer ?? '').trim();
-  if (!raw) return undefined;
-  let url: URL;
-  try { url = new URL(raw); } catch { return undefined; }
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') return undefined;
+  const cleaned = redactReferrerForAnalytics(referrer ?? '');
+  if (cleaned === undefined || cleaned === REDACTED_REFERRER) return cleaned;
+  const read = readReferrer(referrer);
+  if (read.kind !== 'web') return cleaned;
+  const { url } = read;
   if (hostIs(url.hostname.toLowerCase(), SITE_HOST)) return `${SITE_ORIGIN}${routeForAnalytics(url.pathname)}`;
   return `${url.origin}/`;
 }

@@ -264,7 +264,7 @@ export const SpeakingView: React.FC = () => {
               Private team workshops
             </h2>
             <p className="mt-1 text-sm text-slate-300">
-              Engineering workshops delivered through Orion Intelligence Agency.
+              Engineering workshops, offered through Orion Intelligence Agency.
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -331,7 +331,7 @@ export const SpeakingView: React.FC = () => {
           </div>
           <div className="border-t border-white/10 pt-4 text-xs text-slate-400 space-y-1">
             <p><strong className="text-slate-200">A/V requirement:</strong> {ORGANIZER_PRESS_KIT.avRider}</p>
-            <p><strong className="text-slate-200">Business correspondence:</strong> {SPEAKING_IDENTITY.businessAddress}</p>
+            <p><strong className="text-slate-200">Business correspondence:</strong> {SPEAKING_IDENTITY.businessContact}</p>
           </div>
         </section>
       </div>

@@ -15,5 +15,5 @@ externalContext:
   whyItMatters: 'Every number I compute about my own work against a limit has the same bias: when it''s wrong, it''s wrong in my favor. So when I report a number about my own work against a threshold, I call the enforcing tool''s own function instead of reimplementing it, I paste the recipe next to the number so anyone can re-run it, and I measure the shipped artifact, not the parameter that was supposed to produce it.'
   plainTermsNote: schema validation means enforcing required structured fields at parse time so malformed inputs fail before execution.
   guideUrl: https://www.danmercede.com/guides/why-llm-schemas-get-rejected
-  guideLabel: 'Guide: Why LLM Output Schemas Get Rejected on danmercede.com'
+  guideLabel: 'Guide: "What 44 of 50 Public LLM Schemas Left Out" on danmercede.com'
 ---
