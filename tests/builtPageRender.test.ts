@@ -539,7 +539,7 @@ test('organizers reach the full speaking kit from the homepage', async () => {
   topics.forEach((topic) => assert.ok(source.includes(topic.textContent!), topic.textContent!));
 });
 
-test('Proof hosts the simulator after checkable evidence with a receipt in the initial HTML', async () => {
+test('Proof hosts the simulator after checkable evidence with a report in the initial HTML', async () => {
   const document = new JSDOM((await loadRender())('/proof')).window.document;
   const demo = document.getElementById('gate-simulator');
   const evidence = document.getElementById('evidence');
@@ -547,7 +547,7 @@ test('Proof hosts the simulator after checkable evidence with a receipt in the i
   assert.ok(evidence.compareDocumentPosition(demo) & document.defaultView!.Node.DOCUMENT_POSITION_FOLLOWING);
   assert.match(demo.textContent ?? '', /Interactive example/);
   assert.equal(demo.querySelectorAll('button[aria-pressed]').length, 5);
-  assert.ok([...demo.querySelectorAll('pre')].some((pre) => pre.textContent?.includes('"decision"')));
+  assert.ok([...demo.querySelectorAll('pre')].some((pre) => pre.textContent?.includes('"status": "FINDINGS_REMAIN"')));
   assert.ok(demo.querySelector('a[href="#evidence"]'));
   assert.ok(document.querySelector('#runnable-proof a[href="#gate-simulator"]'));
   for (const tier of PROOF_EVIDENCE) {

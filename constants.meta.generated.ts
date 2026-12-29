@@ -6,6 +6,15 @@ import type { Diagram, GuideMeta, NoteSeo, ThoughtMeta } from './types';
 
 export const THOUGHTS_META: ThoughtMeta[] = [
   {
+    "title": "Did Anyone Check the Audit Before You Fixed It?",
+    "preview": "An audit written by an AI tool is a list of claims, and each claim needs its own check against the live system before it becomes work, because a report can be right about most things and still wrong about the items at the top of its plan.",
+    "date": "2026-12-21",
+    "category": "Architecture",
+    "slug": "2026-12-21-did-anyone-check-the-audit-before-you-fixed-it",
+    "readingMinutes": 6,
+    "wordCount": 1357
+  },
+  {
     "title": "When Did Anyone Last Follow Your Runbook?",
     "preview": "A review date at the top of a runbook records when someone last signed the whole document, not which steps were last carried out and worked, so a step is shown to work only by a record of its own last real run, made after the last change to anything it depends on.",
     "date": "2026-12-14",
