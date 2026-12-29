@@ -27,10 +27,10 @@ There is no backend and no live API. Site copy lives in `constants.ts`, while co
 Prerequisites: Node 20 and npm. One test in `npm test` also needs `python3`.
 
 ```bash
-git clone https://github.com/danmercede/danmercede.com.git
+git clone https://github.com/OrionArchitekton/danmercede.com.git
 cd danmercede.com
 npm install
-npm run dev      # starts Vite on http://localhost:3000 (host 0.0.0.0)
+npm run dev      # starts Vite on http://127.0.0.1:3000, on this computer only
 ```
 
 Other scripts:
