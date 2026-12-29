@@ -1258,7 +1258,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          '1,410 tests pass in CI across 7 public repositories: schemafit 780, orion-skills 210, notary 159, reprise 105, mcp-context-budget 56, standing-questions 55, fork-around-find-out 45, read 2026-12-23.',
+          '1,461 tests pass in CI across 7 public repositories: schemafit 831, orion-skills 210, notary 159, reprise 105, mcp-context-budget 56, standing-questions 55, fork-around-find-out 45, read 2026-12-29.',
         // Names the test workflow, because the newest green run on main can be
         // GitHub's own dependency-graph job, which runs no tests. Then it
         // extracts the per-repo pass counts from each run log rather than only
@@ -1271,16 +1271,16 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'failclosed defines 154 test functions across its 5 test files, read 2026-12-22.',
+          'failclosed defines 200 test functions across its 7 test files, read 2026-12-29.',
         verify:
-          '(bad=0; for f in test_graphql_helpers.py test_parse_codex_output.py test_resolve_bot_threads.py test_run_review_pipeline.py test_three_way_proof.py; do if t=$(gh api -H \'Accept: application/vnd.github.raw\' repos/OrionArchitekton/failclosed/contents/$f 2>/dev/null); then echo "$f $(printf \'%s\' "$t" | grep -cE \'^[[:space:]]*def test_\')"; else echo "$f UNKNOWN"; bad=1; fi; done; exit $bad)',
+          '(bad=0; for f in test_exit_code.py test_graphql_helpers.py test_parse_codex_output.py test_resolve_bot_threads.py test_review_commit.py test_run_review_pipeline.py test_three_way_proof.py; do if t=$(gh api -H \'Accept: application/vnd.github.raw\' repos/OrionArchitekton/failclosed/contents/$f 2>/dev/null); then echo "$f $(printf \'%s\' "$t" | grep -cE \'^[[:space:]]*def test_\')"; else echo "$f UNKNOWN"; bad=1; fi; done; exit $bad)',
         verifyKind: 'command',
         sources: ['https://github.com/OrionArchitekton/failclosed'],
       },
       {
         kind: 'check',
         claim:
-          'schemafit publishes 7 released versions on PyPI, 0.1.0 through 0.6.0, MIT licensed, read 2026-12-23.',
+          'schemafit publishes 8 released versions on PyPI, 0.1.0 through 0.6.1, MIT licensed, read 2026-12-29.',
         verify:
           'curl -s https://pypi.org/pypi/schemafit/json | python3 -c "import json,sys;d=json.load(sys.stdin);print(sorted(d[\'releases\']), d[\'info\'][\'license\'])"',
         verifyKind: 'command',
@@ -1330,7 +1330,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          "failclosed's enforcement contract is runnable by any stranger: a fresh clone passes its suite of 206 tests, which includes tests asserting that unparseable and schema-invalid reviewer output blocks a MERGE_READY verdict, read 2026-12-22.",
+          "failclosed's enforcement contract is runnable by any stranger: a fresh clone passes its suite of 354 tests, which includes tests asserting that unparseable and schema-invalid reviewer output blocks a MERGE_READY verdict, read 2026-12-29.",
         verify:
           "git clone --depth 1 https://github.com/OrionArchitekton/failclosed && cd failclosed && python3 -m venv .venv && .venv/bin/pip install -q pytest && .venv/bin/python -m pytest -o addopts='' -q",
         verifyKind: 'command',
