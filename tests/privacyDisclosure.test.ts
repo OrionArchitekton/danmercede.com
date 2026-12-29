@@ -361,3 +361,13 @@ test('the simulator sentence matches what the simulator sends', () => {
     'running the gate simulator (which records the scenario and whether it was a clean run or a failure),',
   ), 'the list of interactions says what the simulator records');
 });
+
+test('site search is off in Google Analytics: the policy and the runbook say the same', () => {
+  const policy = policyText();
+  assert.doesNotMatch(policy, /search words when a page address/);
+  assert.match(policy, /Effective December 29, 2026\./);
+  assert.ok(policy.includes(
+    'Changed on December 29, 2026: Google Analytics no longer records search words from page addresses.',
+  ));
+  assert.match(read('docs/runbooks/analytics-observability.md'), /turn\s+OFF "Site search"/);
+});
