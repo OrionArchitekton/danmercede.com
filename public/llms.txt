@@ -6,7 +6,12 @@
 - [Dan Mercede, home](https://www.danmercede.com/): Positioning, philosophy, and turning AI from experiments into owned, governed workflows.
 - [The Throughline (About)](https://www.danmercede.com/about): Background, beliefs, and the operations-to-architecture arc.
 - [Ecosystem](https://www.danmercede.com/ecosystem): Independent ventures, their roles, and shared ownership architecture.
+- [Orion Intelligence Agency](https://www.orionintelligenceagency.com/): Orion Intelligence Agency offers AI strategy consulting to small and mid-sized businesses, and the offer covers building and deploying, not just advice.
 - [Proof](https://www.danmercede.com/proof): Checkable evidence first, then conceptual architecture diagrams and illustrative reference architectures. The current Orion tools are listed at https://www.cosmocrat.ai/tools
+
+## Speaking
+- [Speaking & Technical Workshops](https://www.danmercede.com/speaking): Conference talks, workshops, and organizer press kit for Dan Mercede covering fail-closed AI engineering gates, behavioral regression testing, and MCP budgets.
+- [OpsWorld 2027: Solution Docs and Runbook Freshness](https://www.danmercede.com/workshops/opsworld-2027): 50-minute hands-on OpsWorld 2027 workshop by Dan Mercede: close incidents with solution docs and check runbook freshness with git and Python 3.11+.
 
 ## Thoughts
 - [Thoughts](https://www.danmercede.com/thoughts): Essays on governed AI, workflow ownership, operator-led automation, and the failure modes that show up when systems meet reality. Each essay has its own indexable URL at /thoughts/<slug>.
@@ -26,6 +31,7 @@
 
 ## Works
 - [Open-source works](https://www.danmercede.com/works): Public, runnable tools that make the doctrine concrete (for example, failclosed, the Authority Gate at the merge boundary).
+- [Night Chopper](https://www.danmercede.com/works/night-chopper/): Night Chopper is a 3D rescue flying game for the browser: ten missions, a helicopter or an airplane, one or two players. A side project for my nephews, open source (MIT).
 
 ## Canonical & syndication
 - The canonical author identity is https://www.danmercede.com/#person.

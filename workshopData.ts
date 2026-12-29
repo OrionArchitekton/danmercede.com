@@ -1,17 +1,17 @@
 /**
- * Workshop companion pages (/workshops/<slug>). n1956 item 2, Dan 2026-12-18.
+ * Workshop companion pages (/workshops/<slug>).
  *
  * Sources: the OpsWorld 2027 locked facts (session title, stage, slot, venue,
  * format, speaker role) and danmercede.com/about for the speaker text. Anything
- * not decided yet is `null` with a TODO(Dan) comment. The page leaves an empty slot
+ * not decided yet is `null` with a TODO comment. The page leaves an empty slot
  * out and names what is open in one availabilityNotice line; a filled value shows in
  * its own place and drops out of that line. Never put placeholder text in a string
  * field: it would render as if it were a fact.
  *
- * Not on the page and not in structured data until Dan confirms:
- * - TODO(Dan): the Event organizer name and URL for the JSON-LD.
- * - TODO(Dan): the venue street address and postal code for the JSON-LD.
- * - TODO(Dan): a direct OpsWorld listing URL for this session (the page links
+ * Not on the page and not in structured data until confirmed:
+ * - TODO: the Event organizer name and URL for the JSON-LD.
+ * - TODO: the venue street address and postal code for the JSON-LD.
+ * - TODO: a direct OpsWorld listing URL for this session (the page links
  *   the OpsWorld sessions list already used on /speaking).
  */
 import type { Event } from 'schema-dts';
@@ -113,7 +113,7 @@ export const OPSWORLD_2027_WORKSHOP: WorkshopPage = {
       'A Python 3.11+ freshness check script that scans runbooks and flags stale or incomplete entries before the next outage.',
       'A repeatable local verification run that turns silent documentation drift into a visible failure.',
     ],
-    // TODO(Dan): confirm exact deliverables once the starter repo and exercise list are final.
+    // TODO: confirm exact deliverables once the starter repo and exercise list are final.
     deliverablesDetail: null,
   },
   setup: {
@@ -124,15 +124,15 @@ export const OPSWORLD_2027_WORKSHOP: WorkshopPage = {
       { label: 'git', detail: 'Confirm git works in your terminal.', command: 'git --version' },
       { label: 'Python 3.11+', detail: 'Confirm Python 3.11 or newer is on your PATH.', command: 'python3 --version' },
     ],
-    // TODO(Dan): add the setup verification command for the starter repo.
+    // TODO: add the setup verification command for the starter repo.
     starterRepoVerifyCommand: null,
   },
   materials: {
-    // TODO(Dan): add the starter repo URL.
+    // TODO: add the starter repo URL.
     starterRepoUrl: null,
-    // TODO(Dan): add the slides link.
+    // TODO: add the slides link.
     slidesUrl: null,
-    // TODO(Dan): add the recording link.
+    // TODO: add the recording link.
     recordingUrl: null,
   },
   agenda: {
@@ -168,7 +168,7 @@ export const OPSWORLD_2027_WORKSHOP: WorkshopPage = {
         focus: 'Review the take-home checklist and open questions.',
       },
     ],
-    // TODO(Dan): set to true once the minute split is final.
+    // TODO: set to true once the minute split is final.
     timingConfirmed: false,
   },
   concepts: [
@@ -214,7 +214,7 @@ export const workshopPath = (w: Pick<WorkshopPage, 'slug'>): string => `/worksho
 export const findWorkshop = (slug: string | undefined): WorkshopPage | undefined =>
   WORKSHOP_PAGES.find((w) => w.slug === slug);
 
-// Number of open TODO(Dan) slots: every null value anywhere in the page data.
+// Number of open TODO slots: every null value anywhere in the page data.
 export function countPendingSlots(value: unknown): number {
   if (value === null) return 1;
   if (typeof value !== 'object') return 0;
@@ -243,7 +243,7 @@ export function availabilityNotice(w: Pick<WorkshopPage, 'build' | 'setup' | 'ma
 
 // The page's schema.org Event. It backrefs the canonical #person for Dan, names a
 // co-facilitator by name only, and carries only confirmed facts; organizer and
-// street address stay out until Dan confirms them (see the TODO(Dan) list above).
+// street address stay out until they are confirmed (see the TODO list above).
 export function workshopEventJsonLd(w: WorkshopPage): Event {
   const url = `${SITE_ORIGIN}${workshopPath(w)}`;
   return {
