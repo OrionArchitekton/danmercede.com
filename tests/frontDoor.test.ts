@@ -38,11 +38,11 @@ test('the About biography states operating history, current work, and external r
   }
 });
 
-// 2026-09-29 re-audit: three biography facts disagreed with Dan's own records.
-// Dan settled them: the club was in Escondido; Apple was represented through
+// 2026-09-29 re-audit: three biography facts disagreed with the record.
+// The record says: the club was in Escondido; Apple was represented through
 // Mosaic Sales Solutions, not an employer; the studio contract ended in July 2026.
-// The About page and the speaker one-sheet must carry the settled version.
-test('biography facts match the record Dan settled on 2026-09-29', () => {
+// The About page and the speaker one-sheet must carry that version.
+test('biography facts match the record of 2026-09-29', () => {
   const sheet = read('docs/one-sheets/speaking-one-sheet.html');
   for (const [surface, text] of [['About', bioText()], ['one-sheet', sheet]] as const) {
     assert.doesNotMatch(text, /Carlsbad/, `${surface}: the club was in Escondido`);

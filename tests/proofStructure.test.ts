@@ -65,7 +65,7 @@ test('no download is marked gated, because DownloadCard has no gated path', () =
   assert.deepEqual(gated, [], 'add a gated branch to DownloadCard before marking a resource gated');
 });
 
-// 2026-09-29, audit item 1.4 (Dan): the priced engagement sheet is retired from this
+// 2026-09-29, audit item 1.4: the priced engagement sheet is retired from this
 // site. Implementation inquiries go through the Contact intents instead.
 test('the priced engagement sheet is retired and Proof points commercial inquiries at Contact', () => {
   assert.ok(!RESOURCES.some((r) => /What_We_Deliver/i.test(r.fileName)), 'no download entry');
