@@ -5,13 +5,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PERSON_ID, WEBSITE_ID, SITE_ORIGIN } from '../seoMeta';
 
-// O7 — spoke -> hub identity guardrail (hub side).
+// O7: identity guardrail.
 //
-// The hub danmercede.com is the single canonical entity authority for the Dan
-// Mercede footprint: it owns the one `Person` node (`#person`); every spoke
-// (danmercede.info / .online / danielmercede.com / .info) backlinks to it via
-// sameAs and emits NO local Person node. This test locks the hub end of that
-// contract so a future edit cannot silently fork the canonical identity.
+// The hub danmercede.com is the single canonical entity authority for Dan
+// Mercede: it owns the one `Person` node (`#person`). The earlier satellite
+// domains only redirect to the hub, so they must stay out of Person.sameAs.
+// This test locks that contract so a future edit cannot silently fork the
+// canonical identity.
 //
 // Full contract: docs/identity-contract.md.
 
@@ -112,6 +112,7 @@ test('canonical Person.sameAs covers external authority profiles and excludes re
     'https://www.danielmercede.com',
     'https://www.danmercede.info',
     'https://www.danielmercede.info',
+    'https://www.danmercede.online',
     'https://www.danmercede.com/notes',
   ];
   for (const e of excluded) {

@@ -89,3 +89,13 @@ test('/speaking separates delivered NODES 2026 from accepted OpsWorld 2027, remo
   assert.ok(!LONG_DASH_RE.test(fs.readFileSync(path.join(root, 'speakingData.ts'), 'utf8')));
   assert.ok(!LONG_DASH_RE.test(speakingSrc));
 });
+
+// The line above the talks promises only what every talk has.
+test('the line above the conference talks promises open-source artifacts and no backup recording', () => {
+  const html = renderToStaticMarkup(
+    React.createElement(MemoryRouter, { initialEntries: ['/speaking'] }, React.createElement(SpeakingView)),
+  );
+  const talks = html.match(/<section aria-labelledby="signature-talks-heading"[\s\S]*?<\/section>/)?.[0] ?? '';
+  assert.match(talks, /<\/h2><p[^>]*>Every talk comes with open-source artifacts you can run yourself\.<\/p>/);
+  assert.doesNotMatch(talks, /backup recording/i);
+});

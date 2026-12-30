@@ -114,12 +114,9 @@ This is a marketing, portfolio, and lead-generation site. Contact runs through a
 
 ## Ecosystem context
 
-Each domain in Dan Mercede's web presence serves a distinct role:
+`danmercede.com` is Dan Mercede's one personal site and the only authority for his identity. This repo is its source.
 
-- **danmercede.com** — primary professional site and authority surface (this repo)
-- **danielmercede.com** — long-form biographical narrative
-- **danmercede.info** — identity verification and disambiguation
-- **danmercede.online** — working log / living signal surface
+Earlier satellite domains were folded into it in December 2026. They only redirect here. Do not treat any other domain as identity verification for Dan Mercede. The rules are in [docs/identity-contract.md](docs/identity-contract.md).
 
 Product and platform sites (e.g. Cosmocrat, Orion Apex Capital) are maintained in separate repositories.
 

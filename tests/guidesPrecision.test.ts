@@ -303,3 +303,23 @@ test('weigh.py from the usage guide prices a model by its full ID and leaves an 
   );
   assert.doesNotMatch(unknown, /at list price/, 'an unknown model gets no price');
 });
+
+// ---------------------------------------------------------------------------
+// A required check that cannot start blocks merges too
+// ---------------------------------------------------------------------------
+
+test('the harness guide links the pull_request_target guide right after the skipped or missing check', () => {
+  const slug = 'pull-request-target-blocked-public-repos';
+  assert.ok(GUIDES.some((g) => g.slug === slug), 'the linked guide is published');
+  const harness = GUIDES.find((g) => g.slug === 'the-fail-closed-harness');
+  const body = harness?.body ?? '';
+  const paragraphs = body.split(/\n\s*\n/);
+  const at = paragraphs.findIndex((p) => p.endsWith('from a skipped or missing one.'));
+  assert.ok(at >= 0, 'the paragraph about skipped or missing evaluations is there');
+  assert.equal(
+    paragraphs[at + 1],
+    "A required check that cannot start blocks merges too. On December 3, 2026, GitHub's new default stopped mine: `startup_failure`, zero jobs. " +
+      `[How I confirmed and fixed the pull_request_target block](/guides/${slug}).`,
+  );
+  assert.ok((harness?.modified ?? '') >= '2026-12-03', `the guide says "Updated ${harness?.modified}" but names a fact of 2026-12-03`);
+});
