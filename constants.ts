@@ -1531,7 +1531,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
 export const PRIVACY_SECTIONS: { heading: string; body: string }[] = [
   {
     heading: '1. General',
-    body: 'This page says what danmercede.com collects, who receives it, how long it is kept, and what you can turn off. Effective December 31, 2026. When I change this page, I change that date and say here what changed. What changed: section 6 no longer lists a postal address. Changed on December 29, 2026: Google Analytics no longer records search words from page addresses.',
+    body: 'This page says what danmercede.com collects, who receives it, how long it is kept, and what you can turn off. Effective December 31, 2026. When I change this page, I change that date and say here what changed. What changed: section 6 no longer lists a postal address. Changed on December 29, 2026: the site search setting of Google Analytics is switched off.',
   },
   {
     heading: '2. Data Collection',

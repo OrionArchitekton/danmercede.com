@@ -367,7 +367,7 @@ test('site search is off in Google Analytics: the policy and the runbook say the
   assert.doesNotMatch(policy, /search words when a page address/);
   assert.match(policy, /Effective December 31, 2026\./);
   assert.ok(policy.includes(
-    'Changed on December 29, 2026: Google Analytics no longer records search words from page addresses.',
+    'Changed on December 29, 2026: the site search setting of Google Analytics is switched off.',
   ));
   assert.match(read('docs/runbooks/analytics-observability.md'), /turn\s+OFF "Site search"/);
 });
