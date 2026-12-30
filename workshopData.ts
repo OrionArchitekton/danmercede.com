@@ -194,7 +194,7 @@ export const OPSWORLD_2027_WORKSHOP: WorkshopPage = {
     },
     {
       term: 'Runbook freshness',
-      body: 'Runbook freshness treats operational documentation as something you check, not something you write once and forget. Each runbook carries explicit freshness metadata, such as when it was last reviewed and what it relies on, so a script can verify it. When a runbook passes its review window or drops required fields, the check flags it before the next incident turns stale instructions into downtime.',
+      body: 'Runbook freshness treats operational documentation as something you check, not something you write once and forget. Each runbook carries explicit freshness metadata, such as when it was last reviewed and what it relies on, so a script can verify it. When a runbook passes its review window, or its date is missing, the check flags it before the next incident turns stale instructions into downtime.',
     },
   ],
   implementation: {

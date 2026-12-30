@@ -336,6 +336,16 @@ test('the speaker section names the co-facilitator directly under Dan, as plain 
   assert.doesNotMatch(fs.readFileSync(path.join(root, 'components', 'WorkshopView.tsx'), 'utf8'), /Cooper-Bey|San Diego AI Studio/);
 });
 
+// The check reads the review date. It does not notice other missing fields.
+test('the freshness text promises only what the check reads', () => {
+  const out = html(React.createElement(WorkshopView, { workshop: OPSWORLD_2027_WORKSHOP }), WORKSHOP_ROUTE);
+  assert.ok(
+    out.includes('When a runbook passes its review window, or its date is missing, the check flags it before the next incident turns stale instructions into downtime.</p>'),
+    'the approved sentence closes the paragraph',
+  );
+  assert.doesNotMatch(out, /required fields/);
+});
+
 test('the agenda names all five segments and keeps the 5, 15, 15, 10, 5 minute split', () => {
   assert.deepEqual(
     OPSWORLD_2027_WORKSHOP.agenda.items.map((i) => [i.segment, i.minutes]),
