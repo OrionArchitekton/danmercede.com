@@ -50,7 +50,14 @@ export interface WorkshopPage {
   };
   setup: {
     intro: string;
-    items: readonly { label: string; detail: string; command?: string }[];
+    // Text between backticks in commandNote and note.body is shown as code.
+    items: readonly {
+      label: string;
+      detail: string;
+      command?: string;
+      commandNote?: string;
+      note?: { lead: string; body: string };
+    }[];
     starterRepoVerifyCommand: string | null;
   };
   materials: {
@@ -122,7 +129,16 @@ export const OPSWORLD_2027_WORKSHOP: WorkshopPage = {
     items: [
       { label: 'Laptop', detail: 'Bring a charged laptop. This is a live, follow-along workshop.' },
       { label: 'git', detail: 'Confirm git works in your terminal.', command: 'git --version' },
-      { label: 'Python 3.11+', detail: 'Confirm Python 3.11 or newer is on your PATH.', command: 'python3 --version' },
+      {
+        label: 'Python 3.11+',
+        detail: 'Confirm Python 3.11 or newer works in your terminal.',
+        command: 'python3 --version',
+        commandNote: '(on Windows: `py --version`, or `python --version` if `py` is not found)',
+        note: {
+          lead: 'On a Mac, do this a few days before.',
+          body: "If a window offers to install the command line developer tools, click Install and let it finish. If `python3 --version` says 3.9, that is Apple's own copy and too old: install Python from python.org. On a company laptop, ask your IT department for both.",
+        },
+      },
     ],
     // TODO: add the setup verification command for the starter repo.
     starterRepoVerifyCommand: null,
