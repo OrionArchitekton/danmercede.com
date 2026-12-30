@@ -19,6 +19,14 @@ const MaterialLink = ({ label, url }: { label: string; url: string | null }) =>
     </li>
   );
 
+const Command = ({ children }: { children: string }) => (
+  <code className="font-mono text-xs text-copper-300">{children}</code>
+);
+
+// Every second part of a text split at its backticks is code.
+const withCode = (text: string) =>
+  text.split('`').map((part, i) => (i % 2 === 1 ? <Command key={i}>{part}</Command> : part));
+
 const AvailabilityNotice = ({ workshop }: { workshop: WorkshopPage }) => {
   const text = availabilityNotice(workshop);
   return text === null ? null : (
@@ -92,8 +100,14 @@ export const WorkshopView = ({ workshop: w }: { workshop: WorkshopPage }) => (
               {item.command ? (
                 <>
                   {' '}
-                  <code className="font-mono text-xs text-copper-300">{item.command}</code>
+                  <Command>{item.command}</Command>
                 </>
+              ) : null}
+              {item.commandNote ? <> {withCode(item.commandNote)}</> : null}
+              {item.note ? (
+                <p className="mt-3">
+                  <strong className="text-white">{item.note.lead}</strong> {withCode(item.note.body)}
+                </p>
               ) : null}
             </li>
           ))}

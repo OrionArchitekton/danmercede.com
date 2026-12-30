@@ -231,6 +231,24 @@ test('the page says once, in the header, which conference passes include the wor
   assert.equal(out.split(line).length - 1, 1, 'and appears once');
 });
 
+// Some laptops cannot be repaired in the room, so the page says before the day what to
+// check on Windows and on a Mac. Every command keeps the code look inside the sentence.
+test('the Python check gives the Windows commands and tells Mac users to start days before', () => {
+  const out = html(React.createElement(WorkshopView, { workshop: OPSWORLD_2027_WORKSHOP }), WORKSHOP_ROUTE);
+  const item = out.match(/<li\b[^>]*><strong[^>]*>Python 3\.11\+:<\/strong>[\s\S]*?<\/li>/)?.[0] ?? '';
+  const paragraphs = item.split(/<p\b[^>]*>/).map((part) => part.replace(/<[^>]+>/g, '').replace(/&#x27;/g, "'").trim());
+  assert.deepEqual(paragraphs, [
+    'Python 3.11+: Confirm Python 3.11 or newer works in your terminal. python3 --version (on Windows: py --version, or python --version if py is not found)',
+    "On a Mac, do this a few days before. If a window offers to install the command line developer tools, click Install and let it finish. If python3 --version says 3.9, that is Apple's own copy and too old: install Python from python.org. On a company laptop, ask your IT department for both.",
+  ]);
+  assert.deepEqual(
+    [...item.matchAll(/<code class="[^"]*\bfont-mono\b[^"]*">([^<]*)<\/code>/g)].map((m) => m[1]),
+    ['python3 --version', 'py --version', 'python --version', 'py', 'python3 --version'],
+  );
+  assert.match(item, /<strong[^>]*>On a Mac, do this a few days before\.<\/strong>/);
+  assert.doesNotMatch(item, /`/, 'no raw backtick reaches the page');
+});
+
 // The five open slots, filled or not, in every combination.
 const SLOT_VALUES = {
   deliverablesDetail: 'Fixture deliverables detail',
@@ -316,6 +334,16 @@ test('the speaker section names the co-facilitator directly under Dan, as plain 
   );
   assert.equal((out.match(/Cooper-Bey/g) ?? []).length, 1, 'named once, with no link, bio or photo');
   assert.doesNotMatch(fs.readFileSync(path.join(root, 'components', 'WorkshopView.tsx'), 'utf8'), /Cooper-Bey|San Diego AI Studio/);
+});
+
+// The check reads the review date. It does not notice other missing fields.
+test('the freshness text promises only what the check reads', () => {
+  const out = html(React.createElement(WorkshopView, { workshop: OPSWORLD_2027_WORKSHOP }), WORKSHOP_ROUTE);
+  assert.ok(
+    out.includes('When a runbook passes its review window, or its date is missing, the check flags it before the next incident turns stale instructions into downtime.</p>'),
+    'the approved sentence closes the paragraph',
+  );
+  assert.doesNotMatch(out, /required fields/);
 });
 
 test('the agenda names all five segments and keeps the 5, 15, 15, 10, 5 minute split', () => {

@@ -812,12 +812,12 @@ export const GUIDES_META: GuideMeta[] = [
     ]
   },
   {
-    "title": "How My OpenAI Dot Starts Real Claude Code Sessions on My PC",
+    "title": "How I Connected OpenAI Dot to Claude Code",
     "slug": "openai-dot-starts-claude-code-sessions",
     "date": "2026-10-07",
     "reviewed": "2026-10-07",
     "category": "Agent Engineering",
-    "description": "On 2026-10-07 my OpenAI Dot, Orion, turned one short chat message into a real Claude Code session on my Windows PC, and that session drove an Android phone through a Google search. Here is how the start works, the checks that keep it narrow, what it does not limit, and what isn't built yet.",
+    "description": "One chat message to my OpenAI Dot starts a real Claude Code session on my Windows PC. How the start works, the checks that keep it narrow, and what isn't built.",
     "lead": "I sent my Dot one short message. A Claude Code session started on my PC, drove a phone through a Google search, and had its answer about six minutes later. Nothing was typed into my windows, and the same start works with the screen locked. This is how it works, what it guards, what it doesn't, and what's still missing.",
     "readingMinutes": 12,
     "formatLabels": [
@@ -828,7 +828,7 @@ export const GUIDES_META: GuideMeta[] = [
     "title": "The Fail-Closed Harness: Gate Agent Actions and Code Merges",
     "slug": "the-fail-closed-harness",
     "date": "2026-07-23",
-    "modified": "2026-11-17",
+    "modified": "2026-12-30",
     "reviewed": "2026-11-17",
     "image": "/assets/guides/fail-closed-harness/three-leg-refusal.webp",
     "imageAlt": "Untrusted input, sensitive access and consequential action converge on supervision or reliable validation in an agent harness.",
