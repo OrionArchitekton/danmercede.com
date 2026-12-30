@@ -1258,7 +1258,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          '1,461 tests pass in CI across 7 public repositories: schemafit 831, orion-skills 210, notary 159, reprise 105, mcp-context-budget 56, standing-questions 55, fork-around-find-out 45, read 2026-12-29.',
+          '1,465 tests pass in CI across 7 public repositories: schemafit 831, orion-skills 210, notary 163, reprise 105, mcp-context-budget 56, standing-questions 55, fork-around-find-out 45, read 2026-12-29.',
         // Names the test workflow, because the newest green run on main can be
         // GitHub's own dependency-graph job, which runs no tests. Then it
         // extracts the per-repo pass counts from each run log rather than only

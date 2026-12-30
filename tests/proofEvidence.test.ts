@@ -35,8 +35,9 @@ const PLACEHOLDER = /<[a-z][a-z0-9_-]*>/i;
 // 2026-12-23 after the schemafit 0.6.0 release: its test count and two dates changed.
 // Re-pinned 2026-12-25: the count of Orion Intelligence Agency articles, read again.
 // Re-pinned 2026-12-29: schemafit 0.6.1 and failclosed 0.3.0, numbers read again.
+// Re-pinned 2026-12-29, evening: notary went from 159 to 163 tests.
 const EXPECTED_COMMAND_CONTRACT_DIGEST =
-  'eb3ad5d763b48f2949987c175c7257e9edca5ef16704bf674883eb369dcf011d';
+  'b70c43d1a1c42b32de65e1eb6c1e364b2effe23fd8da3c2e4378ab4938e8aa6f';
 // The published-article, showcase/works, and notes claims carry counts derived
 // from the corpus, which change with content syncs; the pin covers wording, not numbers.
 const DERIVED_ARTICLE_COUNTS = /^\d+ (individually addressable articles [^:]*: )\d+ (essays under \/thoughts and )\d+ (long-form guides under \/guides)/;
