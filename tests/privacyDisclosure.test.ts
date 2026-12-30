@@ -365,7 +365,7 @@ test('the simulator sentence matches what the simulator sends', () => {
 test('site search is off in Google Analytics: the policy and the runbook say the same', () => {
   const policy = policyText();
   assert.doesNotMatch(policy, /search words when a page address/);
-  assert.match(policy, /Effective December 29, 2026\./);
+  assert.match(policy, /Effective December 31, 2026\./);
   assert.ok(policy.includes(
     'Changed on December 29, 2026: Google Analytics no longer records search words from page addresses.',
   ));
