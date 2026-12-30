@@ -828,7 +828,7 @@ export const GUIDES_META: GuideMeta[] = [
     "title": "The Fail-Closed Harness: Gate Agent Actions and Code Merges",
     "slug": "the-fail-closed-harness",
     "date": "2026-07-23",
-    "modified": "2026-11-17",
+    "modified": "2026-12-30",
     "reviewed": "2026-11-17",
     "image": "/assets/guides/fail-closed-harness/three-leg-refusal.webp",
     "imageAlt": "Untrusted input, sensitive access and consequential action converge on supervision or reliable validation in an agent harness.",
