@@ -223,7 +223,7 @@ export const SpeakingView: React.FC = () => {
               Signature conference talks
             </h2>
             <p className="mt-1 text-sm text-slate-300">
-              Every talk ships with reproducible open-source artifacts and offline backup recordings.
+              Every talk comes with open-source artifacts you can run yourself.
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

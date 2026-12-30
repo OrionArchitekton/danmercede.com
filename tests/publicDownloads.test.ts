@@ -46,9 +46,9 @@ const REVIEWED_UNSCANNED: Record<string, { sha256: string; review: string; rende
     review: '2026-09-29: blank template. Field labels only (e.g. ROI Scorecard, Baseline KPI) with no figures, percentages, or currency. The case-study scanner is not applied because it bans those labels as claim shapes.',
   },
   'Speaking_One_Sheet.pdf': {
-    sha256: '16720edda803585d5ab49763b5cc0990b4ebb99a1caebf210647a050bf572682',
-    review: '2026-12-22: the footer gives the company name without a postal address; no other text change (pdftotext compared). 2026-12-22: the total of fifteen years is gone (the dates stay); no other text change (pdftotext compared). 2026-12-22: 24 Hour Fitness sentence corrected (2021 to 2025 at the company, moved up from sales to General Manager); no other text change (pdftotext compared). 2026-12-05: refreshed with the checked chronology (Apple and Diageo via Mosaic Sales Solutions 2006-2009, Nestle USA 2011-2014) and the UiPath AgentHack 2026 finalist wording (31 finalists from 203 judged submissions, Track 3, no finale presentation or prize), $3M+ P&L parity, delivered NODES 2026 + upcoming OpsWorld 2027, verified OSS links. Zero outcome figures.',
-    renderedFrom: { path: 'docs/one-sheets/speaking-one-sheet.html', sha256: 'b65682d745691e63b492700bc07a901b1fdf413881ab5dc4db93c6d63ec83b34' },
+    sha256: 'b583652ee6e7cc3a15b8211833a9a2de17fffe7a8c344522013786d0864a79b8',
+    review: '2026-12-29: the sentence about offline backup demos is gone; no other text change (pdftotext compared). 2026-12-22: the footer gives the company name without a postal address; no other text change (pdftotext compared). 2026-12-22: the total of fifteen years is gone (the dates stay); no other text change (pdftotext compared). 2026-12-22: 24 Hour Fitness sentence corrected (2021 to 2025 at the company, moved up from sales to General Manager); no other text change (pdftotext compared). 2026-12-05: refreshed with the checked chronology (Apple and Diageo via Mosaic Sales Solutions 2006-2009, Nestle USA 2011-2014) and the UiPath AgentHack 2026 finalist wording (31 finalists from 203 judged submissions, Track 3, no finale presentation or prize), $3M+ P&L parity, delivered NODES 2026 + upcoming OpsWorld 2027, verified OSS links. Zero outcome figures.',
+    renderedFrom: { path: 'docs/one-sheets/speaking-one-sheet.html', sha256: '26128a27b47f6c58117fce007f75c0de66e06c2a3eab3031085e5d033636a1a3' },
   },
   'Dan_Mercede_Resume.pdf': {
     sha256: '831abe85f5417e153ee62a07594d735565f850c45a7fe98a9c14ca2fe5c0deec',
