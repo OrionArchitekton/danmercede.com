@@ -812,12 +812,12 @@ export const GUIDES_META: GuideMeta[] = [
     ]
   },
   {
-    "title": "How My OpenAI Dot Starts Real Claude Code Sessions on My PC",
+    "title": "How I Connected OpenAI Dot to Claude Code",
     "slug": "openai-dot-starts-claude-code-sessions",
     "date": "2026-10-07",
     "reviewed": "2026-10-07",
     "category": "Agent Engineering",
-    "description": "On 2026-10-07 my OpenAI Dot, Orion, turned one short chat message into a real Claude Code session on my Windows PC, and that session drove an Android phone through a Google search. Here is how the start works, the checks that keep it narrow, what it does not limit, and what isn't built yet.",
+    "description": "One chat message to my OpenAI Dot starts a real Claude Code session on my Windows PC. How the start works, the checks that keep it narrow, and what isn't built.",
     "lead": "I sent my Dot one short message. A Claude Code session started on my PC, drove a phone through a Google search, and had its answer about six minutes later. Nothing was typed into my windows, and the same start works with the screen locked. This is how it works, what it guards, what it doesn't, and what's still missing.",
     "readingMinutes": 12,
     "formatLabels": [
