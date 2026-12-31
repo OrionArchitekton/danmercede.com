@@ -12,6 +12,7 @@ import {
   FOOTER_LINKS,
   GUIDES,
   IDENTITY_LINE,
+  PROCTOR_FINALIST,
   PROOF_EVIDENCE,
   PUBLISHED_PACKAGES,
   EMPLOYMENT_INTENT,
@@ -209,12 +210,20 @@ test('master n1380 chronology: Apple and Diageo via Mosaic (2006-2009), Nestle U
 
 test('Decisions H, D, and I: verified UiPath 31/203 finalist framing without prize/finale overclaim, clean sameAs, Tier 1 browser-native composer', () => {
   const independent = PROOF_EVIDENCE.find((tier) => tier.id === 'independent')!;
-  const uipathClaim = independent.claims.find((c) => /UiPath AgentHack 2026/.test(c.claim));
+  const uipathClaim = independent.claims.find((c) => /UiPath selected Proctor/.test(c.claim));
   assert.ok(uipathClaim, 'PROOF_EVIDENCE independent tier must carry UiPath AgentHack 2026 claim');
-  assert.match(uipathClaim.claim, /31 finalists[\s\S]*203 judged submissions/);
-  assert.match(uipathClaim.claim, /no finale presentation and no prize/i);
+  assert.equal(uipathClaim.claim, 'UiPath selected Proctor as one of 31 AgentHack 2026 finalists from 203 judged submissions, including 11 finalists in the Test Cloud track.');
+  // This group promises that no entry rests on our own word, so the entry says only
+  // what the two linked UiPath pages show.
+  assert.doesNotMatch(uipathClaim.claim, /finale/i);
+  // 31 is the number for all three tracks together, not for Track 3.
+  assert.equal(PROCTOR_FINALIST.label, 'Finalist, UiPath AgentHack 2026 (31 of 203 judged submissions, all tracks)');
   assert.ok(
     (uipathClaim.sources ?? []).includes('https://forum.uipath.com/t/this-years-uipath-agenthack-finalist-teams-are-here/5762660'),
+  );
+  assert.ok(
+    (uipathClaim.sources ?? []).includes('https://forum.uipath.com/t/here-are-the-uipath-agenthack-2026-winners/5766658'),
+    'the winners page stays beside the finalists page',
   );
 
   const uipathSurfaces: Array<[string, string]> = [

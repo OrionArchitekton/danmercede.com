@@ -331,7 +331,7 @@ export const SELECTED_WORK = [
 ] as const satisfies readonly { title: string; status: WorkStatus; summary: string; href: string; action: string }[];
 
 export const PROCTOR_FINALIST = {
-  label: "Finalist, UiPath AgentHack 2026 (31 of 203 judged submissions, Track 3)",
+  label: "Finalist, UiPath AgentHack 2026 (31 of 203 judged submissions, all tracks)",
   href: "https://forum.uipath.com/t/this-years-uipath-agenthack-finalist-teams-are-here/5762660",
 };
 
@@ -1195,12 +1195,13 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'Proctor was named a finalist in UiPath AgentHack 2026, Track 3 (UiPath Test Cloud): 31 finalists were selected from 203 judged submissions (11 in Track 3); finalist recognition only, with no finale presentation and no prize.',
+          'UiPath selected Proctor as one of 31 AgentHack 2026 finalists from 203 judged submissions, including 11 finalists in the Test Cloud track.',
         verify:
           'https://forum.uipath.com/t/this-years-uipath-agenthack-finalist-teams-are-here/5762660',
         verifyKind: 'url',
         sources: [
           'https://forum.uipath.com/t/this-years-uipath-agenthack-finalist-teams-are-here/5762660',
+          'https://forum.uipath.com/t/here-are-the-uipath-agenthack-2026-winners/5766658',
         ],
       },
       {
