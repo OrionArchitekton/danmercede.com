@@ -730,7 +730,7 @@ export const WORKS: Work[] = [
   {
     title: 'Fork Around & Find Out',
     description:
-      "A fail-closed decision gateway for agent tool-calls. Instead of reading a proposed action and guessing whether it is dangerous, it runs the action in a disposable Daytona sandbox, measures the actual blast radius (files touched, network egress, honeytoken reads even when the secret leaves in a request body), and returns ALLOW, QUARANTINE, or BLOCK. If the run cannot be measured, the action is blocked. Built solo at Daytona HackSprint #5.",
+      "A fail-closed decision gateway for agent tool-calls. Instead of reading a proposed action and guessing whether it is dangerous, it runs the action in a disposable Daytona sandbox, measures the actual blast radius (files touched, network egress, honeytoken reads even when the secret leaves in a request body), and returns ALLOW, QUARANTINE, or BLOCK. If the run cannot be measured, the action is blocked. Built solo at Daytona HackSprint w/ Braintrust - SF, July 2026.",
     category: 'Agent Project',
     repo: 'https://github.com/OrionArchitekton/fork-around-find-out',
     link: 'https://www.danmercede.com/works/fork-around-find-out/',
@@ -1498,7 +1498,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'Fork Around & Find Out was submitted to Daytona HackSprint #5 and won no prize. It appears in the public project gallery with no winner badge.',
+          'Fork Around & Find Out was submitted to Daytona HackSprint w/ Braintrust - SF, July 2026 and won no prize. It appears in the public project gallery with no winner badge.',
         verify: 'https://devpost.com/software/fork-around-find-out',
         verifyKind: 'url',
         sources: ['https://devpost.com/software/fork-around-find-out'],

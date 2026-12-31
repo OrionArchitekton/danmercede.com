@@ -8,7 +8,7 @@ export const showcase: WorkShowcase = {
   "classification": "hackathon-prototype",
   "classificationLabel": "Hackathon prototype (non-client)",
   "tagline": "Your agent next action happens in a parallel universe first.",
-  "description": "A fail-closed decision gateway for agent tool-calls. Instead of reading a proposed action and guessing whether it is dangerous, it runs the action in a disposable Daytona sandbox, measures the actual blast radius (files touched, network egress, honeytoken reads even when the secret leaves in a request body), and returns ALLOW, QUARANTINE, or BLOCK. If the run cannot be measured, the action is blocked. Built solo at Daytona HackSprint #5.",
+  "description": "A fail-closed decision gateway for agent tool-calls. Instead of reading a proposed action and guessing whether it is dangerous, it runs the action in a disposable Daytona sandbox, measures the actual blast radius (files touched, network egress, honeytoken reads even when the secret leaves in a request body), and returns ALLOW, QUARANTINE, or BLOCK. If the run cannot be measured, the action is blocked. Built solo at Daytona HackSprint w/ Braintrust - SF, July 2026.",
   "metaDescription": "Fork Around & Find Out is a fail-closed decision gateway for AI agent tool-calls. Every risky action runs first in a disposable Daytona sandbox, its blast radius is measured, and only an ALLOW verdict is cleared to run for real.",
   "canonical": "https://www.danmercede.com/works/fork-around-find-out/",
   "repoUrl": "https://github.com/OrionArchitekton/fork-around-find-out",
@@ -16,8 +16,8 @@ export const showcase: WorkShowcase = {
   "stack": "TypeScript / Daytona Sandbox / MIT",
   "provenanceNote": "Solo hackathon prototype built by Dan Mercede to test a specific reliability or governance mechanism. Not a commissioned client engagement.",
   "hasRecordedDemo": false,
-  "credibility": "A fail-closed decision gateway for agent tool-calls · TypeScript · built solo at Daytona HackSprint #5.",
-  "notice": "Source and hackathon specimen with a live public demo preview; inspect the repository, architecture, and Daytona HackSprint #5 submission below.",
+  "credibility": "A fail-closed decision gateway for agent tool-calls · TypeScript · built solo at Daytona HackSprint w/ Braintrust - SF, July 2026.",
+  "notice": "Source and hackathon specimen with a live public demo preview; inspect the repository, architecture, and Daytona HackSprint w/ Braintrust - SF, July 2026 submission below.",
   "problem": {
     "heading": "The problem",
     "body": "Autonomous agents are getting write access to real systems: shells, repos, cloud accounts, payment APIs. The moment an agent can act, one bad tool-call is irreversible. A prompt injection, a hallucinated rm -rf, a secret quietly POSTed to a pastebin. Text-based guardrails try to guess whether an action is dangerous by reading it."
@@ -129,7 +129,7 @@ export const showcase: WorkShowcase = {
       "url": "/works"
     }
   ],
-  "footerNote": "Built solo at Daytona HackSprint #5. Submitted to the public project gallery; it won no prize.",
+  "footerNote": "Built solo at Daytona HackSprint w/ Braintrust - SF, July 2026. Submitted to the public project gallery; it won no prize.",
   "trackBBridge": {
     "heading": "Need production AI reliability controls for your team?",
     "body": "If you are turning agent prototypes into governed, team-owned production workflows, Orion Intelligence Agency scopes fixed-fee AI reliability architecture and review engagements.",

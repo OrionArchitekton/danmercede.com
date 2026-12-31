@@ -290,3 +290,11 @@ test('Decision H: no content source or generated constant claims a UiPath AgentH
   }
   assert.deepEqual(offenders, [], `UiPath AgentHack finale-presentation overclaim found:\n${offenders.join('\n')}`);
 });
+
+test('Fork Around & Find Out names the hackathon by the title of its own page (luma.com/hacksprint-sf)', async () => {
+  const { WORKS } = await import('../constants');
+  const { default: showcase } = await import('../data/fork-around-find-out');
+  const texts = JSON.stringify([WORKS, PROOF_EVIDENCE, showcase]).match(/Daytona HackSprint.{0,40}/g) ?? [];
+  assert.equal(texts.length, 6);
+  for (const text of texts) assert.ok(text.startsWith('Daytona HackSprint w/ Braintrust - SF, July 2026'), text);
+});
