@@ -50,8 +50,9 @@ turn it on. DNS for both danmercede domains is on **Cloudflare**.
 4. In the same settings, turn OFF "Form interactions" before setting `VITE_BUTTONDOWN_USERNAME`
    (the email signup form). The site sends its own bucketed `cta_click` on submit; GA4's
    automatic `form_start`/`form_submit` would also record started forms and the form's
-   Buttondown destination, which the privacy policy does not describe. Keep the remaining
-   Enhanced measurement signals (scrolls, outbound clicks, site search, etc.) ON.
+   Buttondown destination, which the privacy policy does not describe. Also turn
+   OFF "Site search" (off since 2026-12-29; the privacy page says so). Keep the remaining
+   Enhanced measurement signals (scrolls, outbound clicks, etc.) ON.
 
 ## Step 2 — Wire the ID into Vercel (operator, Vercel dashboard)
 1. Vercel → project **`danmercede-com`** → Settings → Environment Variables.

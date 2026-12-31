@@ -49,7 +49,7 @@ export const showcase: WorkShowcase = {
     "blocks": [
       {
         "title": "Install",
-        "note": "Installs 0.6.0. If you have 0.5.1 or older: pip install --upgrade schemafit",
+        "note": "Installs 0.6.1. If you have 0.5.1 or older: pip install --upgrade schemafit",
         "command": "pip install schemafit"
       },
       {

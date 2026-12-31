@@ -136,7 +136,7 @@ pip install schemafit
 schemafit lint my-schema.json --provider openai,anthropic,gemini,mistral,cohere
 ```
 
-This installs 0.6.0, which has the corrected rules. `schemafit repair` can still change what a schema accepts, so read every change it lists, and check that a known valid answer still passes.
+This installs 0.6.1, which has the corrected rules. `schemafit repair` can still change what a schema accepts, so read every change it lists, and check that a known valid answer still passes.
 
 **Using schemafit 0.5.1 or older?** Update with `pip install --upgrade schemafit`. The old versions have the old rules, and their `repair` can remove constraints that Anthropic supports or leave a schema that nothing fits.
 

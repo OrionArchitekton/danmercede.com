@@ -32,11 +32,11 @@ test('the guide opens with the correction and the update line, then the story an
 test('the install command names its version, the update and the check after a repair', () => {
   const install = body.indexOf('pip install schemafit');
   const section = body.slice(install, body.indexOf('\n## ', install));
-  assert.ok(section.includes('This installs 0.6.0, which has the corrected rules.'), 'the version is beside the command');
+  assert.ok(section.includes('This installs 0.6.1, which has the corrected rules.'), 'the version is beside the command');
   assert.ok(section.includes('read every change it lists, and check that a known valid answer still passes'), 'repair still needs a check');
   assert.ok(section.includes(UPDATE), 'the update line is in the section of the install command');
   const block = showcase.quickstart.blocks.find((b) => b.command === 'pip install schemafit');
-  assert.match(block?.note ?? '', /^Installs 0\.6\.0\..*0\.5\.1 or older: pip install --upgrade schemafit$/, 'the project page says the same beside the command');
+  assert.match(block?.note ?? '', /^Installs 0\.6\.1\..*0\.5\.1 or older: pip install --upgrade schemafit$/, 'the project page says the same beside the command');
   assert.match(showcase.notice ?? '', /^Using 0\.5\.1 or older\? Update with pip install --upgrade schemafit\./, 'the notice starts with the update');
   assert.match(showcase.notice ?? '', /read every change, and check that a known valid answer still passes\.$/, 'and ends with the check');
 });
