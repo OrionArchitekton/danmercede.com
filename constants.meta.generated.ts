@@ -513,6 +513,19 @@ export const THOUGHTS_META: ThoughtMeta[] = [
 
 export const GUIDES_META: GuideMeta[] = [
   {
+    "title": "How Do You Keep a CI Linter Honest About Its Exit Codes?",
+    "slug": "keep-ci-linter-exit-codes-honest",
+    "date": "2026-12-31",
+    "automated": true,
+    "category": "Developer Tools",
+    "description": "Lessons from the schemafit 0.6.1 fixes: separate bad input from bad schemas, check each input once, and prove a faster rewrite changes nothing.",
+    "lead": "A CI linter is only useful if you can trust its exit code. These are the checks I would put on any lint tool that gates a build, using real fixes from schemafit, an open source JSON Schema linter.",
+    "readingMinutes": 8,
+    "formatLabels": [
+      "Code"
+    ]
+  },
+  {
     "title": "How Do You Publish to PyPI Without Rebuilding What You Reviewed?",
     "slug": "pypi-trusted-publishing-reviewed-bytes",
     "date": "2026-12-17",
