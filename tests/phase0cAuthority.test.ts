@@ -80,6 +80,8 @@ test('D2: IDENTITY_LINE stays verbatim, MeridianArtifactStage demotes .glb and e
 
   const oia = VENTURES.find((v) => v.slug === 'orion-intelligence');
   assert.ok(oia);
+  // The agency offers; the page does not say that it helped.
+  assert.equal(oia.description, 'Orion Intelligence Agency offers fixed-scope website and workflow improvements that small and mid-sized businesses can own and maintain.');
   assert.match(oia.operatingConstraints, /Readiness Scan/i);
   assert.match(oia.operatingConstraints, /zero forced monthly retainers/i);
   assert.doesNotMatch(oia.operatingConstraints, /No public package price list/i);
