@@ -224,7 +224,7 @@ test('tamper detection: editing ANY visible or metadata field invalidates a prio
     assert.deepEqual(
       publishableCases([mutated], { VERCEL_ENV: 'preview' }).map((c: { slug: string }) => c.slug),
       ['fixture-case'],
-      `${label}: preview build keeps case visible for Dan re-review`,
+      `${label}: preview build keeps case visible for re-review`,
     );
   }
 });

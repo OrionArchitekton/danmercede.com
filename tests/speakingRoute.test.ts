@@ -72,8 +72,8 @@ test('/speaking separates delivered NODES 2026 from accepted OpsWorld 2027, remo
   const html = renderToStaticMarkup(
     React.createElement(MemoryRouter, { initialEntries: ['/speaking'] }, React.createElement(SpeakingView)),
   );
-  // n1956 (Dan 2026-12-18) supersedes the W1 zero-pricing ruling for one block only:
-  // fee bands may show dollar ranges inside #workshop-fee-bands once Dan sets them.
+  // Prices stay off this page, with one block as the exception (2026-12-18):
+  // fee bands may show dollar ranges inside #workshop-fee-bands once they are set.
   // Everywhere else on the page, and in CORPORATE_WORKSHOPS, prices stay out.
   const htmlWithoutPnl = html
     .replace(/<section[^>]*id="workshop-fee-bands"[\s\S]*?<\/section>/, '')
@@ -88,4 +88,14 @@ test('/speaking separates delivered NODES 2026 from accepted OpsWorld 2027, remo
   assert.ok(fs.existsSync(path.join(root, 'public', 'assets', 'Speaking_One_Sheet.pdf')));
   assert.ok(!LONG_DASH_RE.test(fs.readFileSync(path.join(root, 'speakingData.ts'), 'utf8')));
   assert.ok(!LONG_DASH_RE.test(speakingSrc));
+});
+
+// The line above the talks promises only what every talk has.
+test('the line above the conference talks promises open-source artifacts and no backup recording', () => {
+  const html = renderToStaticMarkup(
+    React.createElement(MemoryRouter, { initialEntries: ['/speaking'] }, React.createElement(SpeakingView)),
+  );
+  const talks = html.match(/<section aria-labelledby="signature-talks-heading"[\s\S]*?<\/section>/)?.[0] ?? '';
+  assert.match(talks, /<\/h2><p[^>]*>Every talk comes with open-source artifacts you can run yourself\.<\/p>/);
+  assert.doesNotMatch(talks, /backup recording/i);
 });

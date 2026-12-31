@@ -37,8 +37,8 @@ export const showcase: WorkShowcase = {
   "cta": {
     "primaryLabel": "View on GitHub",
     "primaryUrl": "https://github.com/OrionArchitekton/failclosed",
-    "secondaryLabel": "Read the v0.2.0 release",
-    "secondaryUrl": "https://github.com/OrionArchitekton/failclosed/releases/tag/v0.2.0"
+    "secondaryLabel": "Read the v0.3.0 release",
+    "secondaryUrl": "https://github.com/OrionArchitekton/failclosed/releases/tag/v0.3.0"
   },
   "recordedDemo": {
     "slug": "failclosed",
@@ -52,7 +52,7 @@ export const showcase: WorkShowcase = {
   },
   "quickstart": {
     "heading": "Quickstart",
-    "intro": "Requires Python 3.9+ and the gh CLI (authenticated). Reviewer overrides via failclosed.toml require Python 3.11+. Self-contained; no file outside the repo is required to run.",
+    "intro": "Requires Python 3.9+, the gh CLI (authenticated) and, for the default reviewer, the Codex CLI. Reviewer overrides via failclosed.toml require Python 3.11+. Self-contained; no file outside the repo is required to run.",
     "blocks": [
       {
         "title": "Clone",
@@ -147,11 +147,11 @@ export const showcase: WorkShowcase = {
       },
       {
         "title": "The reviewer is a seam, not a vendor",
-        "body": "reviewer_command receives the review prompt on stdin and returns output on stdout (structured JSON, JSON-in-prose, or rendered text). Any command honoring the contract works. The product is not the reviewer; it is the gate that distrusts it."
+        "body": "reviewer_command receives the review prompt on stdin and returns output on stdout (structured JSON or rendered text). Any command honoring the contract works. The product is not the reviewer; it is the gate that distrusts it."
       },
       {
         "title": "Deterministic and self-contained",
-        "body": "Python 3.9+ and the gh CLI; no file outside the repo is required to run. One path, no advisory fallback. The deterministic status is exactly what a merge gate (a post-push hook or CI job) consumes."
+        "body": "Python 3.9+, the gh CLI and, for the default reviewer, the Codex CLI; no file outside the repo is required to run. One path, no advisory fallback. The deterministic status is exactly what a merge gate (a post-push hook or CI job) consumes."
       },
       {
         "title": "A narrow, runnable demonstration",
@@ -166,8 +166,8 @@ export const showcase: WorkShowcase = {
       "primary": true
     },
     {
-      "label": "v0.2.0 release",
-      "url": "https://github.com/OrionArchitekton/failclosed/releases/tag/v0.2.0",
+      "label": "v0.3.0 release",
+      "url": "https://github.com/OrionArchitekton/failclosed/releases/tag/v0.3.0",
       "primary": true
     },
     {

@@ -1076,7 +1076,7 @@ const RunnableProofCallout = () => (
         </span>
         <span className="inline-flex items-center gap-2">
           <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true"></span>
-          Public. Runnable in two minutes. Receipt-backed.
+          Public. Runnable locally. Produces a decision report.
         </span>
       </p>
 
@@ -1549,7 +1549,7 @@ const ResourcesPage = () => {
           </div>
           <section id="gate-simulator" aria-labelledby="gate-simulator-heading" className={`mb-14 ${PROOF_ANCHOR_OFFSET}`}>
             <h3 id="gate-simulator-heading" className={`mb-2 text-2xl font-medium text-white ${PROOF_ANCHOR_OFFSET}`}>See fail-closed execution in action</h3>
-            <p className="mb-5 text-sm text-slate-300">Interactive example. Compare advisory and gated decisions and inspect the simulated receipt.</p>
+            <p className="mb-5 text-sm text-slate-300">Interactive example. Compare advisory and gated decisions and inspect the simulated result.</p>
             <GateSimulator />
             <p className="mt-5 text-sm text-slate-300">
               Run the real engine locally:{' '}
@@ -3047,7 +3047,7 @@ const ConnectPage = () => {
   usePageMeta();
   const { hash, search } = useLocation();
   const navigate = useNavigate();
-  // The recruiter fast-track moved to /roles (Dan n1863); forward the old anchor,
+  // The recruiter fast-track moved to /roles; forward the old anchor,
   // keeping any campaign tags (the analytics redactor filters them).
   useEffect(() => {
     if (hash === '#recruiter-fast-track') navigate({ pathname: '/roles', search }, { replace: true });
@@ -3185,7 +3185,7 @@ const ConnectPage = () => {
   );
 };
 
-// Unlisted recruiter page (Dan n1863): the Recruiter & Role-Fit Fast-Track moved
+// Unlisted recruiter page: the Recruiter & Role-Fit Fast-Track moved
 // here verbatim from /connect, with resume access. Reachable by direct link only:
 // noindex, and never in ROUTE_META, the sitemap, llms.txt, the nav, or the footer.
 const RolesPage = () => {

@@ -44,6 +44,12 @@ test('the one-sheet copy follows the house voice', () => {
   assert.doesNotMatch(text, /[\u2013\u2014\u2015]/, 'no long dashes in public copy');
 });
 
+test('the one-sheet promises no backup demos', () => {
+  const text = source().replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert.ok(text.includes('(90-min sprint and half-day architecture lab).'), 'the formats line is there');
+  assert.doesNotMatch(text, /backup demo/i);
+});
+
 // Give the dates of the earlier work, never a total.
 test('the one-sheet gives no total of years in sales and finance', () => {
   const text = source().replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');

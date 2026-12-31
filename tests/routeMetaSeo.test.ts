@@ -243,6 +243,13 @@ test('search-tuned guides fit the results title and description budget whole', (
   }
 });
 
+// The OpenAI Dot guide is not in the list above: its description uses all 160 characters.
+test('the OpenAI Dot guide title says connected and fits the results line', () => {
+  const m = guideMeta('openai-dot-starts-claude-code-sessions');
+  assert.equal(m.title, 'How I Connected OpenAI Dot to Claude Code | Dan Mercede');
+  assert.ok(m.title.length <= 60, `title is ${m.title.length} chars, over 60`);
+});
+
 test('the capped meta description does not cost the JSON-LD its full text', () => {
   const m = guideMeta(sampleSlug) as ReturnType<typeof guideMeta> & { articleDescription?: string };
   const art = articleNode(`/guides/${sampleSlug}`, m)!;
@@ -259,6 +266,12 @@ test('the Article JSON-LD node carries datePublished, dateModified, and image', 
   assert.match(String(art.datePublished), /^\d{4}-\d{2}-\d{2}$/);
   assert.match(String(art.dateModified), /^\d{4}-\d{2}-\d{2}$/);
   assert.match(String(art.image), /^https:\/\/www\.danmercede\.com\/.+/);
+});
+
+test('the OpenAI Dot guide has a description that fits whole under its title', () => {
+  const m = guideMeta('openai-dot-starts-claude-code-sessions') as ReturnType<typeof guideMeta> & { articleDescription?: string };
+  assert.equal(m.description, "One chat message to my OpenAI Dot starts a real Claude Code session on my Windows PC. How the start works, the checks that keep it narrow, and what isn't built.");
+  assert.equal(m.articleDescription, m.description);
 });
 
 test('the Article headline is the clean title, not the brand-suffixed SEO title', () => {
@@ -417,7 +430,7 @@ test('every static route resolves to its own meta description, within the SERP c
     const { description } = resolveMeta(meta);
     assert.ok(description.trim().length > 0, `${route} has an empty description`);
     assert.ok(description.length <= META_DESCRIPTION_MAX, `${route} description is ${description.length} chars`);
-    if (route === '/ecosystem') continue; // its own description is held for Dan's copy review
+    if (route === '/ecosystem') continue; // its own description is held for a copy review
     const other = seen.get(description);
     assert.equal(other, undefined, `${route} repeats the meta description of ${other}`);
     seen.set(description, route);

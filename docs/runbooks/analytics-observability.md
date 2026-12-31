@@ -50,8 +50,9 @@ turn it on. DNS for both danmercede domains is on **Cloudflare**.
 4. In the same settings, turn OFF "Form interactions" before setting `VITE_BUTTONDOWN_USERNAME`
    (the email signup form). The site sends its own bucketed `cta_click` on submit; GA4's
    automatic `form_start`/`form_submit` would also record started forms and the form's
-   Buttondown destination, which the privacy policy does not describe. Keep the remaining
-   Enhanced measurement signals (scrolls, outbound clicks, site search, etc.) ON.
+   Buttondown destination, which the privacy policy does not describe. Also turn
+   OFF "Site search" (off since 2026-12-29; the privacy page says so). Keep the remaining
+   Enhanced measurement signals (scrolls, outbound clicks, etc.) ON.
 
 ## Step 2 — Wire the ID into Vercel (operator, Vercel dashboard)
 1. Vercel → project **`danmercede-com`** → Settings → Environment Variables.
@@ -73,9 +74,9 @@ turn it on. DNS for both danmercede domains is on **Cloudflare**.
    (dash.cloudflare.com → danmercede.com → DNS → Add record: **TXT**, name `@`,
    content the full `google-site-verification=...` string). *(I can add this for you
    via the Cloudflare API once you paste the token.)* Then click Verify.
-3. Verify the same for **danmercede.online** (one token already present).
-4. In each property: **Sitemaps** → submit `sitemap.xml`
-   (`https://www.danmercede.com/sitemap.xml`, `https://www.danmercede.online/sitemap.xml`).
+3. **danmercede.online** only redirects to this site since 2026-12-05. It needs no
+   step here and has no sitemap of its own. Leave its token in DNS.
+4. **Sitemaps** → submit `https://www.danmercede.com/sitemap.xml`.
 5. Confirm **Settings → Ownership** lists your verification and that Coverage/Pages
    shows the baked routes being read.
 

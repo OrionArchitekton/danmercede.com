@@ -27,10 +27,10 @@ import {
 } from '../speakingData';
 import { OPSWORLD_2027_WORKSHOP, WORKSHOP_PAGES, availabilityNotice, countPendingSlots, type WorkshopPage } from '../workshopData';
 
-// n1956 item 2 (Dan 2026-12-18): /speaking gains workshop fee bands, real
+// Since 2026-12-18 /speaking has workshop fee bands, real
 // testimonials and an embedded talk clip, plus the OpsWorld 2027 companion page.
-// Fee bands and testimonials are gated: nothing renders until Dan sets real,
-// complete values, so no price or quote can be invented by default.
+// Fee bands and testimonials are gated: nothing renders until real,
+// complete values are set, so no price or quote can be invented by default.
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LONG_DASH_RE = /[\u2013\u2014\u2015]/;
@@ -48,7 +48,7 @@ const band = (over: Partial<WorkshopFeeBand> = {}): WorkshopFeeBand => ({
   ...over,
 });
 
-test('fee bands stay hidden while the values are unset (the shipped TODO(Dan) state)', () => {
+test('fee bands stay hidden while the values are unset (the shipped state)', () => {
   assert.ok(WORKSHOP_FEE_BANDS.length > 0, 'expected a fee band slot per private workshop');
   assert.equal(html(React.createElement(WorkshopFeeBands, { bands: [band(), band({ workshopId: 'WORKSHOP-B' })] })), '');
   // A half-filled band is not a band: one bound alone never renders.
@@ -222,13 +222,31 @@ test('the companion page renders the locked facts, carries no placeholder text, 
 });
 
 test('the page says once, in the header, which conference passes include the workshop', () => {
-  // Dan's approved words (2026-12-22); the conference feed lists the PRO and PREMIUM passes.
+  // The approved words (2026-12-22); the conference feed lists the PRO and PREMIUM passes.
   const line = 'Open to PRO and PREMIUM pass holders';
   assert.equal(OPSWORLD_2027_WORKSHOP.event.passNote, line);
   const out = html(React.createElement(WorkshopView, { workshop: OPSWORLD_2027_WORKSHOP }), WORKSHOP_ROUTE);
   const header = out.slice(out.indexOf('<header'), out.indexOf('</header>'));
   assert.ok(header.includes(`>${line}</p>`), 'the pass line is its own paragraph in the header');
   assert.equal(out.split(line).length - 1, 1, 'and appears once');
+});
+
+// Some laptops cannot be repaired in the room, so the page says before the day what to
+// check on Windows and on a Mac. Every command keeps the code look inside the sentence.
+test('the Python check gives the Windows commands and tells Mac users to start days before', () => {
+  const out = html(React.createElement(WorkshopView, { workshop: OPSWORLD_2027_WORKSHOP }), WORKSHOP_ROUTE);
+  const item = out.match(/<li\b[^>]*><strong[^>]*>Python 3\.11\+:<\/strong>[\s\S]*?<\/li>/)?.[0] ?? '';
+  const paragraphs = item.split(/<p\b[^>]*>/).map((part) => part.replace(/<[^>]+>/g, '').replace(/&#x27;/g, "'").trim());
+  assert.deepEqual(paragraphs, [
+    'Python 3.11+: Confirm Python 3.11 or newer works in your terminal. python3 --version (on Windows: py --version, or python --version if py is not found)',
+    "On a Mac, do this a few days before. If a window offers to install the command line developer tools, click Install and let it finish. If python3 --version says 3.9, that is Apple's own copy and too old: install Python from python.org. On a company laptop, ask your IT department for both.",
+  ]);
+  assert.deepEqual(
+    [...item.matchAll(/<code class="[^"]*\bfont-mono\b[^"]*">([^<]*)<\/code>/g)].map((m) => m[1]),
+    ['python3 --version', 'py --version', 'python --version', 'py', 'python3 --version'],
+  );
+  assert.match(item, /<strong[^>]*>On a Mac, do this a few days before\.<\/strong>/);
+  assert.doesNotMatch(item, /`/, 'no raw backtick reaches the page');
 });
 
 // The five open slots, filled or not, in every combination.
@@ -316,6 +334,16 @@ test('the speaker section names the co-facilitator directly under Dan, as plain 
   );
   assert.equal((out.match(/Cooper-Bey/g) ?? []).length, 1, 'named once, with no link, bio or photo');
   assert.doesNotMatch(fs.readFileSync(path.join(root, 'components', 'WorkshopView.tsx'), 'utf8'), /Cooper-Bey|San Diego AI Studio/);
+});
+
+// The check reads the review date. It does not notice other missing fields.
+test('the freshness text promises only what the check reads', () => {
+  const out = html(React.createElement(WorkshopView, { workshop: OPSWORLD_2027_WORKSHOP }), WORKSHOP_ROUTE);
+  assert.ok(
+    out.includes('When a runbook passes its review window, or its date is missing, the check flags it before the next incident turns stale instructions into downtime.</p>'),
+    'the approved sentence closes the paragraph',
+  );
+  assert.doesNotMatch(out, /required fields/);
 });
 
 test('the agenda names all five segments and keeps the 5, 15, 15, 10, 5 minute split', () => {

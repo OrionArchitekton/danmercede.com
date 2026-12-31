@@ -2,7 +2,7 @@
 title: "The Fail-Closed Harness: Gate Agent Actions and Code Merges"
 slug: the-fail-closed-harness
 date: 2026-07-23
-modified: 2026-11-17
+modified: 2026-12-30
 reviewed: 2026-11-17
 image: /assets/guides/fail-closed-harness/three-leg-refusal.webp
 image_alt: "Untrusted input, sensitive access and consequential action converge on supervision or reliable validation in an agent harness."
@@ -97,9 +97,11 @@ Then there is the override, and here I will be exact rather than flattering. Wha
 
 Make the repository enforce the decision. A local review command can produce a result; branch protection or a ruleset must require the appropriate check before the target branch changes. Review the bypass permissions too. GitHub's [required-status-check documentation](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches#require-status-checks-before-merging) accepts `successful`, `skipped` and `neutral` conclusions, so a required check alone does not prove the underlying evaluator ran. Your policy gate must distinguish a completed evaluation from a skipped or missing one.
 
+A required check that cannot start blocks merges too. On December 3, 2026, GitHub's new default stopped mine: `startup_failure`, zero jobs. [How I confirmed and fixed the pull_request_target block](/guides/pull-request-target-blocked-public-repos).
+
 The [failclosed project](/works/failclosed/) makes that distinction explicit. At the [pinned source revision](https://github.com/OrionArchitekton/failclosed/blob/fda838cd0102babd68ea1fce32230fc40911fe1b/README.md#status-codes), `MERGE_READY` requires successful required phases and approving reviews. A reviewer crash, skipped required phase or unparseable result refuses that status. Wiring that result into an enforced repository check remains an integration responsibility; printing `MERGE_READY` does not itself lock a branch.
 
-For review, keep one clean case, one known finding and one evaluator failure. Bind the evidence to the revision being merged. After a new commit, obtain fresh evidence. The [missing-review scenario on Proof](/proof?scenario=failclosed-drift#gate-simulator) illustrates the decision in the browser. It does not query or change GitHub protection.
+For review, keep one clean case, one known finding and one evaluator failure. Bind the evidence to the revision being merged. After a new commit, obtain fresh evidence. The [contradictory-review scenario on Proof](/proof?scenario=failclosed-drift#gate-simulator) illustrates the decision in the browser. It does not query or change GitHub protection.
 
 If the question is whether a prompt or model change preserved agent behavior, start with the [Proctor regression-testing guide](/guides/regression-test-ai-agent-prompt-model-change). Its contract checks supply evidence; the merge or action gate decides whether the consequential step may proceed.
 

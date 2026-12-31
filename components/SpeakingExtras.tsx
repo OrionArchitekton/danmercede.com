@@ -10,7 +10,7 @@ import {
   type WorkshopFeeBand,
 } from '../speakingData';
 
-// /speaking blocks added for n1956 (Dan 2026-12-18). Each one renders nothing
+// The gated /speaking blocks. Each one renders nothing
 // until it has real data: fee bands need both bounds set, testimonials need full
 // attribution and a source, and the clip needs a valid YouTube id.
 

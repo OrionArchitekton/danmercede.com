@@ -539,7 +539,7 @@ test('organizers reach the full speaking kit from the homepage', async () => {
   topics.forEach((topic) => assert.ok(source.includes(topic.textContent!), topic.textContent!));
 });
 
-test('Proof hosts the simulator after checkable evidence with a receipt in the initial HTML', async () => {
+test('Proof hosts the simulator after checkable evidence with a report in the initial HTML', async () => {
   const document = new JSDOM((await loadRender())('/proof')).window.document;
   const demo = document.getElementById('gate-simulator');
   const evidence = document.getElementById('evidence');
@@ -547,7 +547,7 @@ test('Proof hosts the simulator after checkable evidence with a receipt in the i
   assert.ok(evidence.compareDocumentPosition(demo) & document.defaultView!.Node.DOCUMENT_POSITION_FOLLOWING);
   assert.match(demo.textContent ?? '', /Interactive example/);
   assert.equal(demo.querySelectorAll('button[aria-pressed]').length, 5);
-  assert.ok([...demo.querySelectorAll('pre')].some((pre) => pre.textContent?.includes('"decision"')));
+  assert.ok([...demo.querySelectorAll('pre')].some((pre) => pre.textContent?.includes('"status": "FINDINGS_REMAIN"')));
   assert.ok(demo.querySelector('a[href="#evidence"]'));
   assert.ok(document.querySelector('#runnable-proof a[href="#gate-simulator"]'));
   for (const tier of PROOF_EVIDENCE) {
@@ -638,7 +638,7 @@ test('/proof anchor targets clear both sticky bars on a jump', () => {
   }
 });
 
-// Dan n1863: the recruiter fast-track left the homepage and /connect for the
+// The recruiter fast-track left the homepage and /connect for the
 // unlisted /roles page. Checked on the files the build ships.
 test('built /roles ships the recruiter content, noindex, with no canonical and no route JSON-LD', () => {
   const html = fs.readFileSync(fileFor('/roles'), 'utf8');
@@ -665,7 +665,7 @@ test('built homepage and /connect no longer carry the recruiter fast-track; /con
   assert.doesNotMatch(connect, /recruiter-fast-track|Recruiter & Role-Fit|Dan_Mercede_Resume\.pdf/);
   const order = ['AI reliability audits and advisory', 'Speaking and workshops', 'Open source and collaboration'].map((l) => connect.indexOf(l));
   assert.ok(order.every((i) => i >= 0), `all three lead intents render, got ${order}`);
-  assert.deepEqual([...order].sort((a, b) => a - b), order, 'the lead intents render in Dan\'s order');
+  assert.deepEqual([...order].sort((a, b) => a - b), order, 'the lead intents render in the fixed order');
   const sitemap = fs.readFileSync(path.join(buildDir, 'sitemap.xml'), 'utf8');
   assert.doesNotMatch(sitemap, /\/roles\b/, 'the built sitemap leaves /roles out');
   assert.doesNotMatch(fs.readFileSync(path.join(buildDir, 'llms.txt'), 'utf8'), /\/roles\b/);

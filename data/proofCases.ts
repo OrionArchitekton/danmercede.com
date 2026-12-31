@@ -63,7 +63,7 @@ export interface ProofCaseHashFields {
 }
 
 // Canonical LF-normalized JSON payload over every visible and metadata case field,
-// excluding `reviewed` and `reviewedSha256` so adding Dan's review stamp does not
+// excluding `reviewed` and `reviewedSha256` so adding the review stamp does not
 // alter the digest. Must stay byte-identical to canonicalCasePayload in
 // scripts/compileCases.mjs.
 export function canonicalCaseHashPayload(entry: ProofCaseHashFields): string {

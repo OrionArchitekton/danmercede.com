@@ -183,13 +183,13 @@ export const AI_RELIABILITY_BRIDGE = {
   href: resolveTrackBBridgeHref(),
 } as const;
 
-// Offer path (Dan n1956 item 1, 2026-12-18; a CONVERSION change, not a discovery
-// intervention). Every commercial CTA on the hub (offer, hire, audit, readiness)
+// Offer path (2026-12-18; a CONVERSION change, not a discovery intervention).
+// Every commercial CTA on the hub (offer, hire, audit, readiness)
 // routes through AI_RELIABILITY_BRIDGE.href, so the Track B flag moves them together.
 // The audit facts are quoted verbatim from
 // https://www.orionintelligenceagency.com/ai-reliability as read 2026-12-18T16:48Z.
 // OIA owns the offer; when that page changes, change these with it.
-// TODO(Dan): confirm with OIA (via master) that the hub may state the price and the
+// TODO: confirm with OIA that the hub may state the price and the
 // delivery window; if not, drop `price` and `terms` from the live line.
 export const AI_RELIABILITY_AUDIT = {
   name: '1-Workflow AI Reliability Audit',
@@ -384,8 +384,8 @@ export const PRIMARY_VENTURES = ['Cosmocrat', 'Orion Intelligence Agency'];
 
 // /about: the factual operating biography (2026-09-29 site audit). /about is an
 // identity-only surface (tests/contentBoundary.test.ts): who Dan is and what he
-// has done, never call-to-action copy. Operating facts mirror the Dan-confirmed
-// master profile in dan-mercede-careers; recognition reuses the verified SPEAKING
+// has done, never call-to-action copy. Operating facts mirror the
+// confirmed profile; recognition reuses the verified SPEAKING
 // entry and the UiPath finalist source already cited on /proof.
 export const ABOUT_BIO = {
   lead: "Operator first, then builder. I build AI workflows with clear ownership: the first working version, then the tools, controls, and handoffs that keep it running.",
@@ -458,7 +458,7 @@ export const CONTACT_INTENTS: {
   subject?: string;
   href?: string;
 }[] = [
-  // Order is Dan's n1863 call: AI reliability audits and advisory first, then
+  // Fixed order: AI reliability audits and advisory first, then
   // speaking and workshops, then open source. Role inquiries stay last; the
   // recruiter fast-track lives on the unlisted /roles page.
   {
@@ -1258,7 +1258,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          '1,410 tests pass in CI across 7 public repositories: schemafit 780, orion-skills 210, notary 159, reprise 105, mcp-context-budget 56, standing-questions 55, fork-around-find-out 45, read 2026-12-23.',
+          '1,465 tests pass in CI across 7 public repositories: schemafit 831, orion-skills 210, notary 163, reprise 105, mcp-context-budget 56, standing-questions 55, fork-around-find-out 45, read 2026-12-29.',
         // Names the test workflow, because the newest green run on main can be
         // GitHub's own dependency-graph job, which runs no tests. Then it
         // extracts the per-repo pass counts from each run log rather than only
@@ -1271,16 +1271,16 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'failclosed defines 154 test functions across its 5 test files, read 2026-12-22.',
+          'failclosed defines 200 test functions across its 7 test files, read 2026-12-29.',
         verify:
-          '(bad=0; for f in test_graphql_helpers.py test_parse_codex_output.py test_resolve_bot_threads.py test_run_review_pipeline.py test_three_way_proof.py; do if t=$(gh api -H \'Accept: application/vnd.github.raw\' repos/OrionArchitekton/failclosed/contents/$f 2>/dev/null); then echo "$f $(printf \'%s\' "$t" | grep -cE \'^[[:space:]]*def test_\')"; else echo "$f UNKNOWN"; bad=1; fi; done; exit $bad)',
+          '(bad=0; for f in test_exit_code.py test_graphql_helpers.py test_parse_codex_output.py test_resolve_bot_threads.py test_review_commit.py test_run_review_pipeline.py test_three_way_proof.py; do if t=$(gh api -H \'Accept: application/vnd.github.raw\' repos/OrionArchitekton/failclosed/contents/$f 2>/dev/null); then echo "$f $(printf \'%s\' "$t" | grep -cE \'^[[:space:]]*def test_\')"; else echo "$f UNKNOWN"; bad=1; fi; done; exit $bad)',
         verifyKind: 'command',
         sources: ['https://github.com/OrionArchitekton/failclosed'],
       },
       {
         kind: 'check',
         claim:
-          'schemafit publishes 7 released versions on PyPI, 0.1.0 through 0.6.0, MIT licensed, read 2026-12-23.',
+          'schemafit publishes 8 released versions on PyPI, 0.1.0 through 0.6.1, MIT licensed, read 2026-12-29.',
         verify:
           'curl -s https://pypi.org/pypi/schemafit/json | python3 -c "import json,sys;d=json.load(sys.stdin);print(sorted(d[\'releases\']), d[\'info\'][\'license\'])"',
         verifyKind: 'command',
@@ -1330,7 +1330,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          "failclosed's enforcement contract is runnable by any stranger: a fresh clone passes its suite of 206 tests, which includes tests asserting that unparseable and schema-invalid reviewer output blocks a MERGE_READY verdict, read 2026-12-22.",
+          "failclosed's enforcement contract is runnable by any stranger: a fresh clone passes its suite of 354 tests, which includes tests asserting that unparseable and schema-invalid reviewer output blocks a MERGE_READY verdict, read 2026-12-29.",
         verify:
           "git clone --depth 1 https://github.com/OrionArchitekton/failclosed && cd failclosed && python3 -m venv .venv && .venv/bin/pip install -q pytest && .venv/bin/python -m pytest -o addopts='' -q",
         verifyKind: 'command',
@@ -1436,7 +1436,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'Orion Intelligence Agency, the consulting lane I operate, publishes 31 individually addressable insight articles on its live site, each listed in the public sitemap, read 2026-12-22.',
+          'Orion Intelligence Agency, the consulting lane I operate, publishes 32 individually addressable insight articles on its live site, each listed in the public sitemap, read 2026-12-25.',
         verify:
           "curl -s https://www.orionintelligenceagency.com/sitemap-0.xml | grep -c 'insights/'",
         verifyKind: 'command',
@@ -1531,7 +1531,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
 export const PRIVACY_SECTIONS: { heading: string; body: string }[] = [
   {
     heading: '1. General',
-    body: 'This page says what danmercede.com collects, who receives it, how long it is kept, and what you can turn off. Effective December 22, 2026. When I change this page, I change that date and say here what changed. What changed: section 6 no longer lists a postal address.',
+    body: 'This page says what danmercede.com collects, who receives it, how long it is kept, and what you can turn off. Effective December 31, 2026. When I change this page, I change that date and say here what changed. What changed: section 6 no longer lists a postal address. Changed on December 29, 2026: the site search setting of Google Analytics is switched off.',
   },
   {
     heading: '2. Data Collection',
@@ -1539,7 +1539,7 @@ export const PRIVACY_SECTIONS: { heading: string; body: string }[] = [
   },
   {
     heading: '3. Analytics and Cookies',
-    body: 'This site uses Google Analytics 4 to count page views and these interactions: clicking the email link, clicking the LinkedIn link, clicking Contact triage, Speaking inquiry links, or Orion Intelligence Agency Readiness Scan links, running the gate simulator (which records the scenario and whether it was a clean run or a failure), clicking any link to Contact, Speaking, Orion Intelligence Agency, or email (which records the page section and the link label shown on this site), choosing Contact in the site search, submitting the email signup form (which records the page section and that the form was sent, never the address you typed), using the buttons of the contact form (which records the button and the topic), and following links from a guide to another guide, a project, an example, the simulator, the newsletter, Contact, or Orion Intelligence Agency. The click events I added record which guide or link you clicked, what kind of page it leads to, its path, and where on this site you clicked. They leave out the link\'s query string and fragment, your email address, and anything you typed into a form. Google\'s own record of a link to another site holds the link\'s address, including its query string. The events I added measure clicks and form submissions, not completed subscriptions or inquiries. Google Analytics also records some actions on its own: scrolling to the bottom of a page, opening a link to another site (with the address of that link), downloading a file, how long a page is in view, and search words when a page address contains them. It also receives information about your browser and device, such as the type of device and the screen size, and an approximate location, such as your city, worked out from your IP address. If a page fails to start cleanly in your browser, it also sends a technical error report that carries only the page address. Google Analytics sets first-party cookies to tell visits apart; they last up to two years unless you delete them. IP anonymization is on, and advertising storage, ad personalization, and ad user data are turned off. Page views record the address and title of the page, campaign tags, and the page you came from; any other part of a page address\'s query string is removed before it is sent. This site also uses Cloudflare Web Analytics, which uses no cookies and stores nothing in your browser, to count page views and measure how fast pages load; Cloudflare receives each page address as your browser reports it, including any query string, and the address of the page you came from. If the name of the site you came from seems to contain a phone number or an email address, Google Analytics gets "(redacted)" instead, and Cloudflare Web Analytics does not load on that page. I do not use advertising cookies, and I do not sell analytics data or share it for advertising. My Google Analytics settings do let Google use the data for technical support. They also let Google mix it with data from many other sites and apps, so that it does not identify you, and use the result to create features and reports about whole industries.',
+    body: 'This site uses Google Analytics 4 to count page views and these interactions: clicking the email link, clicking the LinkedIn link, clicking Contact triage, Speaking inquiry links, or Orion Intelligence Agency Readiness Scan links, running the gate simulator (which records the scenario and whether it was a clean run or a failure), clicking any link to Contact, Speaking, Orion Intelligence Agency, or email (which records the page section and the link label shown on this site), choosing Contact in the site search, submitting the email signup form (which records the page section and that the form was sent, never the address you typed), using the buttons of the contact form (which records the button and the topic), and following links from a guide to another guide, a project, an example, the simulator, the newsletter, Contact, or Orion Intelligence Agency. The click events I added record which guide or link you clicked, what kind of page it leads to, its path, and where on this site you clicked. They leave out the link\'s query string and fragment, your email address, and anything you typed into a form. Google\'s own record of a link to another site holds the link\'s address, including its query string. The events I added measure clicks and form submissions, not completed subscriptions or inquiries. Google Analytics also records some actions on its own: scrolling to the bottom of a page, opening a link to another site (with the address of that link), downloading a file, and how long a page is in view. It also receives information about your browser and device, such as the type of device and the screen size, and an approximate location, such as your city, worked out from your IP address. If a page fails to start cleanly in your browser, it also sends a technical error report that carries only the page address. Google Analytics sets first-party cookies to tell visits apart; they last up to two years unless you delete them. IP anonymization is on, and advertising storage, ad personalization, and ad user data are turned off. Page views record the address and title of the page, campaign tags, and the page you came from; any other part of a page address\'s query string is removed before it is sent. This site also uses Cloudflare Web Analytics, which uses no cookies and stores nothing in your browser, to count page views and measure how fast pages load; Cloudflare receives each page address as your browser reports it, including any query string, and the address of the page you came from. If the name of the site you came from seems to contain a phone number or an email address, Google Analytics gets "(redacted)" instead, and Cloudflare Web Analytics does not load on that page. I do not use advertising cookies, and I do not sell analytics data or share it for advertising. My Google Analytics settings do let Google use the data for technical support. They also let Google mix it with data from many other sites and apps, so that it does not identify you, and use the result to create features and reports about whole industries.',
   },
   {
     heading: '4. Your Choices',

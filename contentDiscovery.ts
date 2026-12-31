@@ -76,7 +76,7 @@ export const GUIDE_JOURNEYS: Record<string, GuideJourney> = {
     example: {
       href: '/proof?scenario=failclosed-drift#gate-simulator',
       title: 'Inspect a simulated merge refusal',
-      description: 'Compare advisory checks with a required gate and inspect the illustrative decision receipt.',
+      description: 'Compare advisory checks with a required gate and inspect the illustrative decision report.',
     },
   },
   'agent-built-infrastructure-you-can-trust': { read: 'the-fail-closed-harness', work: 'failclosed' },
@@ -89,7 +89,7 @@ export const GUIDE_JOURNEYS: Record<string, GuideJourney> = {
     example: {
       href: '/proof?scenario=failclosed-drift#gate-simulator',
       title: 'Inspect a fail-closed approval gate',
-      description: 'Compare an advisory pass with a deterministic gate and decision receipt before an outbound send executes.',
+      description: 'Compare an advisory pass with a deterministic gate and decision report before an outbound send executes.',
     },
   },
   'why-llm-schemas-get-rejected': { read: 'regression-test-ai-agent-prompt-model-change', work: 'schemafit' },
@@ -106,6 +106,7 @@ export const GUIDE_JOURNEYS: Record<string, GuideJourney> = {
   'pull-request-target-blocked-public-repos': { read: 'the-fail-closed-harness', work: 'failclosed' },
   'plugin-marketplace-listing-prep': { read: 'done-needs-a-receipt', work: 'proctor' },
   'pypi-trusted-publishing-reviewed-bytes': { read: 'plugin-marketplace-listing-prep', work: 'proctor' },
+  'keep-ci-linter-exit-codes-honest': { read: 'pypi-trusted-publishing-reviewed-bytes', work: 'proctor' },
 };
 
 export function guideJourney(slug: string) {
