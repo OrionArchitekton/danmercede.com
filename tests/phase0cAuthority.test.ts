@@ -233,6 +233,7 @@ test('Decisions H, D, and I: verified UiPath 31/203 finalist framing without pri
   ];
   for (const [label, text] of uipathSurfaces) {
     assert.match(text, /31 finalists from 203 judged submissions/, `${label} must use verified UiPath 31/203 finalist wording`);
+    assert.doesNotMatch(text, /203 judged submissions, Track 3/, `${label}: 31 is the number for all tracks together`);
     assert.match(text, /no finale presentation or prize/i, `${label} must explicitly state no finale presentation or prize`);
     assert.doesNotMatch(
       text,

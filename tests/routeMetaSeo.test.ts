@@ -439,6 +439,6 @@ test('every static route resolves to its own meta description, within the SERP c
 
 test('the Tesla guide has a description that fits whole under its title', () => {
   const m = guideMeta('tesla-grok-starts-claude-code-on-home-pc') as ReturnType<typeof guideMeta> & { articleDescription?: string };
-  assert.equal(m.description, 'From the car, I asked Grok to have Grok Bot start Claude Code on my home PC. An answer came back, but not by the route I named. What the records show.');
+  assert.equal(m.description, 'From the car, I asked Grok to have Grok Bot start Claude Code on my home PC. An answer came back. What the records show.');
   assert.equal(m.articleDescription, m.description);
 });
