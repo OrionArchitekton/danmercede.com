@@ -81,4 +81,6 @@ test('the localfiscal page says which files belong in a backup', async () => {
     'Everything stays on your machine. Your ledger is one sqlite file; receipt originals, invoice PDFs and reports are separate files, so back up all of them. Optional local Ollama vision',
   ]) assert.ok(text.includes(words), `missing on the page: ${words}`);
   assert.doesNotMatch(text, /(everything|all)[^.]{0,40} in (a|your|one)[^.]{0,20} sqlite file/i, 'not everything is in the ledger file');
+  // Optional vision sends the receipt image to the address the user enters; it can be another computer.
+  assert.doesNotMatch(text, /(data never|nothing) leaves/i, 'no promise for the optional vision');
 });
