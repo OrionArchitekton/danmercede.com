@@ -24,7 +24,7 @@ export const showcase: WorkShowcase = {
   },
   "whatItDoes": {
     "heading": "What it does",
-    "body": "It does not guess. The agent proposes an action, and instead of running it for real, the gateway runs it inside a disposable Daytona sandbox seeded with a representative workspace. It then measures the exact blast radius: files created, modified, and deleted, network egress, and whether the action read a seeded honeytoken, which is caught even when the secret leaves in a request body rather than on stdout. A fail-closed policy engine turns that measurement into ALLOW, QUARANTINE, or BLOCK. Only an ALLOW is cleared to run for real. If the run cannot be measured, the action is blocked, never guessed."
+    "body": "It does not guess. The agent proposes an action, and instead of running it for real, the gateway runs it inside a disposable Daytona sandbox seeded with a representative workspace. It then measures the blast radius it can see: files created, modified, and deleted, network egress, and whether the action read a seeded honeytoken, which is caught even when the secret leaves in a request body rather than on stdout. A fail-closed policy engine turns that measurement into ALLOW, QUARANTINE, or BLOCK. Only an ALLOW is cleared to run for real. If the run returns no reading, the action is blocked. Known limit: it sees network calls only through curl, wget, and nc, and files only in the workspace, /etc, and /var/tmp. Anything else goes unseen and can still get an ALLOW, so do not use this prototype as your only protection."
   },
   "cta": {
     "primaryLabel": "View on GitHub",
@@ -102,7 +102,7 @@ export const showcase: WorkShowcase = {
       },
       {
         "title": "Measured, not inferred",
-        "body": "The verdict comes from what the action actually did in a throwaway world, not from reading the command string and guessing intent."
+        "body": "The verdict comes from what the action actually did in a throwaway world, not from reading the command string and guessing intent. Without a Daytona key, the demo mode reads the command text instead."
       },
       {
         "title": "Decide-only by design",

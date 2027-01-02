@@ -28,6 +28,19 @@ test('reference architectures never claim to enforce or guarantee compliance', (
   }
 });
 
+// The gateway sees network calls through three programs and files in three places. The page must
+// say so, because everything else can still get an ALLOW.
+test('the Fork Around & Find Out page names the limits of its measurement', async () => {
+  const { default: page } = await import('../data/fork-around-find-out');
+  const text = JSON.stringify(page);
+  for (const words of [
+    'It then measures the blast radius it can see: files created, modified, and deleted, network egress, and whether',
+    'If the run returns no reading, the action is blocked. Known limit: it sees network calls only through curl, wget, and nc, and files only in the workspace, /etc, and /var/tmp. Anything else goes unseen and can still get an ALLOW, so do not use this prototype as your only protection.',
+    'guessing intent. Without a Daytona key, the demo mode reads the command text instead.',
+  ]) assert.ok(text.includes(words), `missing on the page: ${words}`);
+  assert.doesNotMatch(text, /exact blast radius|never guessed/i, 'the measurement is neither exact nor complete');
+});
+
 test('the legal notice separates site content from open-source licenses', () => {
   const app = read('App.tsx');
   const legal = app.slice(app.indexOf('const LegalPage'), app.indexOf('const PrivacyPage'));
