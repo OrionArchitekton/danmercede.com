@@ -324,6 +324,14 @@ test('the night-chopper page is labelled a personal project and leaves out the p
   assert.deepEqual(blocks[1], { title: 'Start it again later', note: 'in the night-chopper folder', command: start });
 });
 
+// The checks look at fields and at rules between them, not at the answers of the old model.
+test('the proctor page says what the checks do not compare', () => {
+  const text = JSON.stringify(getWorkShowcaseSsr('proctor')!);
+  const words = "Proctor checks fields and hard rules, such as line items summing to the total. It does not compare with the old model's answers: a wrong vendor that looks tidy passes.";
+  assert.ok(text.includes(words), `missing on the page: ${words}`);
+  assert.doesNotMatch(text, /guard money and identity/i, 'no check knows the right vendor');
+});
+
 test('every showcase picture exists, has alt text and real dimensions, and loads without layout shift', () => {
   const withPictures = WORKS_SHOWCASE_SUMMARIES.map((s) => getWorkShowcaseSsr(s.slug)!).filter((s) => s.gallery);
   assert.ok(withPictures.some((s) => s.slug === 'night-chopper'), 'guards against a vacuous pass');
