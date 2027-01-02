@@ -296,7 +296,7 @@ export const showcase: WorkShowcase = {
       },
       {
         "title": "Honest, never a false PASS",
-        "body": "config-apply binds each lock to its config by fingerprint and reports PARTIAL (not a fake PASS) when a command-discovered server cannot be statically enforced. Secret audits redact values; reports never print literal secrets."
+        "body": "config-apply binds each lock to its config by fingerprint and reports PARTIAL (not a fake PASS) when a command-discovered server cannot be statically enforced. Secret audits redact values. A lock file keeps each server's start options as they are, so keep secrets out of them."
       }
     ]
   },

@@ -213,6 +213,14 @@ test('every /works/<slug>/ route renders deterministically via SSR with valid he
   }
 });
 
+// Audits redact values, but a lock file carries the start options of a server unchanged.
+test('the mcp-context-budget page says that a lock file keeps start options', () => {
+  const text = JSON.stringify(getWorkShowcaseSsr('mcp-context-budget')!);
+  const words = "Secret audits redact values. A lock file keeps each server's start options as they are, so keep secrets out of them.";
+  assert.ok(text.includes(words), `missing on the page: ${words}`);
+  assert.doesNotMatch(text, /never print literal secrets/i, 'a lock file can carry one');
+});
+
 test('retired slugs resolve to /works redirect via WorkShowcasePage', () => {
   for (const slug of ['whisperways', 'rekindle']) {
     const r = findRetiredWorkRedirect(slug);
