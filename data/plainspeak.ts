@@ -177,7 +177,7 @@ export const showcase: WorkShowcase = {
       },
       {
         "title": "Honest about its limits",
-        "body": "Plainspeak helps a person understand a document. It is explicitly not legal, medical, or financial advice, and it says so in the UI and inside the model guardrail. It does not store your documents; each request is processed, returned, and discarded, nothing is persisted."
+        "body": "Plainspeak helps a person understand a document. It is explicitly not legal, medical, or financial advice, and it says so in the UI and inside the model guardrail. The app itself stores no documents, but it sends them to Anthropic, whose own retention rules apply."
       },
       {
         "title": "Testable without a key",
@@ -284,7 +284,7 @@ export const showcase: WorkShowcase = {
     {
       "label": "Document Persistence",
       "value": "0 Bytes",
-      "detail": "Processed server-side per request, returned, and immediately discarded."
+      "detail": "The app itself stores nothing. The text goes to Anthropic for the answer."
     },
     {
       "label": "JSON Output Contract",

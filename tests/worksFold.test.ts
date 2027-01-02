@@ -267,6 +267,16 @@ test('failclosed and orion-skills static social card, favicon, and webmanifest a
 
 // Live audit 2026-12-05: www.agentskills.io has no DNS record, so the link
 // was dead; the apex host serves the Agent Skills overview.
+// The app keeps nothing, but the text of a document leaves it: Anthropic answers.
+test('the plainspeak page says where a document goes', () => {
+  const text = JSON.stringify(getWorkShowcaseSsr('plainspeak')!);
+  for (const words of [
+    'The app itself stores no documents, but it sends them to Anthropic, whose own retention rules apply.',
+    'The app itself stores nothing. The text goes to Anthropic for the answer.',
+  ]) assert.ok(text.includes(words), `missing on the page: ${words}`);
+  assert.doesNotMatch(text, /nothing is persisted|immediately discarded/i, 'the app cannot speak for Anthropic');
+});
+
 test('the orion-skills Agent Skills link points at a host that resolves', () => {
   const link = WORKS_SHOWCASE_BY_SLUG['orion-skills'].links.find((l) => /agent skills/i.test(l.label));
   assert.ok(link, 'the orion-skills showcase links to the Agent Skills overview');
