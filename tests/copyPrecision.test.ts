@@ -17,6 +17,15 @@ const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
  * - Scaffolding: remove the unused AI Studio API-key defines.
  */
 
+// The library ships the skill, not the hook that would block a write.
+test('the orion-skills page does not promise a lock', async () => {
+  const { default: page } = await import('../data/orion-skills');
+  const text = JSON.stringify(page);
+  const words = 'Declares and self-audits write scope. A habit, not a lock: the blocking hook is not included. For infra';
+  assert.ok(text.includes(words), `missing on the page: ${words}`);
+  assert.doesNotMatch(text, /blocks out-of-scope writes/i, 'nothing in the library blocks a write');
+});
+
 test('reference architectures never claim to enforce or guarantee compliance', () => {
   assert.ok(CASE_STUDIES.length > 0);
   for (const study of CASE_STUDIES) {

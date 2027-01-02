@@ -97,7 +97,7 @@ export const showcase: WorkShowcase = {
     },
     {
       "name": "scope-guard",
-      "description": "Declares and self-audits write scope; with a paired hook, blocks out-of-scope writes mechanically. For infra or multi-file work that must stay inside a boundary."
+      "description": "Declares and self-audits write scope. A habit, not a lock: the blocking hook is not included. For infra or multi-file work that must stay inside a boundary."
     },
     {
       "name": "ship",
