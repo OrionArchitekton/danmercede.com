@@ -348,3 +348,16 @@ test('no works page claims an open-source license for the site itself', () => {
     assert.doesNotMatch(getWorkShowcaseSsr(summary.slug)!.footerNote, /site code/i, `${summary.slug}: footer`);
   }
 });
+
+// The search runs with one configured token for everybody, so an answer can show more than
+// the person who asks may see.
+test('the quorum page says whose permissions the search uses', () => {
+  const page = getWorkShowcaseSsr('quorum')!;
+  const text = JSON.stringify(page);
+  for (const words of [
+    'Answers are permalink-cited. Search uses the permissions of one configured account, not of each asker, so connect one that sees only what everybody may see.',
+    'permalink-cited replies drawn from fresh context.',
+    'Sourced, permalink-cited replies from fresh context.',
+  ]) assert.ok(text.includes(words), `missing on the page: ${words}`);
+  assert.doesNotMatch(text, /each user's own permissions|permission-scoped/i, 'the search does not know who asks');
+});
