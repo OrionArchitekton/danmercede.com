@@ -39,3 +39,15 @@ test('the legal notice separates site content from open-source licenses', () => 
 test('the unused AI Studio API-key defines are gone', () => {
   assert.doesNotMatch(read('vite.config.ts'), /GEMINI_API_KEY|process\.env\.API_KEY/);
 });
+
+// Only the ledger is one sqlite file. Someone who saves nothing else loses the receipt
+// originals, the invoice PDFs and the reports.
+test('the localfiscal page says which files belong in a backup', async () => {
+  const { default: page } = await import('../data/localfiscal');
+  const text = JSON.stringify(page);
+  for (const words of [
+    'and produce signed reports: everything stays on your machine.',
+    'Everything stays on your machine. Your ledger is one sqlite file; receipt originals, invoice PDFs and reports are separate files, so back up all of them. Optional local Ollama vision',
+  ]) assert.ok(text.includes(words), `missing on the page: ${words}`);
+  assert.doesNotMatch(text, /(everything|all)[^.]{0,40} in (a|your|one)[^.]{0,20} sqlite file/i, 'not everything is in the ledger file');
+});

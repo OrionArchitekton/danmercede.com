@@ -93,7 +93,7 @@ export const showcase: WorkShowcase = {
   "commandsHeading": "Commands & interfaces",
   "demo": {
     "heading": "Demo flow",
-    "intro": "Ingest or add entries, generate invoices on demand, and produce signed reports: everything stays in your local sqlite file.",
+    "intro": "Ingest or add entries, generate invoices on demand, and produce signed reports: everything stays on your machine.",
     "lines": [
       {
         "kind": "comment",
@@ -186,7 +186,7 @@ export const showcase: WorkShowcase = {
     "points": [
       {
         "title": "Truly local-first & private",
-        "body": "Everything lives in a single sqlite file on your machine. Optional local Ollama vision for better receipt OCR is off by default: with no endpoint configured there is no network call, ever. Data never leaves unless you explicitly export."
+        "body": "Everything stays on your machine. Your ledger is one sqlite file; receipt originals, invoice PDFs and reports are separate files, so back up all of them. Optional local Ollama vision for better receipt OCR is off by default: with no endpoint configured there is no network call, ever. Data never leaves unless you explicitly export."
       },
       {
         "title": "Correct & honest about money",
