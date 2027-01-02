@@ -46,7 +46,7 @@ export const showcase: WorkShowcase = {
       },
       {
         "title": "Run the app",
-        "note": "Works keyless in mock mode. Copy .env.example to .env.local for live web.",
+        "note": "Without a key it only shows the flow: the verdict is a fixed sample, not a check. For a real check, copy .env.example to .env.local and add a model key.",
         "command": "npm run dev   # http://localhost:3000"
       },
       {

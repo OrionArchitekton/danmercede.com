@@ -49,6 +49,15 @@ test('the legal notice separates site content from open-source licenses', () => 
   assert.doesNotMatch(legal, /All systems, methodologies/, 'the old blanket IP clause contradicted the MIT licenses');
 });
 
+// Without a key the tool returns the same sample verdict for every claim that has a source.
+test('the algorithm.reviews page says what a run without a key shows', async () => {
+  const { default: page } = await import('../data/algorithm-reviews');
+  const text = JSON.stringify(page);
+  const words = 'Without a key it only shows the flow: the verdict is a fixed sample, not a check. For a real check, copy .env.example to .env.local and add a model key.';
+  assert.ok(text.includes(words), `missing on the page: ${words}`);
+  assert.doesNotMatch(text, /works keyless/i, 'a sample verdict is not a check');
+});
+
 test('the unused AI Studio API-key defines are gone', () => {
   assert.doesNotMatch(read('vite.config.ts'), /GEMINI_API_KEY|process\.env\.API_KEY/);
 });
