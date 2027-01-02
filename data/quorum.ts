@@ -28,7 +28,7 @@ export const showcase: WorkShowcase = {
   },
   "whatItDoes": {
     "heading": "What Quorum does",
-    "body": "A person marks a thread with the Capture decision shortcut; Quorum drafts a structured Decision Record and waits for a human to Approve, Edit, or Discard it. Capture is human-triggered by default, and proactive auto-detection is opt-in and off by default, so nothing is filed without a person in the loop. Approved records go to a canonical Decision Log (a Slack Canvas plus a #decision-log channel), and asking \"what did we decide about X?\" returns sourced, permalink-cited replies drawn from fresh, permission-scoped context."
+    "body": "A person marks a thread with the Capture decision shortcut; Quorum drafts a structured Decision Record and waits for a human to Approve, Edit, or Discard it. Capture is human-triggered by default, and proactive auto-detection is opt-in and off by default, so nothing is filed without a person in the loop. Approved records go to a canonical Decision Log (a Slack Canvas plus a #decision-log channel), and asking \"what did we decide about X?\" returns sourced, permalink-cited replies drawn from fresh context."
   },
   "cta": {
     "primaryLabel": "View on GitHub",
@@ -146,7 +146,7 @@ export const showcase: WorkShowcase = {
       },
       {
         "kind": "output",
-        "text": "Sourced, permalink-cited replies from fresh, permission-scoped context.",
+        "text": "Sourced, permalink-cited replies from fresh context.",
         "tone": "ok"
       }
     ]
@@ -168,7 +168,7 @@ export const showcase: WorkShowcase = {
       },
       {
         "title": "Built on the Slack agent stack",
-        "body": "Three required Slack technologies, each load-bearing: the Slack AI agent runtime, the hosted Slack MCP server, and the Real-Time Search API. Answers are permalink-cited and scoped to each user's own permissions."
+        "body": "Three required Slack technologies, each load-bearing: the Slack AI agent runtime, the hosted Slack MCP server, and the Real-Time Search API. Answers are permalink-cited. Search uses the permissions of one configured account, not of each asker, so connect one that sees only what everybody may see."
       }
     ]
   },

@@ -178,7 +178,7 @@ export const showcase: WorkShowcase = {
     "points": [
       {
         "title": "Contracts, not golden outputs",
-        "body": "The system under test is an LLM; it gives a different answer every run. Proctor asserts properties: tiered field assertions plus hard invariants that hold regardless of baseline, so the checks that guard money and identity never depend on fuzzy matching."
+        "body": "The system under test is an LLM; it gives a different answer every run. Proctor checks fields and hard rules, such as line items summing to the total. It does not compare with the old model's answers: a wrong vendor that looks tidy passes."
       },
       {
         "title": "A three-way verdict",

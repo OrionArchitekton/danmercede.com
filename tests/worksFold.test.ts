@@ -213,6 +213,14 @@ test('every /works/<slug>/ route renders deterministically via SSR with valid he
   }
 });
 
+// Audits redact values, but a lock file carries the start options of a server unchanged.
+test('the mcp-context-budget page says that a lock file keeps start options', () => {
+  const text = JSON.stringify(getWorkShowcaseSsr('mcp-context-budget')!);
+  const words = "Secret audits redact values. A lock file keeps each server's start options as they are, so keep secrets out of them.";
+  assert.ok(text.includes(words), `missing on the page: ${words}`);
+  assert.doesNotMatch(text, /never print literal secrets/i, 'a lock file can carry one');
+});
+
 test('retired slugs resolve to /works redirect via WorkShowcasePage', () => {
   for (const slug of ['whisperways', 'rekindle']) {
     const r = findRetiredWorkRedirect(slug);
@@ -259,6 +267,16 @@ test('failclosed and orion-skills static social card, favicon, and webmanifest a
 
 // Live audit 2026-12-05: www.agentskills.io has no DNS record, so the link
 // was dead; the apex host serves the Agent Skills overview.
+// The app keeps nothing, but the text of a document leaves it: Anthropic answers.
+test('the plainspeak page says where a document goes', () => {
+  const text = JSON.stringify(getWorkShowcaseSsr('plainspeak')!);
+  for (const words of [
+    'The app itself stores no documents, but it sends them to Anthropic, whose own retention rules apply.',
+    'The app itself stores nothing. The text goes to Anthropic for the answer.',
+  ]) assert.ok(text.includes(words), `missing on the page: ${words}`);
+  assert.doesNotMatch(text, /nothing is persisted|immediately discarded/i, 'the app cannot speak for Anthropic');
+});
+
 test('the orion-skills Agent Skills link points at a host that resolves', () => {
   const link = WORKS_SHOWCASE_BY_SLUG['orion-skills'].links.find((l) => /agent skills/i.test(l.label));
   assert.ok(link, 'the orion-skills showcase links to the Agent Skills overview');
@@ -306,6 +324,14 @@ test('the night-chopper page is labelled a personal project and leaves out the p
   assert.deepEqual(blocks[1], { title: 'Start it again later', note: 'in the night-chopper folder', command: start });
 });
 
+// The checks look at fields and at rules between them, not at the answers of the old model.
+test('the proctor page says what the checks do not compare', () => {
+  const text = JSON.stringify(getWorkShowcaseSsr('proctor')!);
+  const words = "Proctor checks fields and hard rules, such as line items summing to the total. It does not compare with the old model's answers: a wrong vendor that looks tidy passes.";
+  assert.ok(text.includes(words), `missing on the page: ${words}`);
+  assert.doesNotMatch(text, /guard money and identity/i, 'no check knows the right vendor');
+});
+
 test('every showcase picture exists, has alt text and real dimensions, and loads without layout shift', () => {
   const withPictures = WORKS_SHOWCASE_SUMMARIES.map((s) => getWorkShowcaseSsr(s.slug)!).filter((s) => s.gallery);
   assert.ok(withPictures.some((s) => s.slug === 'night-chopper'), 'guards against a vacuous pass');
@@ -339,4 +365,17 @@ test('no works page claims an open-source license for the site itself', () => {
   for (const summary of WORKS_SHOWCASE_SUMMARIES) {
     assert.doesNotMatch(getWorkShowcaseSsr(summary.slug)!.footerNote, /site code/i, `${summary.slug}: footer`);
   }
+});
+
+// The search runs with one configured token for everybody, so an answer can show more than
+// the person who asks may see.
+test('the quorum page says whose permissions the search uses', () => {
+  const page = getWorkShowcaseSsr('quorum')!;
+  const text = JSON.stringify(page);
+  for (const words of [
+    'Answers are permalink-cited. Search uses the permissions of one configured account, not of each asker, so connect one that sees only what everybody may see.',
+    'permalink-cited replies drawn from fresh context.',
+    'Sourced, permalink-cited replies from fresh context.',
+  ]) assert.ok(text.includes(words), `missing on the page: ${words}`);
+  assert.doesNotMatch(text, /each user's own permissions|permission-scoped/i, 'the search does not know who asks');
 });

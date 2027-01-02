@@ -17,6 +17,15 @@ const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
  * - Scaffolding: remove the unused AI Studio API-key defines.
  */
 
+// The library ships the skill, not the hook that would block a write.
+test('the orion-skills page does not promise a lock', async () => {
+  const { default: page } = await import('../data/orion-skills');
+  const text = JSON.stringify(page);
+  const words = 'Declares and self-audits write scope. A habit, not a lock: the blocking hook is not included. For infra';
+  assert.ok(text.includes(words), `missing on the page: ${words}`);
+  assert.doesNotMatch(text, /blocks out-of-scope writes/i, 'nothing in the library blocks a write');
+});
+
 test('reference architectures never claim to enforce or guarantee compliance', () => {
   assert.ok(CASE_STUDIES.length > 0);
   for (const study of CASE_STUDIES) {
@@ -28,6 +37,19 @@ test('reference architectures never claim to enforce or guarantee compliance', (
   }
 });
 
+// The gateway sees network calls through three programs and files in three places. The page must
+// say so, because everything else can still get an ALLOW.
+test('the Fork Around & Find Out page names the limits of its measurement', async () => {
+  const { default: page } = await import('../data/fork-around-find-out');
+  const text = JSON.stringify(page);
+  for (const words of [
+    'It then measures the blast radius it can see: files created, modified, and deleted, network egress, and whether',
+    'If the run returns no reading, the action is blocked. Known limit: it sees network calls only through curl, wget, and nc, and files only in the workspace, /etc, and /var/tmp. Anything else goes unseen and can still get an ALLOW, so do not use this prototype as your only protection.',
+    'guessing intent. Without a Daytona key, the demo mode reads the command text instead.',
+  ]) assert.ok(text.includes(words), `missing on the page: ${words}`);
+  assert.doesNotMatch(text, /exact blast radius|never guessed/i, 'the measurement is neither exact nor complete');
+});
+
 test('the legal notice separates site content from open-source licenses', () => {
   const app = read('App.tsx');
   const legal = app.slice(app.indexOf('const LegalPage'), app.indexOf('const PrivacyPage'));
@@ -36,6 +58,27 @@ test('the legal notice separates site content from open-source licenses', () => 
   assert.doesNotMatch(legal, /All systems, methodologies/, 'the old blanket IP clause contradicted the MIT licenses');
 });
 
+// Without a key the tool returns the same sample verdict for every claim that has a source.
+test('the algorithm.reviews page says what a run without a key shows', async () => {
+  const { default: page } = await import('../data/algorithm-reviews');
+  const text = JSON.stringify(page);
+  const words = 'Without a key it only shows the flow: the verdict is a fixed sample, not a check. For a real check, copy .env.example to .env.local and add a model key.';
+  assert.ok(text.includes(words), `missing on the page: ${words}`);
+  assert.doesNotMatch(text, /works keyless/i, 'a sample verdict is not a check');
+});
+
 test('the unused AI Studio API-key defines are gone', () => {
   assert.doesNotMatch(read('vite.config.ts'), /GEMINI_API_KEY|process\.env\.API_KEY/);
+});
+
+// Only the ledger is one sqlite file. Someone who saves nothing else loses the receipt
+// originals, the invoice PDFs and the reports.
+test('the localfiscal page says which files belong in a backup', async () => {
+  const { default: page } = await import('../data/localfiscal');
+  const text = JSON.stringify(page);
+  for (const words of [
+    'and produce signed reports: everything stays on your machine.',
+    'Everything stays on your machine. Your ledger is one sqlite file; receipt originals, invoice PDFs and reports are separate files, so back up all of them. Optional local Ollama vision',
+  ]) assert.ok(text.includes(words), `missing on the page: ${words}`);
+  assert.doesNotMatch(text, /(everything|all)[^.]{0,40} in (a|your|one)[^.]{0,20} sqlite file/i, 'not everything is in the ledger file');
 });
