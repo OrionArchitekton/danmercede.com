@@ -12,6 +12,7 @@ import {
   FOOTER_LINKS,
   GUIDES,
   IDENTITY_LINE,
+  PROCTOR_FINALIST,
   PROOF_EVIDENCE,
   PUBLISHED_PACKAGES,
   EMPLOYMENT_INTENT,
@@ -80,6 +81,8 @@ test('D2: IDENTITY_LINE stays verbatim, MeridianArtifactStage demotes .glb and e
 
   const oia = VENTURES.find((v) => v.slug === 'orion-intelligence');
   assert.ok(oia);
+  // The agency offers; the page does not say that it helped.
+  assert.equal(oia.description, 'Orion Intelligence Agency offers fixed-scope website and workflow improvements that small and mid-sized businesses can own and maintain.');
   assert.match(oia.operatingConstraints, /Readiness Scan/i);
   assert.match(oia.operatingConstraints, /zero forced monthly retainers/i);
   assert.doesNotMatch(oia.operatingConstraints, /No public package price list/i);
@@ -207,12 +210,20 @@ test('master n1380 chronology: Apple and Diageo via Mosaic (2006-2009), Nestle U
 
 test('Decisions H, D, and I: verified UiPath 31/203 finalist framing without prize/finale overclaim, clean sameAs, Tier 1 browser-native composer', () => {
   const independent = PROOF_EVIDENCE.find((tier) => tier.id === 'independent')!;
-  const uipathClaim = independent.claims.find((c) => /UiPath AgentHack 2026/.test(c.claim));
+  const uipathClaim = independent.claims.find((c) => /UiPath selected Proctor/.test(c.claim));
   assert.ok(uipathClaim, 'PROOF_EVIDENCE independent tier must carry UiPath AgentHack 2026 claim');
-  assert.match(uipathClaim.claim, /31 finalists[\s\S]*203 judged submissions/);
-  assert.match(uipathClaim.claim, /no finale presentation and no prize/i);
+  assert.equal(uipathClaim.claim, 'UiPath selected Proctor as one of 31 AgentHack 2026 finalists from 203 judged submissions, including 11 finalists in the Test Cloud track.');
+  // This group promises that no entry rests on our own word, so the entry says only
+  // what the two linked UiPath pages show.
+  assert.doesNotMatch(uipathClaim.claim, /finale/i);
+  // 31 is the number for all three tracks together, not for Track 3.
+  assert.equal(PROCTOR_FINALIST.label, 'Finalist, UiPath AgentHack 2026 (31 of 203 judged submissions, all tracks)');
   assert.ok(
     (uipathClaim.sources ?? []).includes('https://forum.uipath.com/t/this-years-uipath-agenthack-finalist-teams-are-here/5762660'),
+  );
+  assert.ok(
+    (uipathClaim.sources ?? []).includes('https://forum.uipath.com/t/here-are-the-uipath-agenthack-2026-winners/5766658'),
+    'the winners page stays beside the finalists page',
   );
 
   const uipathSurfaces: Array<[string, string]> = [
@@ -222,6 +233,7 @@ test('Decisions H, D, and I: verified UiPath 31/203 finalist framing without pri
   ];
   for (const [label, text] of uipathSurfaces) {
     assert.match(text, /31 finalists from 203 judged submissions/, `${label} must use verified UiPath 31/203 finalist wording`);
+    assert.doesNotMatch(text, /203 judged submissions, Track 3/, `${label}: 31 is the number for all tracks together`);
     assert.match(text, /no finale presentation or prize/i, `${label} must explicitly state no finale presentation or prize`);
     assert.doesNotMatch(
       text,
@@ -278,4 +290,12 @@ test('Decision H: no content source or generated constant claims a UiPath AgentH
     }
   }
   assert.deepEqual(offenders, [], `UiPath AgentHack finale-presentation overclaim found:\n${offenders.join('\n')}`);
+});
+
+test('Fork Around & Find Out names the hackathon by the title of its own page (luma.com/hacksprint-sf)', async () => {
+  const { WORKS } = await import('../constants');
+  const { default: showcase } = await import('../data/fork-around-find-out');
+  const texts = JSON.stringify([WORKS, PROOF_EVIDENCE, showcase]).match(/Daytona HackSprint.{0,40}/g) ?? [];
+  assert.equal(texts.length, 6);
+  for (const text of texts) assert.ok(text.startsWith('Daytona HackSprint w/ Braintrust - SF, July 2026'), text);
 });

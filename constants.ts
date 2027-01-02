@@ -124,7 +124,7 @@ export const VENTURES: Venture[] = [
   {
     name: "Orion Intelligence Agency",
     role: "SMB AI Strategy & Consulting",
-    description: "Orion Intelligence Agency helps small and mid-sized operators turn one high-friction workflow into an AI-assisted system the team can run: start with a fixed-scope Readiness Scan, then ship one scoped implementation sprint with clean ownership handoff.",
+    description: "Orion Intelligence Agency offers fixed-scope website and workflow improvements that small and mid-sized businesses can own and maintain.",
     ecosystemRole: "Orion Intelligence Agency (OIA) is the SMB AI strategy and implementation arm where Dan serves as Principal AI Systems Engineer. Diagnostic-first model: start with a fixed-scope Readiness Scan, then move into scoped implementation sprints for one workflow at a time.",
     systemRelationship: "OIA is the commercial delivery lane for operators who need one workflow shipped, adopted, and owned. Cosmocrat remains the Governed AI Operating System product when a control-plane substrate is the right fit.",
     operatingConstraints: "SMB-focused. Diagnostic-first: fixed-scope Readiness Scan before scoped implementation sprints, with optional quarterly refresh and zero forced monthly retainers.",
@@ -331,7 +331,7 @@ export const SELECTED_WORK = [
 ] as const satisfies readonly { title: string; status: WorkStatus; summary: string; href: string; action: string }[];
 
 export const PROCTOR_FINALIST = {
-  label: "Finalist, UiPath AgentHack 2026 (31 of 203 judged submissions, Track 3)",
+  label: "Finalist, UiPath AgentHack 2026 (31 of 203 judged submissions, all tracks)",
   href: "https://forum.uipath.com/t/this-years-uipath-agenthack-finalist-teams-are-here/5762660",
 };
 
@@ -730,7 +730,7 @@ export const WORKS: Work[] = [
   {
     title: 'Fork Around & Find Out',
     description:
-      "A fail-closed decision gateway for agent tool-calls. Instead of reading a proposed action and guessing whether it is dangerous, it runs the action in a disposable Daytona sandbox, measures the actual blast radius (files touched, network egress, honeytoken reads even when the secret leaves in a request body), and returns ALLOW, QUARANTINE, or BLOCK. If the run cannot be measured, the action is blocked. Built solo at Daytona HackSprint #5.",
+      "A fail-closed decision gateway for agent tool-calls. Instead of reading a proposed action and guessing whether it is dangerous, it runs the action in a disposable Daytona sandbox, measures the actual blast radius (files touched, network egress, honeytoken reads even when the secret leaves in a request body), and returns ALLOW, QUARANTINE, or BLOCK. If the run cannot be measured, the action is blocked. Built solo at Daytona HackSprint w/ Braintrust - SF, July 2026.",
     category: 'Agent Project',
     repo: 'https://github.com/OrionArchitekton/fork-around-find-out',
     link: 'https://www.danmercede.com/works/fork-around-find-out/',
@@ -1195,12 +1195,13 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'Proctor was named a finalist in UiPath AgentHack 2026, Track 3 (UiPath Test Cloud): 31 finalists were selected from 203 judged submissions (11 in Track 3); finalist recognition only, with no finale presentation and no prize.',
+          'UiPath selected Proctor as one of 31 AgentHack 2026 finalists from 203 judged submissions, including 11 finalists in the Test Cloud track.',
         verify:
           'https://forum.uipath.com/t/this-years-uipath-agenthack-finalist-teams-are-here/5762660',
         verifyKind: 'url',
         sources: [
           'https://forum.uipath.com/t/this-years-uipath-agenthack-finalist-teams-are-here/5762660',
+          'https://forum.uipath.com/t/here-are-the-uipath-agenthack-2026-winners/5766658',
         ],
       },
       {
@@ -1497,7 +1498,7 @@ export const PROOF_EVIDENCE: EvidenceTier[] = [
       {
         kind: 'check',
         claim:
-          'Fork Around & Find Out was submitted to Daytona HackSprint #5 and won no prize. It appears in the public project gallery with no winner badge.',
+          'Fork Around & Find Out was submitted to Daytona HackSprint w/ Braintrust - SF, July 2026 and won no prize. It appears in the public project gallery with no winner badge.',
         verify: 'https://devpost.com/software/fork-around-find-out',
         verifyKind: 'url',
         sources: ['https://devpost.com/software/fork-around-find-out'],
