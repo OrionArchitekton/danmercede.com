@@ -186,7 +186,7 @@ export const showcase: WorkShowcase = {
     "points": [
       {
         "title": "Truly local-first & private",
-        "body": "Everything stays on your machine. Your ledger is one sqlite file; receipt originals, invoice PDFs and reports are separate files, so back up all of them. Optional local Ollama vision for better receipt OCR is off by default: with no endpoint configured there is no network call, ever. Data never leaves unless you explicitly export."
+        "body": "Everything stays on your machine. Your ledger is one sqlite file; receipt originals, invoice PDFs and reports are separate files, so back up all of them. Optional local Ollama vision for better receipt OCR is off by default: with no endpoint configured there is no network call, ever."
       },
       {
         "title": "Correct & honest about money",
